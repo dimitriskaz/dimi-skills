@@ -9,7 +9,7 @@ allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *)
 
 Use before committing a UI change, or when `pr-self-review` meets a diff with substantial frontend work. Triggers: `/dimi:ui-states-review`, "review this screen", "check the states of this component", "is this page ready", "UX pass on my changes".
 
-This covers what the design skills do not: *behaviour under every state*. If the `design` plugin is installed: for a deep WCAG audit use `design:accessibility-review`; for copy `design:ux-copy`; for visual critique `design:design-critique`. This skill names the states, checks each is handled and truthful, and says which ones need a test.
+This covers *behaviour under every state*: it names the states, checks each is handled and truthful, and says which ones need a test. It does not cover a full WCAG audit, copy quality or visual critique (layout, hierarchy, typography). When a screen needs one of those, say so in the output as a follow-up; do not attempt it here.
 
 ## 0. Inputs
 
@@ -86,7 +86,7 @@ Walk each action's state machine through success → partial → fail → retry-
 - Every ARIA role carries its keyboard model (`grid` needs arrow keys; otherwise use a table of buttons or drop the role).
 - Drawers and dialogs trap and restore focus; Escape closes; the first meaningful element is focused.
 - Async outcomes are announced (live region) and errors are associated with their controls.
-- Deep audit → `design:accessibility-review` (if installed).
+- This is a quick pass, not a WCAG audit; if the screen needs a full one, list it as a follow-up.
 
 ## 8. Performance of the view
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.2 - 2026-11-29
+
+- `ui-states-review`, `agent-ui-review` and `agent-tool-design` no longer name skills from other plugins. They used to point at an accessibility audit, a copy review, a visual critique and an MCP builder that a user may not have installed and could not trace to a source. Each skill now states what it does not cover and lists that work as a follow-up in its output; `agent-tool-design` points at `harden-mcp` for a server's spec compliance and security. The guide matches.
+
 ## 1.10.1 - 2026-11-16
 
 - Stop gate: a package whose dependencies are not installed (no `node_modules` or Yarn Plug'n'Play loader from the package up to the repository top) skips its typecheck with a note to run the install, instead of blocking every turn on a missing compiler.

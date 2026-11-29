@@ -72,7 +72,7 @@ Invoke with `/dimi:<name>`. Each is one file.
 ### `ui-states-review` — before committing UI
 **Purpose:** check every state a screen can be in, not just the happy path.
 **What it does:** a state matrix per data source (loading, empty, **unread**, partial, truncated, stale, permission denied, large) and an action matrix (partial success, retryable vs permanent failure, stale-version 409), plus forms (pickers not free text), data truthfulness (labels mean what they count; thresholds shown are those of the run), design tokens, keyboard models, and the Playwright specs those states need.
-**Why it exists:** several review findings were "failed read shown as 'none exist'" or "Reject says nothing was linked after links were written". Deep accessibility and copy are left to the `design:*` skills you already have.
+**Why it exists:** several review findings were "failed read shown as 'none exist'" or "Reject says nothing was linked after links were written". A full accessibility audit, copy and visual critique are out of scope; the skill lists them as follow-ups when a screen needs them.
 
 ### `agent-ui-review` — before committing a chat or agent screen
 **Purpose:** a screen with a model behind it has states `ui-states-review` does not know: an answer half written when the connection drops, a tool call forty seconds in, a proposal waiting for approval, a budget that ran out, a source that was never read.
