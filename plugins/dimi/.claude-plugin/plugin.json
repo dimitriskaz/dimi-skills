@@ -1,13 +1,14 @@
 {
   "name": "dimi",
-  "version": "1.10.2",
-  "description": "Dimi's engineering toolkit for Claude Code. A reviewer-grade development loop (plan from a ticket, state-complete UI, pre-commit self-review with a structure stage, ship, address review, compound learnings into rules) with hooks and agents, HTML reports and in-app dashboards, a decision log for unattended runs, plus forward-deployed engineering for LLM agents (harness reference, production-readiness review, MCP hardening, client profiles, fact refresh).",
+  "version": "1.11.0",
+  "description": "Dimi's engineering toolkit for Claude Code. A reviewer-grade development loop (plan from a ticket, UI design, critique, copy and accessibility audit, state-complete UI, pre-commit self-review with a structure stage, ship, address review, compound learnings into rules) with hooks and agents, HTML reports and in-app dashboards, a decision log for unattended runs, plus forward-deployed engineering for LLM agents (harness reference, production-readiness review, MCP hardening, client profiles, fact refresh).",
   "author": {
     "name": "dimitriskaz",
     "url": "https://github.com/dimitriskaz"
   },
   "repository": "https://github.com/dimitriskaz/dimi-skills",
   "keywords": [
+    "accessibility",
     "agent-tools",
     "agentic-harness",
     "agents",
@@ -18,6 +19,7 @@
     "debugging",
     "decision-log",
     "demo-branch",
+    "design",
     "documentation",
     "evals",
     "fde",
@@ -36,7 +38,9 @@
     "security",
     "streaming",
     "subagents",
-    "ui-states"
+    "ui-states",
+    "usability",
+    "ux-writing"
   ],
   "userConfig": {
     "ticket_regex": {

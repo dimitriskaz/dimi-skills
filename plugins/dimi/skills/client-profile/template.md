@@ -64,6 +64,13 @@
 - LLM observability tool: TBD
 - Prompt and output capture allowed: TBD
 
+## User interface
+
+- Accessibility standard and level (for example WCAG 2.2 AA, EN 301 549, Section 508), and whether conformance is contractual: TBD
+- Languages and locales the product ships in: TBD
+- Design system or brand source the screens must follow (product or file name): TBD
+- Required or forbidden wording (regulated terms, product names): TBD
+
 ## Evaluation and acceptance
 
 - Eval set location and owner (role or team): TBD

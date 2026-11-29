@@ -215,6 +215,32 @@ count_reorder() { sed -E 's/^ *([0-9]+) (.*)$/\2 \1/'; }
 # cap <n>: the first n lines of stdin, then a count of the rest.
 cap() { awk -v n="$1" 'NR <= n { print } END { if (NR > n) print "… and " NR - n " more" }'; }
 
+# The dependencies a repository declares, for the state scripts that report which libraries it already uses.
+# manifest_paths: the manifests among the tracked files on stdin, shallowest first, so the root ones survive a cap.
+manifest_paths() {
+  grep -E '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|go\.mod|Cargo\.toml|Gemfile|composer\.json)$' | awk '{ print gsub("/", "/") "\t" $0 }' | sort -n | cut -f2-
+}
+# dep_names: dependency names from the manifests on stdin (the 40 nearest the root). Manifests only: a lockfile would
+# also list transitive packages, which are not the repository's choice. package.json through its dependency keys, so
+# a description or a script line never reads as a library; other manifests line by line, skipping prose fields.
+dep_names() {
+  head -40 | grep . | while IFS= read -r m; do
+    case "$m" in
+      *package.json|*composer.json)
+        for k in dependencies devDependencies require require-dev; do json_get "$k" < "$m" | grep -oE '"[^"]+":' | tr -d '":'; done ;;
+      *.toml)   # only the dependency tables: a [package] or [project] field called name or url is not a dependency
+        awk '/^[[:space:]]*\[/ { skip = ($0 ~ /^[[:space:]]*\[(package|project|tool\.|build-system|workspace)/ && $0 !~ /dependencies/) } !skip' -- "$m" 2>/dev/null ;;
+      *requirements*.txt) grep -vE '^[[:space:]]*(#|-)' -- "$m" 2>/dev/null ;;
+      *) grep -vE '^[[:space:]]*#' -- "$m" 2>/dev/null ;;
+    esac
+  done | tr -d '"'
+}
+# match_deps <regex>: the names in $DEPS (dep_names output) that match, lower-cased, de-duplicated, on one line.
+match_deps() { local m; m=$(printf '%s\n' "$DEPS" | grep -oiE -- "$1" | tr 'A-Z' 'a-z' | sed -E 's/^[^a-z@]+//; s/[^a-z0-9.-]+$//' | sort -u | tr '\n' ' '); printf '%s' "${m:-none found}"; }
+# Shared by the state scripts that report the repository's UI stack.
+UI_LIB_RE='(^|[^a-z0-9-])(@mui/material|@mantine/core|@chakra-ui/react|antd|@radix-ui/[a-z-]+|@headlessui/react|@shadcn/ui|shadcn|tailwindcss|styled-components|@emotion/react|@vanilla-extract/css|@stitches/react|bootstrap|primereact|@fluentui/react|@carbon/react)([^a-z0-9-]|$)'
+TOKEN_FILE_RE='(^|/)[^/]*(tokens?|theme|palette|colou?rs?)[^/]*\.(ts|tsx|js|css|scss|json)$|tailwind\.config\.[a-z]+$'
+
 # NOTE_RE: session narrative and working notes that do not belong in code comments (tidy, commit-push-pr).
 # Narrative words are matched in their narrative shape only: "this session", "temporary fix", "quick hack",
 # "Claude added"; a plain "session", "temporary", "hack" or "assistant" is product vocabulary (a session cookie,

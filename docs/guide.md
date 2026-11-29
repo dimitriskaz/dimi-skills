@@ -69,10 +69,30 @@ Invoke with `/dimi:<name>`. Each is one file.
 **What it does:** restates the problem and acceptance criteria; maps where the change lands and which existing code is canonical; forces written decisions on identity keys, idempotency, scale, failure modes, where settings live, security and reuse; lists the tests that would fail without the change; breaks the work into one-commit steps; lists follow-ups. Writes a two-page plan outside the repo.
 **Why it exists:** most of the review's findings were design decisions, not typos. This is the review skills run forward.
 
+### `ui-design` — while building a screen
+**Purpose:** decide how a screen looks on purpose instead of by default.
+**What it does:** `scripts/state/ui-surface.sh` lists what the repo already has (framework, component and icon libraries, fonts, token files and how far the code strays from them, dark mode, shared components, message catalogues, accessibility tooling, design documents). With a design system in place the job is fit: its components, tokens and density, nothing added beside them. With none, the skill writes a short direction (type first, colour roles, density, shape, one distinctive decision) and a token sheet before any component. Then hierarchy (one primary action, rank everything, group by space), every control's visual states, colour and dark mode, motion, a check for defaults nobody chose, and proof in a browser at three widths and both themes. `references/tokens.css` is a starter sheet in three tiers and `references/tokens.check.mjs` renders a sheet in light and dark and fails any pair under its contrast floor; `references/foundations.md` holds the published numbers with their sources.
+**Why it exists:** the plugin reviewed how a screen behaves and nothing covered how it looks, so screens were built on whatever the component library shipped.
+
 ### `ui-states-review` — before committing UI
 **Purpose:** check every state a screen can be in, not just the happy path.
 **What it does:** a state matrix per data source (loading, empty, **unread**, partial, truncated, stale, permission denied, large) and an action matrix (partial success, retryable vs permanent failure, stale-version 409), plus forms (pickers not free text), data truthfulness (labels mean what they count; thresholds shown are those of the run), design tokens, keyboard models, and the Playwright specs those states need.
-**Why it exists:** several review findings were "failed read shown as 'none exist'" or "Reject says nothing was linked after links were written". A full accessibility audit, copy and visual critique are out of scope; the skill lists them as follow-ups when a screen needs them.
+**Why it exists:** several review findings were "failed read shown as 'none exist'" or "Reject says nothing was linked after links were written". A full accessibility audit (`a11y-audit`), the wording (`ux-copy`) and a critique of the design (`ui-critique`) are separate skills; this one names them as follow-ups when a screen needs them.
+
+### `ui-critique` — a designer's review of a screen
+**Purpose:** say whether a screen works for the person using it, with reasons, before it ships.
+**What it does:** fixes the goal first (who, the task, the stage of the work), then runs passes in the order that finds expensive problems first: a five-second look, a walk through the task asking the four cognitive-walkthrough questions at each step, the ten usability heuristics, visual structure (hierarchy, grouping, alignment, type, colour, density, consistency with the product's own components), interaction (forms, tables, navigation, dialogs, feedback, efficiency for frequent users) and a check for deceptive patterns. Findings are ranked by how often they bite, what they cost and whether they persist; each states what was observed, what it costs the user and one change. It says what works, and lists separately the questions only a test with users can answer. `references/heuristics.md` carries the principles, the evidence and the laws on deceptive design, with sources.
+**Why it exists:** feedback like "the spacing feels off" cannot be acted on; a finding tied to the task can.
+
+### `ux-copy` — the words on the screen
+**Purpose:** interface text that tells a person what happened, what to do next and what a control will do.
+**What it does:** reads the message catalogue, glossary and neighbouring strings first and records the product's own conventions; writes or reviews by element (buttons, links, labels, hints, validation, errors, empty states, confirmations, toasts, loading text, permission messages); separates error messages by cause (the person can fix it, a retry may work, a retry will not, unknown); covers the text around AI features (disclosure, expectations, naming the work, confirmation before an action); and applies the rules that keep text translatable and readable by a screen reader. Writing returns strings ready to paste with options where a choice is real; `--review` returns findings with the replacement text. `references/patterns.md` has the templates, examples and what the major style guides say.
+**Why it exists:** "Something went wrong" and "Are you sure?" were getting through review because nothing owned the words.
+
+### `a11y-audit` — the full accessibility audit
+**Purpose:** find who a screen locks out, against WCAG 2.2 A and AA or the standard the client profile names.
+**What it does:** an automated scan of each sampled screen in each state (dialog open, error shown), then the manual pass tools cannot do: keyboard and focus, names, roles and states read from the accessibility tree, contrast in every state, zoom, reflow and text spacing, forms and errors, status messages and timing, pointer targets and drag alternatives, consistency across pages. Severity is by who is blocked, reported beside the WCAG level; one defect in a shared component is one finding. It never says "conforms": the screen-reader task is listed as a step for a person. `references/wcag.md` lists every A and AA criterion with what a tool can check, the ARIA keyboard models, tool versions and the dated legal facts; `references/a11y.spec.ts` is a Playwright spec run against a page built to fail and a page built to pass.
+**Why it exists:** `ui-states-review` carried a quick keyboard pass and pointed elsewhere for the audit; a client bound by an accessibility standard needs the audit itself.
 
 ### `agent-ui-review` — before committing a chat or agent screen
 **Purpose:** a screen with a model behind it has states `ui-states-review` does not know: an answer half written when the connection drops, a tool call forty seconds in, a proposal waiting for approval, a budget that ran out, a source that was never read.
@@ -230,7 +250,7 @@ Lines to merge into your `CLAUDE.md`: the commands, a **Speed** section (narrowe
 1. `/dimi:plan-from-ticket PROJ-1234` → two-page plan with a test list and commit steps.
 2. Implement. `format-file.sh` tidies every edit; `guard-bash.sh` stops the dangerous commands; `explore` keeps searches out of your context.
 3. Claude says "done" → `stop-check.sh` runs typecheck/lint/leftovers; if red, Claude keeps going.
-4. UI involved → `/dimi:ui-states-review`; a chat or agent screen → `/dimi:agent-ui-review` as well; missing specs → `spec-writer`.
+4. UI involved → `/dimi:ui-design` while building a new screen; `/dimi:ui-states-review` before committing; a chat or agent screen → `/dimi:agent-ui-review` as well; `/dimi:ui-critique`, `/dimi:ux-copy` and `/dimi:a11y-audit` when the screen needs a design, copy or accessibility pass; missing specs → `spec-writer`.
 4b. `/dimi:tidy` → working notes out, why-comments kept, diff proven comment-only.
 5. "use the verifier subagent" → evidence table.
 6. `/dimi:pr-self-review` → report, commit messages, PR description. Fix Blockers.

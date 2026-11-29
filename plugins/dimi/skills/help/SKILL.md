@@ -19,8 +19,12 @@ If an argument was given, answer it: name the one or two skills that fit and the
 | --- | --- | --- | --- |
 | grill-me | `/dimi:grill-me [plan]` | no | Pressure-test a plan, design or idea one question at a time |
 | plan-from-ticket | `/dimi:plan-from-ticket <ticket>` | no | Turn a ticket into a plan before coding: touchpoints, data model, failure modes, tests, commit breakdown |
+| ui-design | `/dimi:ui-design [screen or ticket] [--direction]` | no | Set the look of a screen while building it: fit the existing design system or choose a direction, tokens first, hierarchy, component states, dark mode, motion, then render and check |
 | ui-states-review | `/dimi:ui-states-review [paths]` | no | Check a UI change for every state (loading, empty, error, denied, partial), tokens, keyboard, specs needed |
 | agent-ui-review | `/dimi:agent-ui-review [paths]` | no | Check a chat, copilot or agent screen: streaming and disconnects, tool calls in flight, approval gates, budget limits, citations, audit trail and undo, safe rendering of model output |
+| ui-critique | `/dimi:ui-critique [route, path or screenshot]` | no | Judge a screen, mockup or frontend diff as a designer would: goal, task walkthrough, usability heuristics, hierarchy, forms, tables, deceptive patterns; ranked findings with the cost to the user and the fix |
+| ux-copy | `/dimi:ux-copy [screen, file or text] [--review]` | no | Write or review interface text: buttons, labels, errors, empty states, dialogs, toasts, text around AI features; in the product's own terms, ready for translation and screen readers |
+| a11y-audit | `/dimi:a11y-audit [route or paths] [--level A\|AA] [--scan-only]` | no | Full accessibility audit against WCAG 2.2 A and AA: automated scan plus the manual checks (keyboard, focus, names and roles, contrast, zoom, forms, status messages), findings by who is blocked, specs to add |
 | tidy | `/dimi:tidy [paths]` | **yes** | Remove working notes, ticket references, commented-out code and debug leftovers before handover |
 | pr-self-review | `/dimi:pr-self-review [#pr]` | no | Full review of the working tree or a PR before committing; report plus commit and PR drafts |
 | pr-correctness-scalability-review | `/dimi:pr-correctness-scalability-review` | no | Stage 2 of the self-review on its own |
@@ -39,7 +43,7 @@ If an argument was given, answer it: name the one or two skills that fit and the
 | poc | `/dimi:poc init\|mark\|sync\|push\|ledger\|status` | **yes** | Keep a long-lived demo branch honest: mark shortcuts, ledger, merge main in, push |
 | port | `/dimi:port <feature>` | **yes** | Bring a feature from the demo branch to the default branch properly |
 
-Order: plan-from-ticket → (grill-me) → build → ui-states-review (agent-ui-review too for chat or agent screens) → tidy → pr-self-review (stages 2, 2b, 3, 4) → commit-push-pr → address-review → compound. `debug` whenever something is red; `decision-log` whenever a run will not be watched.
+Order: plan-from-ticket → (grill-me) → build (ui-design for a new screen) → ui-states-review (agent-ui-review too for chat or agent screens) → ui-critique, ux-copy and a11y-audit when the screen needs them → tidy → pr-self-review (stages 2, 2b, 3, 4) → commit-push-pr → address-review → compound. `debug` whenever something is red; `decision-log` whenever a run will not be watched.
 
 ## Building LLM agents
 
