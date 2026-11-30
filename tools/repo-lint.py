@@ -101,6 +101,20 @@ changelog = (PLUGIN / "CHANGELOG.md").read_text()
 if f"## {manifest['version']} " not in changelog:
     fail("changelog", PLUGIN / "CHANGELOG.md", f"No entry for version {manifest['version']}, which plugin.json declares.")
 
+market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
+for entry in market.get("plugins", []):
+    if entry.get("name") == manifest["name"] and entry.get("description") != manifest["description"]:
+        fail("marketplace-description", ROOT / ".claude-plugin" / "marketplace.json", "The marketplace entry's description differs from plugin.json's. Copy plugin.json's description.")
+readmes = {"README.md": (ROOT / "README.md").read_text(), "plugins/dimi/README.md": (PLUGIN / "README.md").read_text()}
+for d in skills:
+    for label, text in readmes.items():
+        if d.name not in text:
+            fail("skill-in-readme", ROOT / label, f"The skill {d.name} is not mentioned.")
+for a in (PLUGIN / "agents").glob("*.md"):
+    for label, text in list(readmes.items()) + [("plugins/dimi/skills/help/SKILL.md", help_text)]:
+        if a.stem not in text:
+            fail("agent-in-docs", ROOT / label, f"The agent {a.stem} is not mentioned.")
+
 guide = (ROOT / "docs" / "guide.md").read_text()
 n_skills, n_agents = len(skills), len(list((PLUGIN / "agents").glob("*.md")))
 for label, n in (("skills", n_skills), ("agents", n_agents)):
