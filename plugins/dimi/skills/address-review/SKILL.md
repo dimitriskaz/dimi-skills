@@ -82,7 +82,7 @@ Plus a **summary** for the PR: what changed by root cause, what was pushed back 
 
 ## 7. Compound
 
-The reviewer's comments are the best learning material you get. End by offering `/dimi:compound` (the author runs it) with this worklist: confirmed defects become path-scoped rules; anything the reviewer caught that `pr-self-review` missed becomes an addition to the relevant checklist lens.
+The reviewer's comments are the best learning material you get. End by offering `/dimi:compound` (the author runs it) with this worklist: for each confirmed defect, first a code change that makes it impossible, then a lint rule, a type or a test that catches it, and a path-scoped rule only when neither can carry it. A comment the reviewer has made before is the strongest case for a check: nobody should have to write it a third time. Anything the reviewer caught that `pr-self-review` missed and no check can catch becomes an addition to the relevant checklist lens.
 
 ## Output
 

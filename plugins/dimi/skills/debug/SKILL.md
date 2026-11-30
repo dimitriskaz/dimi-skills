@@ -81,6 +81,8 @@ Rules: one hypothesis at a time; the prediction is written *before* the test; a 
 
 - The fix changes the thing that was wrong in step 3, not the place where it was noticed. Catching the exception, adding a retry, widening a type, adding an escape hatch (`as any`, `ts-ignore`, `eslint-disable`, `type: ignore`) or special-casing the failing input are symptom fixes; each is a `pr-self-review` finding.
 - If the real fix is large, make the smallest correct fix now and open a follow-up with the log attached; do not ship a workaround silently.
+- Do not leave a comment that explains why a workaround is acceptable. It cannot stop the next change and it turns the workaround into a pattern others copy.
+- Once the cause is fixed, ask what would have caught it without a person: an API that makes the mistake impossible, a lint rule, a type, a test. Add it in this change when it is small; name it in the report when it is not. Then search for the same mistake elsewhere and fix or list what you find.
 - Follow the repo's canonical pattern for the area; if the bug exists because a copy diverged from the canonical implementation, fix the divergence or delete the copy.
 
 ## 6. Prove it

@@ -28,6 +28,9 @@ The person asking wrote this code. Review as the sceptical teammate who did not:
 - Grade the consequence for a real tenant. Do not soften because the fix is tedious or the pattern predates the change (note the history separately).
 - Do not skip a lens because "that part is fine". Familiarity hides asymmetries.
 - Do not report what linters, type checkers and CI already catch — run them (section 5) and spend review time on what tools cannot see.
+- Evidence from running the change outranks reading it. Where a test, a spec or a capture can show the behaviour, get that first and read the code for what evidence cannot show.
+- A workaround is a finding even when it works: a quick fix, a suppression or a deferred timer, especially with a comment explaining why it is fine. The next agent copies it as the established pattern. Count the existing copies and say so.
+- When the same kind of finding has come up before, say which check would have caught it (a lint rule, a type, a test, an API that removes the choice). Reading for it again next time is the expensive answer.
 
 ## 1. Severity and verdict (read first; it is what the rest serves)
 

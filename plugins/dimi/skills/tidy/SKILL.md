@@ -52,6 +52,8 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/review.sh gates '<Out>'   # its last list: un
 | **Rename** | Identifier, test name, fixture or log string carrying a ticket key, a customer or a person | Rename to what it *is* (`acmeImport` → `spreadsheetImport`; `it('PROJ-123 regression')` → `it('re-import does not duplicate trimmed ids')`) |
 | **Untrack** | Working-artefact files inside the repo | Move outside the repo (`<Out>`) or delete; never stage |
 
+A comment is a liability: it goes stale, it cannot stop the next change, and one that explains a shortcut makes the shortcut look intended, so the next agent copies it. Before keeping one, ask whether it can become something that is enforced instead: a better name, a type, a test, or the message of a lint rule. If it can, list it under "could be enforced" in the output and leave the change to the author. A comment that justifies a workaround with no upstream link is reported, never polished.
+
 Bias: when in doubt between Keep and Delete, ask "would a teammate who has never seen the ticket need this to understand the code?" If not, delete. A file with no comments is not a problem; a file with twelve narrative ones is.
 
 Do not touch: comments that pre-date the change; licence headers; generated files; comments the repo's conventions require (e.g. ESLint directives with their justification — though an unjustified `eslint-disable` is a `pr-self-review` finding, not a tidy item).

@@ -98,6 +98,8 @@ Walk each action's state machine through success → partial → fail → retry-
 List the Playwright specs that cover the risky rows of sections 2–3 — at minimum: unread (route failure) renders as a failure not as empty; 403 renders as no-access; partial success shows the written part; stale-version 409 closes the flow; a constrained field refuses malformed input. Real auth path, stable locators, no `.only`, evidence captured per repo rule. Offer to hand this list to the `spec-writer` agent, which writes the specs and their evidence in the repo's existing style and reports the states it could not cover.
 
 ## Quick greps (read around every hit)
+
+Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-lint.sh <Diff>` first: its `error` lines are findings as they stand and need no re-deriving. The greps below are candidates for what that check does not decide.
 ```bash
 grep -nE '^\+.*(\?\?\s*\[\]|\|\|\s*\[\]|catch.*\[\])' <Diff>            # fallback-to-empty: unread shown as empty?
 grep -nE '^\+.*#[0-9a-fA-F]{6}\b' <Diff>                              # raw hex off the token ramps

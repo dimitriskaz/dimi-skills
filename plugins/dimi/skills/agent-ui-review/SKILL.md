@@ -128,6 +128,8 @@ Each limit is a state of its own and must not look like a model error.
 List the Playwright specs (or component tests with a mocked stream) that cover the risky rows — at minimum: disconnect mid-stream keeps the partial and marks it incomplete; Stop cancels the server run (assert the cancel request); an approval dialog shows the exact arguments and rejecting executes nothing; a regenerated proposal cannot reuse an earlier accept; the step cap renders as a named state with the partial result; a failed retrieval renders as a failure, not as "no results found"; model output containing HTML or a markdown image is rendered inert. Real auth and real model calls are never part of these specs; the stream is mocked event by event.
 
 ## Quick greps (read around every hit)
+
+Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-lint.sh <Diff>` first: its `error` lines are findings as they stand and need no re-deriving. The greps below are candidates for what that check does not decide.
 ```bash
 grep -nE '^\+.*(dangerouslySetInnerHTML|innerHTML|v-html|\[innerHTML\])' <Diff>           # model output rendered as markup?
 grep -nE '^\+.*(EventSource|WebSocket|ReadableStream|getReader\(\)|text/event-stream)' <Diff>  # a stream: every row of section 2 applies

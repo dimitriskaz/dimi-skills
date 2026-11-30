@@ -75,7 +75,11 @@ Answer each heading in writing. "N/A" is a valid answer only with a reason.
 - The shared helper used, or the extraction done first.
 - What is in this ticket; what becomes a follow-up (listed in section 6 with a proposed title). Tools, routes, settings and modules are added only when something in this ticket uses them.
 
+**Enforcement and structure.** For each rule this change relies on ("callers must not…", "only this module may…"), name what enforces it: a type, an API that leaves no other way, a lint or import-boundary rule, a test. "Reviewers will catch it" is not an answer. Where a constraint applies to a whole area, put it in the name of the directory or file so it is visible while writing, and back it with a rule.
+
 ## 4. Test plan
+
+**How it will be proven by running.** Name the observation that shows the change works in the running product (the screen and state, the request and response, the job and its output), and how it will be captured. Tests prove the code; this proves the request was understood.
 
 **First run the tests.** Before any change, run the suites for the packages you will touch and record the baseline. A failure you did not cause is not yours to chase mid-ticket; note it as a follow-up. Then work red/green where the change is a fix: write the failing test, watch it fail, the author commits it (`test(<KEY>): …`), implement.
 

@@ -105,6 +105,8 @@ Constrained values as free-text JSON instead of pickers; new colour/status token
 - **Pinned, dated model versions**; the eval set re-runs on every prompt, model, tool or index change.
 - Full rubric with search hints: `/dimi:review-agent`.
 
+**Whatever the lens: will this be copied?** Code is what the next agent learns from. A new pattern that differs from the canonical one, a second way of doing the same thing, or a shortcut kept "for now" is reported with the number of places it already appears, because each copy makes the next more likely.
+
 ## Quick greps (read around every hit)
 ```bash
 grep -nE '^\+\s*(for|while)\b' <Diff>                                        # then look inside each loop for await/fetch/request

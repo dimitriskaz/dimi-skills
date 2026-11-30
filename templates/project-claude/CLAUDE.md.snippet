@@ -26,3 +26,6 @@
 - Reads of result history grow forever: never add a whole-history read to a list/detail route or a page load; write a summary at collect time instead.
 - "Unread" is not "empty": a failed optional read must render as a named failure, never as "none exist".
 - Two implementations of one metric or rule are a bug; find the canonical one first.
+- A correction made twice becomes a check: change the API so the mistake cannot be written, or add a lint rule, a type or a test. Add a line to this file only when none of those can carry it.
+- No workaround left behind and no comment excusing one; the next change copies it. Fix the cause or file it with the count of copies.
+- No Markdown files, summaries or notes written into the repo unless asked.
