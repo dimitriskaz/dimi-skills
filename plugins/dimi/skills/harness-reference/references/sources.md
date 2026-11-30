@@ -25,7 +25,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 | LangChain, LangGraph, CrewAI, Mastra | [LangGraph docs](https://docs.langchain.com/oss/python/langgraph/overview), [CrewAI docs](https://docs.crewai.com/en/introduction), [Mastra docs](https://mastra.ai/docs) |
 | MCP specification | [MCP versioning](https://modelcontextprotocol.io/specification/versioning), [MCP blog](https://blog.modelcontextprotocol.io/) |
 | A2A and other agent protocols | [A2A specification](https://a2a-protocol.org/latest/specification/), [Agentic AI Foundation projects](https://aaif.io/) |
-| Observability conventions | [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) |
+| Observability conventions | OpenTelemetry GenAI semantic conventions |
 | Embedding and reranking models | [Cohere changelog](https://docs.cohere.com/changelog), [Voyage embeddings](https://docs.voyageai.com/docs/embeddings), [MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard) |
 | Agent benchmarks | [SWE-bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro), [Terminal-Bench](https://www.tbench.ai/), [τ-bench](https://taubench.com/) |
 | Prompt caching and pricing | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching), [Gemini](https://ai.google.dev/gemini-api/docs/caching) |
@@ -50,8 +50,8 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 - [Agent Framework on Azure Durable Functions](https://learn.microsoft.com/en-us/agent-framework/hosting/azure-functions)
 - [Migrating from AutoGen to Agent Framework](https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/)
 - [Semantic Kernel and Microsoft Agent Framework](https://devblogs.microsoft.com/semantic-kernel/semantic-kernel-and-microsoft-agent-framework/)
-- [AutoGen maintenance-mode announcement](https://github.com/microsoft/autogen/discussions/7066)
-- [AG2 repository](https://github.com/ag2ai/ag2)
+- AutoGen maintenance-mode announcement
+- AG2 repository
 - [Microsoft Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/overview)
 - [Copilot Studio: what's new](https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new)
 
@@ -70,7 +70,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 
 - [Agents SDK documentation](https://openai.github.io/openai-agents-python/)
 - [Agents SDK human-in-the-loop](https://openai.github.io/openai-agents-python/human_in_the_loop/)
-- [Agents SDK repository](https://github.com/openai/openai-agents-python)
+- Agents SDK repository
 - [The next evolution of the Agents SDK](https://openai.com/index/the-next-evolution-of-the-agents-sdk/)
 - [OpenAI API deprecations](https://developers.openai.com/api/docs/deprecations.md)
 
@@ -124,11 +124,11 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 - [Dify open-source licence](https://docs.dify.ai/policies/open-source)
 - [Langflow release notes](https://docs.langflow.org/release-notes)
 - [Zapier Agents](https://zapier.com/agents)
-- [Flowise repository (archived)](https://github.com/FlowiseAI/Flowise)
+- Flowise repository (archived)
 
 **Protocols and governance**
 
-- [AG-UI](https://github.com/ag-ui-protocol/ag-ui)
+- AG-UI
 - [Agent Client Protocol](https://agentclientprotocol.com/)
 - [AP2](https://ap2-protocol.org/)
 - [Agentic Commerce Protocol](https://docs.stripe.com/agentic-commerce/protocols/acp)
@@ -176,7 +176,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 - [Cloudflare MCP Server Portals](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals)
 - [Kong MCP plugins](https://developer.konghq.com/mcp/)
 - [Azure API Management MCP servers](https://learn.microsoft.com/en-us/azure/api-management/mcp-server-overview)
-- [microsoft/mcp-gateway](https://github.com/microsoft/mcp-gateway)
+- microsoft/mcp-gateway
 
 ## Part 3: RAG
 
@@ -186,9 +186,9 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 - [Unstructured partitioning strategies](https://docs.unstructured.io/open-source/concepts/partitioning-strategies)
 - [LlamaIndex data connectors](https://developers.llamaindex.ai/python/framework/module_guides/loading/connector/)
 - [Airbyte vector destinations (Pinecone)](https://docs.airbyte.com/integrations/destinations/pinecone)
-- [Docling](https://github.com/docling-project/docling)
+- Docling
 - [LlamaParse tiers](https://developers.llamaindex.ai/llamaparse/parse/guides/tiers/index.md) and [pricing](https://developers.llamaindex.ai/llamaparse/general/pricing/)
-- [Marker](https://github.com/datalab-to/marker)
+- Marker
 - [Mistral OCR](https://docs.mistral.ai/capabilities/document_ai/basic_ocr/)
 - [Azure Document Intelligence](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/overview)
 - [Azure Content Understanding updates](https://devblogs.microsoft.com/foundry/azure-content-understanding-updates-august-2026)
@@ -219,7 +219,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 
 **Storage**
 
-- [pgvector](https://github.com/pgvector/pgvector) and [pgvectorscale](https://github.com/timescale/pgvectorscale)
+- pgvector and pgvectorscale
 - [MongoDB Atlas Vector Search](https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-overview/)
 - [Elasticsearch DiskBBQ](https://www.elastic.co/search-labs/blog/diskbbq-elasticsearch-introduction)
 - [Qdrant indexing](https://qdrant.tech/documentation/concepts/indexing/)
@@ -240,7 +240,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 - [Query rewriting for retrieval-augmented LLMs (paper)](https://arxiv.org/abs/2305.14283)
 - [HyDE (paper)](https://arxiv.org/abs/2212.10496)
 - [Microsoft GraphRAG](https://microsoft.github.io/graphrag/) and [LazyGraphRAG](https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/)
-- [LightRAG](https://github.com/HKUDS/LightRAG)
+- LightRAG
 - [Anthropic: multi-agent research system](https://www.anthropic.com/engineering/built-multi-agent-research-system)
 - [Chroma: context rot](https://www.trychroma.com/research/context-rot)
 - [Databricks: long-context RAG performance](https://www.databricks.com/blog/long-context-rag-performance-llms)
@@ -249,7 +249,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 - [Qwen3-Reranker](https://huggingface.co/Qwen/Qwen3-Reranker-8B)
 - [mixedbread mxbai-rerank-v2](https://www.mixedbread.com/blog/mxbai-rerank-v2)
 - [Jina reranker v3.5](https://huggingface.co/jinaai/jina-reranker-v3.5)
-- [ColBERT](https://github.com/stanford-futuredata/ColBERT)
+- ColBERT
 - [Google RAG Engine retrieval and ranking](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/rag-engine/retrieval-and-ranking)
 
 **Ingestion**
@@ -266,24 +266,24 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 
 **Tracing and monitoring**
 
-- [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai)
-- [OpenTelemetry GenAI overview](https://raw.githubusercontent.com/open-telemetry/semantic-conventions-genai/main/docs/gen-ai/README.md)
-- [OpenTelemetry GenAI agent spans](https://raw.githubusercontent.com/open-telemetry/semantic-conventions-genai/main/docs/gen-ai/gen-ai-agent-spans.md)
+- OpenTelemetry GenAI semantic conventions
+- OpenTelemetry GenAI overview
+- OpenTelemetry GenAI agent spans
 - [ADK observability](https://adk.dev/observability/)
 - [OpenAI Agents SDK tracing](https://openai.github.io/openai-agents-python/tracing/)
 - [LangSmith with OpenTelemetry](https://docs.langchain.com/langsmith/trace-with-opentelemetry)
-- [OpenInference](https://github.com/Arize-ai/openinference)
-- [OpenLLMetry](https://github.com/traceloop/openllmetry)
+- OpenInference
+- OpenLLMetry
 
 **Observability platforms**
 
 - [Langfuse](https://langfuse.com/docs/opentelemetry/get-started)
 - [LangSmith observability](https://docs.langchain.com/langsmith/observability.md)
-- [Arize Phoenix](https://github.com/Arize-ai/phoenix)
+- Arize Phoenix
 - [Braintrust](https://www.braintrust.dev/docs)
 - [MLflow GenAI](https://mlflow.org/docs/latest/genai/)
-- [Comet Opik](https://github.com/comet-ml/opik)
-- [W&B Weave](https://github.com/wandb/weave)
+- Comet Opik
+- W&B Weave
 - [Pydantic Logfire](https://logfire.pydantic.dev/docs/)
 - [Datadog LLM Observability](https://docs.datadoghq.com/llm_observability/)
 - [Dynatrace AI observability](https://docs.dynatrace.com/docs/observe/dynatrace-for-ai-observability)
@@ -354,8 +354,8 @@ Platform identity (Entra Agent ID, AgentCore Identity, Google Agent Identity), M
 - [vLLM](https://docs.vllm.ai/)
 - [SGLang](https://docs.sglang.ai/) (URL to confirm at next refresh)
 - [NVIDIA TensorRT-LLM](https://nvidia.github.io/TensorRT-LLM/) and [NVIDIA NIM](https://docs.nvidia.com/nim/)
-- [Ollama](https://github.com/ollama/ollama)
-- [llama.cpp](https://github.com/ggml-org/llama.cpp)
+- Ollama
+- llama.cpp
 
 **User interface kits**
 
@@ -369,7 +369,7 @@ Platform identity (Entra Agent ID, AgentCore Identity, Google Agent Identity), M
 **Red teaming**
 
 - [PyRIT](https://azure.github.io/PyRIT/)
-- [garak](https://github.com/NVIDIA/garak)
+- garak
 - [AgentDojo (paper)](https://arxiv.org/abs/2406.13352)
 - [promptfoo red teaming](https://www.promptfoo.dev/docs/red-team/)
 
@@ -379,5 +379,5 @@ Platform identity (Entra Agent ID, AgentCore Identity, Google Agent Identity), M
 - [Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview)
 - [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html)
 - [Google Model Armor](https://cloud.google.com/security-command-center/docs/model-armor-overview)
-- [NVIDIA NeMo Guardrails](https://github.com/NVIDIA/NeMo-Guardrails)
+- NVIDIA NeMo Guardrails
 - [Guardrails AI](https://www.guardrailsai.com/docs) and [LLM Guard](https://llm-guard.com/)

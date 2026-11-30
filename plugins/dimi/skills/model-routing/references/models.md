@@ -2,15 +2,15 @@
 
 **As of 2026-11-30.** Reference for `model-routing`. Model names, prices and availability change every few months; this file is the first thing to go stale in the plugin. `refresh-harness` lists it. Before quoting a model name or a price to anyone, open the provider's own models page, linked below.
 
-How this was checked: the Anthropic row comes from the model list of the session that compiled this file. The OpenAI and Google rows come from web search summaries, and those summaries **disagreed with each other** about which generation is current, so those two rows give the family for each tier and the names seen, not one confirmed model. Treat a specific OpenAI or Google version here as a lead to verify, never as a fact.
+How this was checked: the Anthropic row comes from the model list of the session that compiled this file. The OpenAI and Google rows come from search summaries of those providers' own documentation pages, read on 2026-11-30; the pages themselves could not be opened. Where the provider's own pages disagreed, the row says so. Treat a specific version here as a lead to verify on the page linked below, never as a fact.
 
 ## Tiers by provider
 
 | Tier | Anthropic | OpenAI | Google |
 | --- | --- | --- | --- |
-| **Judge** (strongest reasoning) | Claude Fable or Claude Opus, the newest available (seen: Fable 5.2, Opus 5.5) | The model the provider lists first under "flagship" (seen in different sources: GPT-6 Astra; GPT-5.6 Sol) | The newest Gemini flagship or Pro model (seen: Gemini 4 Argon; Gemini 3.1 Pro) |
-| **Builder** (strong, mid price) | Claude Sonnet, the newest available (seen: Sonnet 5.5) | The cost-balanced model one step below the flagship (seen: GPT-6.1 Sol; GPT-5.6 Terra) | Gemini Flash, the newest available (seen: Gemini 3.8 Flash) |
-| **Runner** (fast, cheap) | Claude Haiku, the newest available (seen: Haiku 5.5) | The mini or nano model of the current generation (seen: GPT-5.4 mini, GPT-5.4 nano; a "Luna" low-cost tier) | Gemini Flash-Lite, the newest available |
+| **Judge** (strongest reasoning) | Claude Fable or Claude Opus, the newest available (Fable 5.2, Opus 5.5) | The model the models page names as flagship (GPT-6.2 Astra on the newest copy of that page; an older copy says GPT-6 Astra) | The flagship reasoning model on the Gemini API models page (Gemini 4 Argon; the Google Cloud documentation still lists Gemini 3.1 Pro as its Pro model) |
+| **Builder** (strong, mid price) | Claude Sonnet, the newest available (Sonnet 5.5) | The balanced model, which the model-selection guide recommends as the start for most API work (GPT-6.2 Sol) | Gemini Flash, the newest stable (Gemini 3.8 Flash) |
+| **Runner** (fast, cheap) | Claude Haiku, the newest available (Haiku 5.5) | The cost-sensitive, high-volume model (GPT-6 Luna) | Gemini Flash-Lite, the newest stable (Gemini 3.5 Flash-Lite) |
 
 Sources to read for the current answer:
 

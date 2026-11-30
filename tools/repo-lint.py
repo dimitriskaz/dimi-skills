@@ -84,6 +84,13 @@ for f in md_files:
             if "<" not in m.group(1) and "$" not in m.group(1) and not (f.parent / m.group(1)).exists():
                 fail("broken-link", f, f"The link target {m.group(1)} does not exist.", i)
 
+OWN = manifest_repo = None
+for f in [p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts and p.suffix in {".md", ".json", ".sh", ".py", ".mjs", ".ts", ".css", ".snippet"} and p != Path(__file__).resolve()]:
+    for i, ln in enumerate(f.read_text(errors="replace").splitlines(), 1):
+        for m in re.finditer(r"https://(?:github\.com|raw\.githubusercontent\.com|gist\.github\.com)/([A-Za-z0-9_.-]+)", ln):
+            if m.group(1) != "dimitriskaz":
+                fail("other-repository", f, "A link to another git repository. Name the project in words; this repository links only to itself.", i)
+
 for f in SKILLS.glob("*/references/*.md"):
     text = f.read_text()
     head = "\n".join(text.splitlines()[:8]).lower()

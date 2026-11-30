@@ -16,7 +16,7 @@ Monitoring watches aggregate health over time and alerts when something drifts: 
 
 **What to watch and where it comes from**
 
-OpenTelemetry's GenAI conventions define standard signals for most of these ([OTel GenAI](https://github.com/open-telemetry/semantic-conventions-genai)).
+OpenTelemetry's GenAI conventions define standard signals for most of these (OTel GenAI).
 
 | What to watch | Why | OpenTelemetry GenAI signal |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ A trace records one agent run as a tree of timed spans: the root agent invocatio
 
 **Standard span types**
 
-The OpenTelemetry GenAI conventions define the span vocabulary most tools now map to ([OTel GenAI agent spans](https://raw.githubusercontent.com/open-telemetry/semantic-conventions-genai/main/docs/gen-ai/gen-ai-agent-spans.md)):
+The OpenTelemetry GenAI conventions define the span vocabulary most tools now map to (OTel GenAI agent spans):
 
 | Span | Name pattern | Records |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Key attributes include `gen_ai.operation.name`, `gen_ai.request.model`, `gen_ai.
 | Mastra, Pydantic AI | OpenTelemetry exporters following the GenAI conventions |
 | CrewAI | Third-party integrations (Langfuse, Phoenix, MLflow, Opik, Weave and others) |
 
-For anything without native support, the open-source [OpenInference](https://github.com/Arize-ai/openinference) and [OpenLLMetry](https://github.com/traceloop/openllmetry) instrumentation libraries cover most providers, vector stores and frameworks.
+For anything without native support, the open-source OpenInference and OpenLLMetry instrumentation libraries cover most providers, vector stores and frameworks.
 
 **Observability platforms (ownership as of October 2026)**
 
@@ -83,11 +83,11 @@ For anything without native support, the open-source [OpenInference](https://git
 | --- | --- | --- | --- |
 | [Langfuse](https://langfuse.com/docs/opentelemetry/get-started) | ClickHouse (acquired Jan 2026) | MIT core | OTLP ingest; cloud and self-hosted both continue ([ClickHouse](https://clickhouse.com/blog/clickhouse-acquires-langfuse-open-source-llm-observability)) |
 | [LangSmith](https://docs.langchain.com/langsmith/observability.md) | LangChain | Commercial | Cloud, hybrid or self-hosted; evals and annotation queues |
-| [Arize Phoenix](https://github.com/Arize-ai/phoenix) and Arize AX | Arize | Phoenix: Elastic License 2.0 | Built on OpenInference; evals and datasets |
+| Arize Phoenix and Arize AX | Arize | Phoenix: Elastic License 2.0 | Built on OpenInference; evals and datasets |
 | [Braintrust](https://www.braintrust.dev/docs) | Braintrust | Commercial core | Strong eval workflow; online scoring |
 | [MLflow 3](https://mlflow.org/docs/latest/genai/) | Databricks | Apache-2.0 | OpenTelemetry-compatible tracing and LLM judges |
-| [Comet Opik](https://github.com/comet-ml/opik) | Comet | Apache-2.0 | Fully self-hostable; PyTest integration |
-| [W&B Weave](https://github.com/wandb/weave) | CoreWeave | Apache-2.0 | OTLP ingest; agent views |
+| Comet Opik | Comet | Apache-2.0 | Fully self-hostable; PyTest integration |
+| W&B Weave | CoreWeave | Apache-2.0 | OTLP ingest; agent views |
 | [Pydantic Logfire](https://logfire.pydantic.dev/docs/) | Pydantic | SDK MIT, platform closed | OpenTelemetry-native; SQL queries |
 | [Datadog LLM Observability](https://docs.datadoghq.com/llm_observability/) | Datadog | Commercial | Fits clients already on Datadog; sensitive-data scanning |
 | [Dynatrace](https://docs.dynatrace.com/docs/observe/dynatrace-for-ai-observability), [New Relic](https://docs.newrelic.com/docs/ai-monitoring/intro-to-ai-monitoring/) | Vendors | Commercial | AI monitoring inside existing APM |
@@ -114,7 +114,7 @@ Use structured JSON logs with the trace ID and conversation ID on every line, so
 
 **Handle prompts and outputs as sensitive data**
 
-- The OpenTelemetry conventions say instrumentations should not capture prompts and outputs by default; in production, store content in a separate access-controlled store and keep only references on spans ([OTel GenAI](https://raw.githubusercontent.com/open-telemetry/semantic-conventions-genai/main/docs/gen-ai/README.md)).
+- The OpenTelemetry conventions say instrumentations should not capture prompts and outputs by default; in production, store content in a separate access-controlled store and keep only references on spans (OTel GenAI).
 - Defaults differ: Agent Framework leaves sensitive data off by default ([Microsoft Learn](https://learn.microsoft.com/en-us/agent-framework/user-guide/observability)), while the OpenAI Agents SDK includes sensitive data in traces by default, so turn `trace_include_sensitive_data` off explicitly ([OpenAI](https://openai.github.io/openai-agents-python/tracing/)).
 - Redact PII before logs leave the process, set retention periods with the client's data-protection officer, and restrict who can read raw content.
 

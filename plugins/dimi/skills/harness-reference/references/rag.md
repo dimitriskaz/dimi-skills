@@ -56,10 +56,10 @@ Parsing turns PDFs, Office files, scans and web pages into clean, structured tex
 
 | Parser | Type | Notes |
 | --- | --- | --- |
-| [Docling](https://github.com/docling-project/docling) (IBM) | Open source, MIT | PDF, Office, HTML, email, audio; Markdown or JSON output; runs fully air-gapped; optional small VLM; ships an MCP server |
+| Docling (IBM) | Open source, MIT | PDF, Office, HTML, email, audio; Markdown or JSON output; runs fully air-gapped; optional small VLM; ships an MCP server |
 | [Unstructured](https://docs.unstructured.io/open-source/concepts/partitioning-strategies) | Open source plus platform | Partition strategies `fast`, `hi_res` and `ocr_only`; element types feed structure-aware chunking |
 | [LlamaParse](https://developers.llamaindex.ai/llamaparse/parse/guides/tiers/index.md) | Hosted | Four tiers from Fast to Agentic Plus, priced from 1 to 45 credits a page ([pricing](https://developers.llamaindex.ai/llamaparse/general/pricing/)) |
-| [Marker](https://github.com/datalab-to/marker) | Open code, restricted weights | Model weights use a modified OpenRAIL-M licence that needs a paid plan for larger commercial users; check the code licence too, as it has been copyleft (GPL-3.0) in the past |
+| Marker | Open code, restricted weights | Model weights use a modified OpenRAIL-M licence that needs a paid plan for larger commercial users; check the code licence too, as it has been copyleft (GPL-3.0) in the past |
 | MinerU | Open source | VLM-based pipeline with an effort setting for hard pages; historically AGPL-3.0, which matters for SaaS and redistribution |
 | [Mistral OCR](https://docs.mistral.ai/capabilities/document_ai/basic_ocr/) | Hosted or self-hosted | Typed blocks, tables as HTML or Markdown, and confidence scores per page, block and word |
 | [Azure Document Intelligence](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/overview) and [Content Understanding](https://devblogs.microsoft.com/foundry/azure-content-understanding-updates-august-2026) | Cloud | Document Intelligence for deterministic extraction; Content Understanding adds generative analyzers and semantic chunking |
@@ -151,7 +151,7 @@ The vector store holds embeddings, chunk text and metadata, and answers nearest-
 
 | Category | Options | Strengths |
 | --- | --- | --- |
-| Extend an existing database | [pgvector](https://github.com/pgvector/pgvector) and [pgvectorscale](https://github.com/timescale/pgvectorscale) on Postgres, [MongoDB Atlas](https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-overview/), [Elasticsearch](https://www.elastic.co/search-labs/blog/diskbbq-elasticsearch-introduction) and OpenSearch | No new system to secure; joins with business data; mature backup and access control |
+| Extend an existing database | pgvector and pgvectorscale on Postgres, [MongoDB Atlas](https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-overview/), [Elasticsearch](https://www.elastic.co/search-labs/blog/diskbbq-elasticsearch-introduction) and OpenSearch | No new system to secure; joins with business data; mature backup and access control |
 | Dedicated vector databases | [Qdrant](https://qdrant.tech/documentation/concepts/indexing/), [Pinecone](https://docs.pinecone.io/guides/index-data/indexing-overview), [Weaviate](https://docs.weaviate.io/weaviate/concepts/vector-index), [Milvus](https://milvus.io/docs/index-explained.md), [Chroma](https://docs.trychroma.com/cloud/getting-started) | Rich filtering, quantisation and hybrid search; built for scale |
 | Object-storage-first | [turbopuffer](https://turbopuffer.com/docs), [LanceDB](https://docs.lancedb.com/), [S3 Vectors](https://aws.amazon.com/blogs/aws/amazon-s3-vectors-now-generally-available-with-increased-scale-and-performance) | Very cheap at huge scale; slower cold queries |
 | Cloud search services | Azure AI Search, Google Agent Retrieval (formerly Vector Search), Bedrock Knowledge Bases backends | Managed indexing, connectors and permission filtering |
@@ -197,7 +197,7 @@ Elasticsearch and Azure AI Search use RRF with k = 60, and OpenAI file search al
 
 **Beyond flat chunks**
 
-- **GraphRAG**: extract entities and relationships, cluster them into communities and pre-summarise each, so the system can answer global questions such as "what are the main themes across these 5,000 reports?" ([Microsoft](https://microsoft.github.io/graphrag/)). LazyGraphRAG cuts indexing cost to about 0.1% of full GraphRAG ([Microsoft Research](https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/)); [LightRAG](https://github.com/HKUDS/LightRAG) is a lighter open-source alternative.
+- **GraphRAG**: extract entities and relationships, cluster them into communities and pre-summarise each, so the system can answer global questions such as "what are the main themes across these 5,000 reports?" ([Microsoft](https://microsoft.github.io/graphrag/)). LazyGraphRAG cuts indexing cost to about 0.1% of full GraphRAG ([Microsoft Research](https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/)); LightRAG is a lighter open-source alternative.
 - **Agentic retrieval**: retrieval becomes a tool the agent calls repeatedly, rewriting queries and following leads until it has enough. Azure AI Search now plans parallel sub-queries itself ([Azure](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)). Anthropic found a multi-agent research system beat a single agent by 90.2% on its research eval, at roughly 15 times the tokens of a chat ([Anthropic](https://www.anthropic.com/engineering/built-multi-agent-research-system)).
 
 **Long context versus RAG**
@@ -217,7 +217,7 @@ A reranker reads the query and each candidate chunk together and scores how well
 | Type | How it works | Trade-off |
 | --- | --- | --- |
 | Cross-encoder | Scores each query-chunk pair jointly | The default: best accuracy per millisecond |
-| Late interaction (ColBERT) | Compares token-level vectors with a MaxSim score | Fast enough to use at retrieval time ([ColBERT](https://github.com/stanford-futuredata/ColBERT)) |
+| Late interaction (ColBERT) | Compares token-level vectors with a MaxSim score | Fast enough to use at retrieval time (ColBERT) |
 | Listwise | Reads all candidates at once and orders them | Strong but needs a long context window |
 | LLM as reranker | A general model ranks or scores candidates | Flexible and instructable; slowest and costliest |
 

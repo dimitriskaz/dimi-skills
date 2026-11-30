@@ -266,7 +266,7 @@ Keep workers stateless and all run state in the checkpoint store, so any worker 
 
 **User interface protocols**
 
-- **AG-UI**: a standard event stream between the agent backend and the frontend, carrying text, tool calls, state updates and approval prompts; supported by most major frameworks ([AG-UI](https://github.com/ag-ui-protocol/ag-ui)).
+- **AG-UI**: a standard event stream between the agent backend and the frontend, carrying text, tool calls, state updates and approval prompts; supported by most major frameworks (AG-UI).
 - **MCP Apps**: lets a tool return interactive UI that the host renders (Part 2).
 - **Framework UI kits**: OpenAI ChatKit, Vercel AI SDK UI and CopilotKit speed up chat interfaces with streaming, tool views and approvals built in.
 
