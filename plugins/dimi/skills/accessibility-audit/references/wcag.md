@@ -2,7 +2,7 @@
 
 **As of 2026-11-29.** Reference for `accessibility-audit`. Versions, statuses, legal dates and survey figures here go stale; re-check them before quoting when this file is more than six months old.
 
-How this was checked: the W3C site could not be opened from the session that compiled this file. The texts of SC 1.4.10, 1.4.12, 2.4.11, 2.5.8 and 3.3.8, four of the ARIA Authoring Practices patterns, and the axe-core, Playwright, Storybook, pa11y, Lighthouse and eslint-plugin-jsx-a11y facts were read from those projects' source repositories. News items, legal dates and survey figures come from search summaries of the pages cited. Entries marked † rest on recollection of the standard and were not re-read; confirm them against https://www.w3.org/TR/WCAG22/ before a formal report.
+How this was checked: the W3C site could not be opened from the session that compiled this file. The texts of SC 1.4.10, 1.4.12, 2.4.11, 2.5.8 and 3.3.8, four of the ARIA Authoring Practices patterns, and the axe-core, Playwright, Storybook, pa11y, Lighthouse and eslint-plugin-jsx-a11y facts were read from those projects' own published documentation and source. News items, legal dates and survey figures come from search summaries of the pages cited. Entries marked † rest on recollection of the standard and were not re-read; confirm them against https://www.w3.org/TR/WCAG22/ before a formal report.
 
 ## 1. The standard
 
@@ -132,15 +132,15 @@ A clean scan means the machine-checkable rules pass. It is never a statement of 
 
 | Tool | Version as of this file | Notes |
 | --- | --- | --- |
-| axe-core | 4.14.1 | Tags: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, `best-practice`, `ACT`, `section508`, `EN-301-549`, per-criterion tags such as `wcag143`. There is no `wcag22a` tag and no cumulative tag. The 2.2 `target-size` rule runs only when `wcag22aa` is requested. Results: `violations`, `incomplete` (could not decide: check by hand), `passes`, `inapplicable`. Impact: `minor`, `moderate`, `serious`, `critical`. https://github.com/dequelabs/axe-core/blob/develop/doc/API.md |
-| @axe-core/playwright | 4.14.1 | `new AxeBuilder({ page }).withTags([...]).include(sel).exclude(sel).analyze()`. Chain `include` and `exclude` once per selector. `.options()` overrides `withTags`. https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright |
+| axe-core | 4.14.1 | Tags: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, `best-practice`, `ACT`, `section508`, `EN-301-549`, per-criterion tags such as `wcag143`. There is no `wcag22a` tag and no cumulative tag. The 2.2 `target-size` rule runs only when `wcag22aa` is requested. Results: `violations`, `incomplete` (could not decide: check by hand), `passes`, `inapplicable`. Impact: `minor`, `moderate`, `serious`, `critical`. |
+| @axe-core/playwright | 4.14.1 | `new AxeBuilder({ page }).withTags([...]).include(sel).exclude(sel).analyze()`. Chain `include` and `exclude` once per selector. `.options()` overrides `withTags`. |
 | Playwright | 1.63 (the version [accessibility.spec.ts](accessibility.spec.ts) was run against) | `getByRole(role, { name })` locates by accessible role and name. `expect(locator).toMatchAriaSnapshot()` pins the accessibility tree as YAML; partial match by default. https://playwright.dev/docs/aria-snapshots |
-| eslint-plugin-jsx-a11y | 6.10.2 | Static checks on JSX; `recommended` and `strict` configs. Sees the code, not the rendered result. https://github.com/jsx-eslint/eslint-plugin-jsx-a11y |
+| eslint-plugin-jsx-a11y | 6.10.2 | Static checks on JSX; `recommended` and `strict` configs. Sees the code, not the rendered result. |
 | Storybook accessibility addon | current | Runs axe per story; `parameters.a11y.test` is `'off'`, `'todo'` or `'error'`. Its default rule set stops at WCAG 2.1. https://storybook.js.org/docs/writing-tests/accessibility-testing |
-| Lighthouse | 13.6 | Bundles axe-core; its accessibility score is a weighted subset of axe rules, not a conformance measure. https://github.com/GoogleChrome/lighthouse |
-| pa11y | 10 | Runners `htmlcs` and `axe`; no WCAG 2.2 standard option. https://github.com/pa11y/pa11y |
+| Lighthouse | 13.6 | Bundles axe-core; its accessibility score is a weighted subset of axe rules, not a conformance measure. |
+| pa11y | 10 | Runners `htmlcs` and `axe`; no WCAG 2.2 standard option. |
 
-axe-core's impact levels, for ranking what a scan returns: **critical** blocks access to fundamental features or content; **serious** is a major barrier; **moderate** causes difficulty without blocking; **minor** is a nuisance. https://github.com/dequelabs/axe-core/blob/develop/doc/issue_impact.md
+axe-core's impact levels, for ranking what a scan returns: **critical** blocks access to fundamental features or content; **serious** is a major barrier; **moderate** causes difficulty without blocking; **minor** is a nuisance.
 
 ## 6. Law and procurement
 
