@@ -59,7 +59,7 @@ Open the captures and look at them before going on.
 
 Delegate to the `design-reviewer` agent. Give it the goal from §1, the address, `<Out>` with the list of captures, the files in scope, and a diff file when the screen is part of an uncommitted or unmerged change. Do not give it your own opinion of the screen or the history of how it was built.
 
-It applies `ui-critique`, `ui-states-review` (and `agent-ui-review` for a chat or agent screen), `ux-copy` and the scan and manual pass of `a11y-audit`, and returns findings in the `pr-self-review` interchange format with strengths and what it checked clean.
+It applies `ui-critique`, `ui-states-review` (and `agent-ui-review` for a chat or agent screen), `ux-copy` and the scan and manual pass of `accessibility-audit`, and returns findings in the `pr-self-review` interchange format with strengths and what it checked clean.
 
 If the session cannot run agents, do the review yourself with the same four skills, and say at the top of the report that the reviewer was **not independent**. That weakens every later claim; do not hide it.
 

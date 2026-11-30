@@ -10,7 +10,7 @@ allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *)
 
 A critique that says "the spacing feels off" helps nobody. This one ties every finding to the goal of the screen: what was observed, what it costs the person using it, which principle it breaks, and what to change. It ranks the findings, says what works, and marks what only a test with real users can settle.
 
-It judges whether a screen works for the person using it. Behaviour under failure states belongs to `ui-states-review`, the wording to `ux-copy`, conformance to `a11y-audit`. Do not repeat their checks; name the follow-up.
+It judges whether a screen works for the person using it. Behaviour under failure states belongs to `ui-states-review`, the wording to `ux-copy`, conformance to `accessibility-audit`. Do not repeat their checks; name the follow-up.
 
 ## 0. Inputs
 
@@ -120,6 +120,6 @@ grep -nE '^\+.*(<table|<Table|DataGrid|columns=)' <Diff>                     # a
 3. **What works**, as specific bullets. Decisions worth keeping are named so they survive the next change.
 4. **Findings**, most severe first, in the `pr-self-review` interchange format with `category: usability`, ids `UC-<seq>`. Use the fields this way: `title` the defect ("Primary action below the fold on a laptop", not "layout issue"); `where` the file and line, or the region of the screen; `mechanism` what was observed; `consequence` what it costs the person from §1, with the step number from §2b when there is one; `fix` one concrete change, naming the existing component or pattern to use. Add the heuristic or principle in the mechanism line.
 5. **Questions for a test** (§4).
-6. **Follow-ups for other skills**, by command: `/dimi:ui-states-review`, `/dimi:ux-copy`, `/dimi:a11y-audit`.
+6. **Follow-ups for other skills**, by command: `/dimi:ui-states-review`, `/dimi:ux-copy`, `/dimi:accessibility-audit`.
 
 Keep it short enough to act on: the ten findings that matter beat forty that do not. Describe the problem before prescribing; where two fixes are reasonable, give both and say which you would choose.

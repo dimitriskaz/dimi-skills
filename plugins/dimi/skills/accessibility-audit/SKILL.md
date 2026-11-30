@@ -1,7 +1,7 @@
 ---
-name: a11y-audit
+name: accessibility-audit
 description: "Audit a screen, a flow or a UI change for accessibility against WCAG 2.2 level A and AA: run the automated scan, then do the checks no tool can do (keyboard and focus, names and roles, zoom and reflow, contrast in every state, forms and errors, status messages, motion, custom widgets and their keyboard models), and report each failure with its success criterion, who it blocks and the fix, plus the specs that keep it fixed. Use before shipping a screen that must conform, when a client or a tender asks for WCAG, EN 301 549 or Section 508, or when asked whether something is accessible."
-when_to_use: "Triggers: /dimi:a11y-audit, \"accessibility audit\", \"check a11y\", \"is this accessible\", \"WCAG check\", \"screen reader test\", \"keyboard navigation check\", \"contrast check\", \"does this meet AA\", \"prepare for an accessibility review\". ui-states-review and agent-ui-review carry a quick keyboard pass only; this is the full audit."
+when_to_use: "Triggers: /dimi:accessibility-audit, \"accessibility audit\", \"check a11y\", \"is this accessible\", \"WCAG check\", \"screen reader test\", \"keyboard navigation check\", \"contrast check\", \"does this meet AA\", \"prepare for an accessibility review\". ui-states-review and agent-ui-review carry a quick keyboard pass only; this is the full audit."
 argument-hint: "[route, component paths or nothing = the current diff; optional --level A|AA, --scan-only]"
 allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *)
 ---
@@ -19,7 +19,7 @@ It audits against a standard. Visual quality belongs to `ui-critique`, wording t
 - **The target standard.** WCAG 2.2 level AA unless `--level` or `.claude/fde-client-profile.md` says otherwise. Read the profile: a client bound by a named regime (EN 301 549, Section 508, a public-sector regulation) may be held to a different WCAG version; the versions and dates are in [wcag.md](references/wcag.md) §6. State the target at the top of the report.
 - **The scope.** A route, a list of components, or the current change. For a change, build the diff first (the session's scratchpad path in the second argument if it gives one, else `''`):
   ```bash
-  bash ${CLAUDE_PLUGIN_ROOT}/scripts/review.sh build a11y-audit '' '${user_config.default_branch}' '${user_config.demo_marker}' '${user_config.demo_branch}' '${user_config.ticket_regex}' '${user_config.local_checks}'
+  bash ${CLAUDE_PLUGIN_ROOT}/scripts/review.sh build accessibility-audit '' '${user_config.default_branch}' '${user_config.demo_marker}' '${user_config.demo_branch}' '${user_config.ticket_regex}' '${user_config.local_checks}'
   ```
   It prints the Review context (`Top`, `Out`, `Diff`, `Base`, `Head`, options); write those values literally into later commands. A changed component is audited where it renders: list the screens that use it and pick the ones that exercise every variant.
 - **The sample**, for anything larger than one screen: the pages every user passes through (sign-in, navigation, the main task from start to finish), one of each distinct template or component type, and each state that changes the page (open dialog, error shown, expanded row, empty, loaded). Say what was sampled and what was not.
@@ -27,7 +27,7 @@ It audits against a standard. Visual quality belongs to `ui-critique`, wording t
 
 ## 1. Automated scan
 
-Use what the repository already has (listed above). If it has none and Playwright is present, [a11y.spec.ts](references/a11y.spec.ts) is a tested starting point to adapt; proposing a new dependency is the author's call.
+Use what the repository already has (listed above). If it has none and Playwright is present, [accessibility.spec.ts](references/accessibility.spec.ts) is a tested starting point to adapt; proposing a new dependency is the author's call.
 
 - Scan each sampled screen **in each state**, not only on load: with the dialog open, the menu expanded, the error shown. A scan of the initial page says nothing about what appears later.
 - Request the tags for the target level; for WCAG 2.2 AA with axe that is every A and AA tag from 2.0, 2.1 and 2.2 ([wcag.md](references/wcag.md) §5 has the exact strings and what each leaves out).
@@ -120,7 +120,7 @@ grep -nE '^\+.*(<h[1-6]|<Heading)' <Diff>                                       
 
 ## 5. Evidence
 
-List the specs that keep each fixed failure fixed, in the repository's own e2e style: the scan per screen and state; focus into and out of each dialog; the Tab order of the main flow; the announcement of each status message (assert the live region's text); the form's error association; reflow at the narrow viewport. [a11y.spec.ts](references/a11y.spec.ts) shows each of these and was run against a page built to fail and a page built to pass. Offer the list to the `spec-writer` agent. A check that only a person with a screen reader can do is listed as a manual step, never as a spec.
+List the specs that keep each fixed failure fixed, in the repository's own e2e style: the scan per screen and state; focus into and out of each dialog; the Tab order of the main flow; the announcement of each status message (assert the live region's text); the form's error association; reflow at the narrow viewport. [accessibility.spec.ts](references/accessibility.spec.ts) shows each of these and was run against a page built to fail and a page built to pass. Offer the list to the `spec-writer` agent. A check that only a person with a screen reader can do is listed as a manual step, never as a spec.
 
 ## Output
 

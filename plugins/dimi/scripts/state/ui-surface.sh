@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What the repository already has for its user interface, found mechanically so the design skills (ui-design,
-# ui-critique, ux-copy, a11y-audit) reuse it instead of inventing a second system: component and styling libraries,
+# ui-critique, ux-copy, accessibility-audit) reuse it instead of inventing a second system: component and styling libraries,
 # fonts, icons, tokens and how far the code strays from them, dark mode, shared components, stories, message
 # catalogues and terminology files, accessibility tooling and tests, e2e setup, design documents.
 # Called from the skills' `!` injection as  bash ui-surface.sh  — prints labelled lines; always exits 0.

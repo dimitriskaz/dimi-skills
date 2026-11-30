@@ -24,7 +24,7 @@ If an argument was given, answer it: name the one or two skills that fit and the
 | agent-ui-review | `/dimi:agent-ui-review [paths]` | no | Check a chat, copilot or agent screen: streaming and disconnects, tool calls in flight, approval gates, budget limits, citations, audit trail and undo, safe rendering of model output |
 | ui-critique | `/dimi:ui-critique [route, path or screenshot]` | no | Judge a screen, mockup or frontend diff as a designer would: goal, task walkthrough, usability heuristics, hierarchy, forms, tables, deceptive patterns; ranked findings with the cost to the user and the fix |
 | ux-copy | `/dimi:ux-copy [screen, file or text] [--review]` | no | Write or review interface text: buttons, labels, errors, empty states, dialogs, toasts, text around AI features; in the product's own terms, ready for translation and screen readers |
-| a11y-audit | `/dimi:a11y-audit [route or paths] [--level A\|AA] [--scan-only]` | no | Full accessibility audit against WCAG 2.2 A and AA: automated scan plus the manual checks (keyboard, focus, names and roles, contrast, zoom, forms, status messages), findings by who is blocked, specs to add |
+| accessibility-audit | `/dimi:accessibility-audit [route or paths] [--level A\|AA] [--scan-only]` | no | Full accessibility audit against WCAG 2.2 A and AA: automated scan plus the manual checks (keyboard, focus, names and roles, contrast, zoom, forms, status messages), findings by who is blocked, specs to add |
 | design-pass | `/dimi:design-pass <url or route> [--review-only] [--rounds 1\|2] [--commit]` | **yes** | Review and fix one built screen or flow: before captures, a review by an agent that did not build it, fixes in the real code within fixed limits, after captures compared with before, a second independent verification, and a definition of done where every line has evidence |
 | tidy | `/dimi:tidy [paths]` | **yes** | Remove working notes, ticket references, commented-out code and debug leftovers before handover |
 | pr-self-review | `/dimi:pr-self-review [#pr]` | no | Full review of the working tree or a PR before committing; report plus commit and PR drafts |
@@ -44,7 +44,7 @@ If an argument was given, answer it: name the one or two skills that fit and the
 | poc | `/dimi:poc init\|mark\|sync\|push\|ledger\|status` | **yes** | Keep a long-lived demo branch honest: mark shortcuts, ledger, merge main in, push |
 | port | `/dimi:port <feature>` | **yes** | Bring a feature from the demo branch to the default branch properly |
 
-Order: plan-from-ticket → (grill-me) → build (ui-design for a new screen) → ui-states-review (agent-ui-review too for chat or agent screens) → ui-critique, ux-copy and a11y-audit when the screen needs them, or design-pass to review and fix in one bounded run → tidy → pr-self-review (stages 2, 2b, 3, 4) → commit-push-pr → address-review → compound. `debug` whenever something is red; `decision-log` whenever a run will not be watched.
+Order: plan-from-ticket → (grill-me) → build (ui-design for a new screen) → ui-states-review (agent-ui-review too for chat or agent screens) → ui-critique, ux-copy and accessibility-audit when the screen needs them, or design-pass to review and fix in one bounded run → tidy → pr-self-review (stages 2, 2b, 3, 4) → commit-push-pr → address-review → compound. `debug` whenever something is red; `decision-log` whenever a run will not be watched.
 
 ## Building LLM agents
 

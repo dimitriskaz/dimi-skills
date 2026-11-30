@@ -9,7 +9,7 @@ allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *)
 
 Use before committing a UI change, or when `pr-self-review` meets a diff with substantial frontend work. Triggers: `/dimi:ui-states-review`, "review this screen", "check the states of this component", "is this page ready", "UX pass on my changes".
 
-This covers *behaviour under every state*: it names the states, checks each is handled and truthful, and says which ones need a test. It does not cover a full WCAG audit (`a11y-audit`), the wording (`ux-copy`) or a critique of layout, hierarchy and usability (`ui-critique`). When a screen needs one of those, name the command in the output as a follow-up; do not attempt it here.
+This covers *behaviour under every state*: it names the states, checks each is handled and truthful, and says which ones need a test. It does not cover a full WCAG audit (`accessibility-audit`), the wording (`ux-copy`) or a critique of layout, hierarchy and usability (`ui-critique`). When a screen needs one of those, name the command in the output as a follow-up; do not attempt it here.
 
 ## 0. Inputs
 
@@ -86,7 +86,7 @@ Walk each action's state machine through success → partial → fail → retry-
 - Every ARIA role carries its keyboard model (`grid` needs arrow keys; otherwise use a table of buttons or drop the role).
 - Drawers and dialogs trap and restore focus; Escape closes; the first meaningful element is focused.
 - Async outcomes are announced (live region) and errors are associated with their controls.
-- This is a quick pass, not a WCAG audit; if the screen needs a full one, list `/dimi:a11y-audit` as a follow-up.
+- This is a quick pass, not a WCAG audit; if the screen needs a full one, list `/dimi:accessibility-audit` as a follow-up.
 
 ## 8. Performance of the view
 

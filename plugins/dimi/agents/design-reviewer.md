@@ -18,7 +18,7 @@ How to work:
    - `${CLAUDE_PLUGIN_ROOT}/skills/ui-critique/SKILL.md` (goal, first look, task walkthrough, heuristics, visual structure, interaction, honesty)
    - `${CLAUDE_PLUGIN_ROOT}/skills/ui-states-review/SKILL.md` (the state and action matrices; for a chat or agent screen also `${CLAUDE_PLUGIN_ROOT}/skills/agent-ui-review/SKILL.md`)
    - `${CLAUDE_PLUGIN_ROOT}/skills/ux-copy/SKILL.md` §1–§5 (the words)
-   - `${CLAUDE_PLUGIN_ROOT}/skills/a11y-audit/SKILL.md` §1–§3 (scan and manual pass)
+   - `${CLAUDE_PLUGIN_ROOT}/skills/accessibility-audit/SKILL.md` §1–§3 (scan and manual pass)
    Their reference files hold the thresholds; open the one you need. Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/state/ui-surface.sh` once to learn the product's own components, tokens and message catalogue: consistency is judged against those.
 2. **Look at the screen.** Open every capture the caller listed with Read and look at it: all widths, both themes. Take further captures yourself with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-capture.sh shot <url> <out dir> <label>` when a state is missing, writing into the caller's capture folder under a label of your own. Where the repository has Playwright, drive the states a still image cannot show (keyboard order, a dialog opening, an error, an empty list) through the repo's own e2e runner or a short script, and say which states you drove and which you only read in code.
 3. **Read the code behind what you see**: the component, and the loader or hook it renders from. A finding cites both: what the capture shows and the line that produces it.

@@ -10,7 +10,7 @@ allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *)
 
 A screen looks unfinished for one of three reasons: nobody decided what matters most on it, its values come from no scale, or its defaults were never chosen by anyone. This skill makes those decisions on purpose, in the order that keeps them cheap: what the screen is for, what system it belongs to, tokens, hierarchy, components, then proof in a browser.
 
-It decides how a screen looks. What the screen does under every state belongs to `ui-states-review`, its words to `ux-copy`, a conformance audit to `a11y-audit`, and a judgement of the finished result to `ui-critique`.
+It decides how a screen looks. What the screen does under every state belongs to `ui-states-review`, its words to `ux-copy`, a conformance audit to `accessibility-audit`, and a judgement of the finished result to `ui-critique`.
 
 ## 0. What the repository already has
 
@@ -110,7 +110,7 @@ Before calling the screen done, look for the marks of a design assembled from de
 - Render it. Start the app and look at the screen with real content. If the session has a browser tool or Playwright, capture it at a narrow, a medium and a wide viewport, in light and dark, and look at the captures. If nothing can render, say that the result is unverified.
 - Check: longest content does not break the layout; nothing overflows at the narrow viewport; zoom to 200% keeps everything reachable; Tab moves through the controls in a sensible order with focus visible; the squint test passes.
 - Run the token check when tokens changed. Search the diff for raw values (below).
-- Then the reviews that are not this skill's job: `/dimi:ui-states-review` for behaviour under every state, `/dimi:ux-copy` for the words, `/dimi:a11y-audit` when the screen must conform, `/dimi:ui-critique` for a second opinion on the whole.
+- Then the reviews that are not this skill's job: `/dimi:ui-states-review` for behaviour under every state, `/dimi:ux-copy` for the words, `/dimi:accessibility-audit` when the screen must conform, `/dimi:ui-critique` for a second opinion on the whole.
 
 ## Quick greps (read around every hit)
 

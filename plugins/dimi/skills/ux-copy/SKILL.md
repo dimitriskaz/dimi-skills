@@ -10,7 +10,7 @@ allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *)
 
 Interface text is read in a hurry by someone trying to do something else. It works when the person knows what happened, what they can do next and what a control will do before they press it. This skill writes and reviews that text: in the product's words, one term per concept, short enough to scan, and able to survive translation and a screen reader.
 
-It covers the words on the screen. Whether an error state exists at all belongs to `ui-states-review`; the layout the words sit in to `ui-design`; text alternatives as a conformance matter to `a11y-audit`.
+It covers the words on the screen. Whether an error state exists at all belongs to `ui-states-review`; the layout the words sit in to `ui-design`; text alternatives as a conformance matter to `accessibility-audit`.
 
 ## 0. What the product already says
 

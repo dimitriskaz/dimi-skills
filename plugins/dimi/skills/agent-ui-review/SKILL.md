@@ -12,7 +12,7 @@ allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *)
 
 For the backend side of the same mechanisms (budgets A1–A4, approvals B2–B5, egress D3–D4) the owner is `review-agent`; cite its check ids when a UI finding has a server-side twin, and report the defect once, where it should be fixed.
 
-This skill does not cover a full WCAG audit (`a11y-audit`) or the wording, including the text around AI features (`ux-copy`). When a screen needs one of those, name the command in the output as a follow-up; do not attempt it here.
+This skill does not cover a full WCAG audit (`accessibility-audit`) or the wording, including the text around AI features (`ux-copy`). When a screen needs one of those, name the command in the output as a follow-up; do not attempt it here.
 
 ## 0. Inputs
 
@@ -121,7 +121,7 @@ Each limit is a state of its own and must not look like a model error.
 - Streaming text goes to a live region that announces when a message completes or stalls, not every token.
 - Stop, Accept and Reject are reachable by keyboard; Escape stops a stream only if the partial is kept.
 - Focus does not move while tokens arrive; after completion it moves to a sensible place (the message, or back to the input), not to nowhere.
-- Reduced motion disables typing animations. This is a quick pass, not a WCAG audit; if the screen needs a full one, list `/dimi:a11y-audit` as a follow-up.
+- Reduced motion disables typing animations. This is a quick pass, not a WCAG audit; if the screen needs a full one, list `/dimi:accessibility-audit` as a follow-up.
 
 ## 10. Evidence
 
