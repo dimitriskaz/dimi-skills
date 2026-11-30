@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # Agent tool design
 
-For the MCP server plumbing itself use an MCP-builder skill if one is installed (e.g. `anthropic-skills:mcp-builder`); this skill is about the *contract* and its safety, whatever the transport.
+This skill is about the *contract* and its safety, whatever the transport. It does not cover the MCP server plumbing itself (transport, registration, packaging); for a server's spec compliance and security use `harden-mcp`.
 
 ## 0. Start from the job, not the API
 

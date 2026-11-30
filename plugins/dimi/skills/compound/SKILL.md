@@ -10,7 +10,16 @@ allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 
 The fourth step of the loop Plan → Work → Assess → **Compound**. Planning and assessing are already covered by `plan-from-ticket` and `pr-self-review`; this skill closes the loop by writing what was learned somewhere Claude will read it next time. Triggers: `/dimi:compound`, "capture the learnings", "make sure this doesn't happen again", after merging a PR that had review findings.
 
-Rules are advisory context; they are the right home for *judgement* Claude should apply. Anything that must happen or must never happen goes to a hook or a permission rule instead. Keep that distinction or the rules directory becomes a second, ignored CLAUDE.md.
+Rules are advisory context; they are the right home for *judgement* Claude should apply, and they are the last resort, not the first. A correction that can be enforced is worth more than one that has to be remembered: prose is read sometimes, a check runs every time. So for each lesson ask, in this order, and stop at the first that works:
+
+1. **Can the code make the mistake impossible?** A better API, a narrower type, a component that owns the tricky part, a directory boundary. The problem is then gone for good and nobody reviews for it again.
+2. **Can a deterministic check catch it?** A lint rule, a type, a test, a CI step, an import-boundary rule, with a message that tells the author the real fix and not just what is forbidden.
+3. **Can it be verified at run time?** A spec, a property the running app must hold.
+4. **Only then: prose.** A rule for judgement that none of the above can carry.
+
+Then **remove the old examples.** A workaround left in the codebase is copied by the next agent because it looks like the established pattern; a rule or a check that forbids new ones while forty old ones remain teaches the opposite. Clean them up in the same change, or file the cleanup with the count.
+
+Keep that order or the rules directory becomes a second, ignored CLAUDE.md.
 
 ## 1. Collect the raw material
 
@@ -30,7 +39,9 @@ Gather, in this order, and list each item in one line:
 | Bucket | Test | Destination |
 |---|---|---|
 | **One-off** | Would not recur on a different ticket | Drop it |
-| **Judgement** | Claude should *decide differently* next time in some area of the code | `.claude/rules/<topic>.md`, path-scoped |
+| **Design it out** | The mistake is possible only because an API, a type or a boundary allows it | Propose the code change (an API that removes the choice, a wrapper that owns the nuance, a directory split with an import rule). Never a rule |
+| **Deterministic check** | A machine can tell right from wrong on the changed lines | A rule in the repository's linter, a type, a test or a CI step, with a message naming the real fix; plus cleanup of the existing occurrences. Never a prose rule |
+| **Judgement** | Claude should *decide differently* next time in some area of the code, and no code change or check can carry it | `.claude/rules/<topic>.md`, path-scoped |
 | **Cross-cutting judgement** | Applies to every file | `.claude/rules/<topic>.md`, no `paths` (rare; costs context every session) |
 | **Must-never / must-always** | A rule Claude has now broken twice, or the cost of one violation is high | A hook (repo-specific: a `hooks` entry in the repo's `.claude/settings.json`; generic: a change to the dimi plugin's `scripts/`) or `permissions.deny` — propose it; do not write a rule for it |
 | **Procedure** | A multi-step thing you'd want done the same way again | Skill (`.claude/skills/<name>/SKILL.md`) |

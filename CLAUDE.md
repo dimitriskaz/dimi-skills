@@ -2,6 +2,12 @@
 
 This repository is a Claude Code plugin marketplace. Follow these conventions when adding or changing skills.
 
+## Checks before rules
+
+- Run `python3 tools/repo-lint.py` before committing. It enforces what a command can check: skill names and length, the description limit, the help catalogue, `!` injections, plugin paths, links, references to other plugins' skills, "as of" notes, agent isolation, the changelog entry, skill and agent counts, every skill and agent named in the READMEs and the help catalogue, the marketplace description matching `plugin.json`, links to other git repositories, session links in commits.
+- A rule that a command can check goes in `tools/repo-lint.py`, with a message that names the fix. This file keeps only what needs judgement.
+- The same holds for what the skills teach: prefer a script in `plugins/dimi/scripts/` (like `ui-lint.sh`) to a list of things for a model to remember.
+
 ## Never
 
 - Add client names, client architecture, client data, credentials or anything learned on a specific engagement. This repository travels to every engagement.
@@ -32,6 +38,6 @@ This repository is a Claude Code plugin marketplace. Follow these conventions wh
 
 ## Releasing
 
-1. Validate: `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`.
+1. Validate: `python3 tools/repo-lint.py`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`.
 2. Add a `plugins/dimi/CHANGELOG.md` entry and bump `version` in `plugins/dimi/.claude-plugin/plugin.json` (patch for fact updates, minor for new or changed skills or checks, major for breaking changes).
 3. Merge through a pull request. Tag the release `v<version>` (one plugin, one version) so users can pin the marketplace to it.

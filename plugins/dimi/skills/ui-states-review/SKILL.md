@@ -9,7 +9,7 @@ allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *)
 
 Use before committing a UI change, or when `pr-self-review` meets a diff with substantial frontend work. Triggers: `/dimi:ui-states-review`, "review this screen", "check the states of this component", "is this page ready", "UX pass on my changes".
 
-This covers what the design skills do not: *behaviour under every state*. If the `design` plugin is installed: for a deep WCAG audit use `design:accessibility-review`; for copy `design:ux-copy`; for visual critique `design:design-critique`. This skill names the states, checks each is handled and truthful, and says which ones need a test.
+This covers *behaviour under every state*: it names the states, checks each is handled and truthful, and says which ones need a test. It does not cover a full WCAG audit (`accessibility-audit`), the wording (`ux-copy`) or a critique of layout, hierarchy and usability (`ui-critique`). When a screen needs one of those, name the command in the output as a follow-up; do not attempt it here.
 
 ## 0. Inputs
 
@@ -86,7 +86,7 @@ Walk each action's state machine through success → partial → fail → retry-
 - Every ARIA role carries its keyboard model (`grid` needs arrow keys; otherwise use a table of buttons or drop the role).
 - Drawers and dialogs trap and restore focus; Escape closes; the first meaningful element is focused.
 - Async outcomes are announced (live region) and errors are associated with their controls.
-- Deep audit → `design:accessibility-review` (if installed).
+- This is a quick pass, not a WCAG audit; if the screen needs a full one, list `/dimi:accessibility-audit` as a follow-up.
 
 ## 8. Performance of the view
 
@@ -98,6 +98,8 @@ Walk each action's state machine through success → partial → fail → retry-
 List the Playwright specs that cover the risky rows of sections 2–3 — at minimum: unread (route failure) renders as a failure not as empty; 403 renders as no-access; partial success shows the written part; stale-version 409 closes the flow; a constrained field refuses malformed input. Real auth path, stable locators, no `.only`, evidence captured per repo rule. Offer to hand this list to the `spec-writer` agent, which writes the specs and their evidence in the repo's existing style and reports the states it could not cover.
 
 ## Quick greps (read around every hit)
+
+Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-lint.sh <Diff>` first: its `error` lines are findings as they stand and need no re-deriving. The greps below are candidates for what that check does not decide.
 ```bash
 grep -nE '^\+.*(\?\?\s*\[\]|\|\|\s*\[\]|catch.*\[\])' <Diff>            # fallback-to-empty: unread shown as empty?
 grep -nE '^\+.*#[0-9a-fA-F]{6}\b' <Diff>                              # raw hex off the token ramps

@@ -19,8 +19,13 @@ If an argument was given, answer it: name the one or two skills that fit and the
 | --- | --- | --- | --- |
 | grill-me | `/dimi:grill-me [plan]` | no | Pressure-test a plan, design or idea one question at a time |
 | plan-from-ticket | `/dimi:plan-from-ticket <ticket>` | no | Turn a ticket into a plan before coding: touchpoints, data model, failure modes, tests, commit breakdown |
+| ui-design | `/dimi:ui-design [screen or ticket] [--direction]` | no | Set the look of a screen while building it: fit the existing design system or choose a direction, tokens first, hierarchy, component states, dark mode, motion, then render and check |
 | ui-states-review | `/dimi:ui-states-review [paths]` | no | Check a UI change for every state (loading, empty, error, denied, partial), tokens, keyboard, specs needed |
 | agent-ui-review | `/dimi:agent-ui-review [paths]` | no | Check a chat, copilot or agent screen: streaming and disconnects, tool calls in flight, approval gates, budget limits, citations, audit trail and undo, safe rendering of model output |
+| ui-critique | `/dimi:ui-critique [route, path or screenshot]` | no | Judge a screen, mockup or frontend diff as a designer would: goal, task walkthrough, usability heuristics, hierarchy, forms, tables, deceptive patterns; ranked findings with the cost to the user and the fix |
+| ux-copy | `/dimi:ux-copy [screen, file or text] [--review]` | no | Write or review interface text: buttons, labels, errors, empty states, dialogs, toasts, text around AI features; in the product's own terms, ready for translation and screen readers |
+| accessibility-audit | `/dimi:accessibility-audit [route or paths] [--level A\|AA] [--scan-only]` | no | Full accessibility audit against WCAG 2.2 A and AA: automated scan plus the manual checks (keyboard, focus, names and roles, contrast, zoom, forms, status messages), findings by who is blocked, specs to add |
+| design-pass | `/dimi:design-pass <url or route> [--review-only] [--rounds 1\|2] [--commit]` | **yes** | Review and fix one built screen or flow: before captures, a review by an agent that did not build it, fixes in the real code within fixed limits, after captures compared with before, a second independent verification, and a definition of done where every line has evidence |
 | tidy | `/dimi:tidy [paths]` | **yes** | Remove working notes, ticket references, commented-out code and debug leftovers before handover |
 | pr-self-review | `/dimi:pr-self-review [#pr]` | no | Full review of the working tree or a PR before committing; report plus commit and PR drafts |
 | pr-correctness-scalability-review | `/dimi:pr-correctness-scalability-review` | no | Stage 2 of the self-review on its own |
@@ -32,6 +37,7 @@ If an argument was given, answer it: name the one or two skills that fit and the
 | debug | `/dimi:debug <symptom>` | no | Find a bug's root cause: failing test first, a done check, one hypothesis at a time; a perf number is vetted before it is reported |
 | decision-log | `/dimi:decision-log start\|add\|read\|commit` | no | Append-only log of decisions with evidence for long or unattended runs, with the done check and escape hatch up front, and a morning read that leads with what needs attention |
 | walkthrough | `/dimi:walkthrough <module or flow>` | no | Explain part of the system end to end with code references and a diagram |
+| model-routing | (automatic) | n/a | How a workflow spends effort: do less first (skip, reuse, let a check decide), then the right model tier per step, verification as the main spend, visible fallback when a model is missing; background knowledge, not a command |
 | prose | (automatic) | n/a | House rules for PR bodies, release notes, reports and replies; background knowledge, not a command |
 | release-notes | `/dimi:release-notes [ticket key or range] [--docs] [--areas a,b]` | **yes** | Public product documentation and release notes: task pages per module and feature with a screenshot per step, getting started, roles, settings, limits, troubleshooting, glossary; a Word release document per release that explains the ticket's feature step by step with screenshots, the rest of the release in an appendix, written outside the repo; nothing internal in the published folder or the document, checked by a gate; `--docs` for the whole product, `--audience internal` for a team changelog |
 | report | `/dimi:report [ticket, path, range or #pr]` | no | One self-contained HTML report about a ticket, codebase, review, investigation or release: verdict, what changed, how it works, evidence, findings, risks; reads offline, light and dark, prints to PDF |
@@ -39,7 +45,7 @@ If an argument was given, answer it: name the one or two skills that fit and the
 | poc | `/dimi:poc init\|mark\|sync\|push\|ledger\|status` | **yes** | Keep a long-lived demo branch honest: mark shortcuts, ledger, merge main in, push |
 | port | `/dimi:port <feature>` | **yes** | Bring a feature from the demo branch to the default branch properly |
 
-Order: plan-from-ticket → (grill-me) → build → ui-states-review (agent-ui-review too for chat or agent screens) → tidy → pr-self-review (stages 2, 2b, 3, 4) → commit-push-pr → address-review → compound. `debug` whenever something is red; `decision-log` whenever a run will not be watched.
+Order: plan-from-ticket → (grill-me) → build (ui-design for a new screen) → ui-states-review (agent-ui-review too for chat or agent screens) → ui-critique, ux-copy and accessibility-audit when the screen needs them, or design-pass to review and fix in one bounded run → tidy → pr-self-review (stages 2, 2b, 3, 4) → commit-push-pr → address-review → compound. `debug` whenever something is red; `decision-log` whenever a run will not be watched.
 
 ## Building LLM agents
 
@@ -57,5 +63,6 @@ Order: plan-from-ticket → (grill-me) → build → ui-states-review (agent-ui-
 ## Also in the plugin
 
 - **Hooks** run on their own: format on edit, a Bash guard against pushes to protected branches, `git add -A`, staging secret or state files, and commands that would discard uncommitted work (`reset --hard`, `checkout --` of edited files, `clean -f`, `stash drop`, `rm` of edited or untracked files), a Stop gate (typecheck, lint, debug leftovers), a session banner and a where-I-stopped note.
-- **Agents** Claude can delegate to: `explore`, `reviewer`, `verifier`, `spec-writer`, `implementer`, `debugger`.
+- **Agents** Claude can delegate to: `explore`, `reviewer`, `design-reviewer`, `verifier`, `spec-writer`, `implementer`, `debugger`.
+- **Checks** the skills run instead of asking a model to remember: `scripts/ui-lint.sh` (added UI lines: raw colours, removed focus, click handlers on non-controls, empty messages) and `scripts/ui-capture.sh` (captures and their comparison). For tools without skills, `AGENTS.md` in the plugin root is the compact rules file.
 - **Options**: `/plugin` → dimi → Configure options (ticket regex, default branch, checks).

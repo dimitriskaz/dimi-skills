@@ -203,7 +203,7 @@ In-memory savers are for development only. Postgres is the common production def
 
 **Framework checkpointers versus durable execution engines**
 
-Framework checkpointers (LangGraph, Agent Framework workflows and others) save state at step boundaries inside the framework. Durable execution engines such as Temporal, Restate, DBOS and Inngest go further: they record every step's result in an event history and deterministically replay the workflow after any failure, with built-in retries, timers and signals. Several agent SDKs now integrate with them; for example the OpenAI Agents SDK documents a Temporal integration for long-running and human-in-the-loop work ([GitHub](https://github.com/openai/openai-agents-python)). Use a framework checkpointer for most agents; add a durable engine when runs last hours, touch money, or must never be lost.
+Framework checkpointers (LangGraph, Agent Framework workflows and others) save state at step boundaries inside the framework. Durable execution engines such as Temporal, Restate, DBOS and Inngest go further: they record every step's result in an event history and deterministically replay the workflow after any failure, with built-in retries, timers and signals. Several agent SDKs now integrate with them; for example the OpenAI Agents SDK documents a Temporal integration for long-running and human-in-the-loop work (GitHub). Use a framework checkpointer for most agents; add a durable engine when runs last hours, touch money, or must never be lost.
 
 **Pitfalls**
 

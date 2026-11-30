@@ -12,7 +12,7 @@ allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *)
 
 For the backend side of the same mechanisms (budgets A1–A4, approvals B2–B5, egress D3–D4) the owner is `review-agent`; cite its check ids when a UI finding has a server-side twin, and report the defect once, where it should be fixed.
 
-If the `design` plugin is installed: deep accessibility → `design:accessibility-review`; copy → `design:ux-copy`.
+This skill does not cover a full WCAG audit (`accessibility-audit`) or the wording, including the text around AI features (`ux-copy`). When a screen needs one of those, name the command in the output as a follow-up; do not attempt it here.
 
 ## 0. Inputs
 
@@ -121,13 +121,15 @@ Each limit is a state of its own and must not look like a model error.
 - Streaming text goes to a live region that announces when a message completes or stalls, not every token.
 - Stop, Accept and Reject are reachable by keyboard; Escape stops a stream only if the partial is kept.
 - Focus does not move while tokens arrive; after completion it moves to a sensible place (the message, or back to the input), not to nowhere.
-- Reduced motion disables typing animations. Deep audit → `design:accessibility-review` (if installed).
+- Reduced motion disables typing animations. This is a quick pass, not a WCAG audit; if the screen needs a full one, list `/dimi:accessibility-audit` as a follow-up.
 
 ## 10. Evidence
 
 List the Playwright specs (or component tests with a mocked stream) that cover the risky rows — at minimum: disconnect mid-stream keeps the partial and marks it incomplete; Stop cancels the server run (assert the cancel request); an approval dialog shows the exact arguments and rejecting executes nothing; a regenerated proposal cannot reuse an earlier accept; the step cap renders as a named state with the partial result; a failed retrieval renders as a failure, not as "no results found"; model output containing HTML or a markdown image is rendered inert. Real auth and real model calls are never part of these specs; the stream is mocked event by event.
 
 ## Quick greps (read around every hit)
+
+Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-lint.sh <Diff>` first: its `error` lines are findings as they stand and need no re-deriving. The greps below are candidates for what that check does not decide.
 ```bash
 grep -nE '^\+.*(dangerouslySetInnerHTML|innerHTML|v-html|\[innerHTML\])' <Diff>           # model output rendered as markup?
 grep -nE '^\+.*(EventSource|WebSocket|ReadableStream|getReader\(\)|text/event-stream)' <Diff>  # a stream: every row of section 2 applies

@@ -72,8 +72,8 @@ print(events.get_outputs()[0])
 Neither Semantic Kernel nor AutoGen is the place to start a new project in 2026; both point new users to Agent Framework.
 
 - **Semantic Kernel** is still released, but Microsoft's README now calls Agent Framework its successor. Microsoft commits to critical bug and security fixes for at least one year after Agent Framework's GA, with most new features going to Agent Framework ([Microsoft](https://devblogs.microsoft.com/semantic-kernel/semantic-kernel-and-microsoft-agent-framework/)). Keep it only for existing estates.
-- **AutoGen** entered maintenance mode in October 2025: critical fixes and security patches, no significant new features ([GitHub](https://github.com/microsoft/autogen/discussions/7066)). Microsoft's migration guide maps `AssistantAgent` to `Agent`, `RoundRobinGroupChat` to `SequentialBuilder`, `GraphFlow` to `WorkflowBuilder` and `MagenticOneGroupChat` to `MagenticBuilder` ([Microsoft Learn](https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/)).
-- **AG2** is the community fork led by AutoGen's original creators. Its 1.0 rewrite (July 2026) replaces group chats and swarms with a "Network" hub of typed channels ([GitHub](https://github.com/ag2ai/ag2)). Watch the naming: the PyPI package called `autogen` belongs to AG2, not Microsoft.
+- **AutoGen** entered maintenance mode in October 2025: critical fixes and security patches, no significant new features (GitHub). Microsoft's migration guide maps `AssistantAgent` to `Agent`, `RoundRobinGroupChat` to `SequentialBuilder`, `GraphFlow` to `WorkflowBuilder` and `MagenticOneGroupChat` to `MagenticBuilder` ([Microsoft Learn](https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/)).
+- **AG2** is the community fork led by AutoGen's original creators. Its 1.0 rewrite (July 2026) replaces group chats and swarms with a "Network" hub of typed channels (GitHub). Watch the naming: the PyPI package called `autogen` belongs to AG2, not Microsoft.
 
 ### Google Agent Development Kit (ADK)
 
@@ -232,11 +232,11 @@ Beyond the frameworks profiled above, four other groups matter on client engagem
 | [Langflow](https://docs.langflow.org/release-notes) | Agent component, MCP, desktop app; MIT |
 | [Microsoft Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new) | A2A connections, computer use, Entra Agent IDs for every agent; best where work happens in M365 |
 | [Zapier Agents](https://zapier.com/agents) | Agents across thousands of SaaS apps; still described as beta |
-| [Flowise](https://github.com/FlowiseAI/Flowise) | End of life on 31 Aug 2026 and archived; do not recommend it |
+| Flowise | End of life on 31 Aug 2026 and archived; do not recommend it |
 
 **Protocols beyond MCP and A2A**
 
-- **[AG-UI](https://github.com/ag-ui-protocol/ag-ui)**: an event protocol between an agent backend and a user interface (streaming text, tool calls, state and approval prompts). Version 1.0 shipped in September 2026, with first-party support in Agent Framework, ADK, Strands, Mastra, Pydantic AI and AgentCore.
+- **AG-UI**: an event protocol between an agent backend and a user interface (streaming text, tool calls, state and approval prompts). Version 1.0 shipped in September 2026, with first-party support in Agent Framework, ADK, Strands, Mastra, Pydantic AI and AgentCore.
 - **[Agent Client Protocol](https://agentclientprotocol.com/)**: a "language server protocol for coding agents" between editors and agents, governed by Zed and JetBrains. Gemini CLI, Copilot, Cursor and goose implement it, and Claude and Codex via adapters.
 - **[AP2](https://ap2-protocol.org/)** and the **[Agentic Commerce Protocol](https://docs.stripe.com/agentic-commerce/protocols/acp)**: standards for agents that pay or buy on a user's behalf.
 - **[Agentic AI Foundation](https://aaif.io/)**: the Linux Foundation home formed in December 2025 for MCP, goose and AGENTS.md, now listing ten projects including A2A, Agent Skills and agentgateway ([Linux Foundation](https://linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation)).

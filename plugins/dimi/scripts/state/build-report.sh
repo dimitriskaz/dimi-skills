@@ -17,30 +17,14 @@ echo "- Repository: $(basename "$T") · HEAD: $(git rev-parse --short HEAD 2>/de
 json_tool || echo "- Note: none of jq, python3 or node is on PATH, so package.json and composer.json dependencies were not read"
 block "Manifests" "$(printf '%s\n' "$FILES" | grep -E '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|go\.mod|Cargo\.toml|pom\.xml|build\.gradle(\.kts)?|Gemfile|composer\.json)$' | cap 20)"
 
-# Dependencies that matter for a report: charts, tables, dates, data layer, exports. Read from the manifests only
-# (a lockfile would also list transitive packages, which are not the repository's choice): package.json through its
-# dependency keys, so a description or a script line never reads as a library; other manifests line by line, skipping
-# prose fields.
-MANIFESTS=$(printf '%s\n' "$FILES" | grep -E '(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt|go\.mod|Cargo\.toml|Gemfile|composer\.json)$' | awk '{ print gsub("/", "/") "\t" $0 }' | sort -n | cut -f2-)   # shallowest first, so the root manifests survive the cap
+# Dependencies that matter for a report: charts, tables, dates, data layer, exports (dep_names reads the manifests only).
+MANIFESTS=$(printf '%s\n' "$FILES" | manifest_paths)
 N_MANIFESTS=$(printf '%s\n' "$MANIFESTS" | grep -c .)
 [ "$N_MANIFESTS" -gt 40 ] && echo "- Note: $N_MANIFESTS manifests; only the 40 nearest the root were read for dependencies"
-dep_names() {
-  printf '%s\n' "$MANIFESTS" | head -40 | grep . | while IFS= read -r m; do
-    case "$m" in
-      *package.json|*composer.json)
-        for k in dependencies devDependencies require require-dev; do json_get "$k" < "$m" | grep -oE '"[^"]+":' | tr -d '":'; done ;;
-      *.toml)   # only the dependency tables: a [package] or [project] field called name or url is not a dependency
-        awk '/^[[:space:]]*\[/ { skip = ($0 ~ /^[[:space:]]*\[(package|project|tool\.|build-system|workspace)/ && $0 !~ /dependencies/) } !skip' -- "$m" 2>/dev/null ;;
-      *requirements*.txt) grep -vE '^[[:space:]]*(#|-)' -- "$m" 2>/dev/null ;;
-      *) grep -vE '^[[:space:]]*#' -- "$m" 2>/dev/null ;;
-    esac
-  done
-}
-DEPS=$(dep_names | tr -d '"')
-match_deps() { local m; m=$(printf '%s\n' "$DEPS" | grep -oiE -- "$1" | tr 'A-Z' 'a-z' | sed -E 's/^[^a-z@]+//; s/[^a-z0-9.-]+$//' | sort -u | tr '\n' ' '); printf '%s' "${m:-none found}"; }
+DEPS=$(printf '%s\n' "$MANIFESTS" | dep_names)
 echo "- Chart libraries: $(match_deps '(^|[^a-z0-9-])(recharts|chart\.js|react-chartjs-2|echarts|echarts-for-react|@nivo/[a-z-]+|victory|visx|@visx/[a-z-]+|d3|plotly(\.js|-js)?|apexcharts|highcharts|@mui/x-charts|@tremor/react|vega(-lite)?|observablehq/plot|lightweight-charts|matplotlib|plotly|altair|bokeh|seaborn|streamlit|dash|gradio|panel)([^a-z0-9-]|$)' | sed 's/^ *//')"
 echo "- Table and grid libraries: $(match_deps '(^|[^a-z0-9-])(@tanstack/react-table|@tanstack/table-core|ag-grid-[a-z]+|@mui/x-data-grid|react-data-grid|handsontable|@glideapps/glide-data-grid|mantine-react-table|material-react-table)([^a-z0-9-]|$)')"
-echo "- Component libraries and styling: $(match_deps '(^|[^a-z0-9-])(@mui/material|@mantine/core|@chakra-ui/react|antd|@radix-ui/[a-z-]+|@headlessui/react|@shadcn/ui|shadcn|tailwindcss|styled-components|@emotion/react|@vanilla-extract/css|@stitches/react|bootstrap|primereact|@fluentui/react|@carbon/react)([^a-z0-9-]|$)')"
+echo "- Component libraries and styling: $(match_deps "$UI_LIB_RE")"
 echo "- Dates, numbers, exports: $(match_deps '(^|[^a-z0-9-])(date-fns|dayjs|luxon|moment|@internationalized/date|@js-temporal/polyfill|numeral|intl-messageformat|papaparse|exceljs|xlsx|sheetjs|jspdf|pdfkit|@react-pdf/renderer|puppeteer|playwright|openpyxl|pandas|polars|weasyprint|reportlab|csv-writer|fast-csv)([^a-z0-9-]|$)')"
 echo "- Data layer: $(match_deps '(^|[^a-z0-9-])(prisma|@prisma/client|drizzle-orm|kysely|knex|typeorm|sequelize|mikro-orm|@mikro-orm/core|mongoose|pg|postgres|mysql2|better-sqlite3|sqlalchemy|django|djangorestframework|peewee|tortoise-orm|sqlmodel|psycopg[0-9]?|asyncpg|clickhouse-connect|@clickhouse/client|duckdb|@duckdb/node-api|snowflake-sdk|@google-cloud/bigquery|google-cloud-bigquery|redis|ioredis|bullmq|celery|@tanstack/react-query|swr|@apollo/client|urql|trpc|@trpc/server)([^a-z0-9-]|$)')"
 echo "- Scheduling and delivery: $(match_deps '(^|[^a-z0-9-])(node-cron|cron|bullmq|agenda|bree|@temporalio/[a-z]+|celery|apscheduler|dramatiq|rq|nodemailer|resend|@sendgrid/mail|postmark|mailgun(-js)?|ses|@aws-sdk/client-ses|sendgrid|django-anymail)([^a-z0-9-]|$)')"
@@ -50,7 +34,7 @@ block "Existing metric, report, dashboard or analytics code (reuse before writin
   "$(printf '%s\n' "$SRC" | grep -E '\.(ts|tsx|js|jsx|py|go|rs|rb|sql|prisma|vue|svelte)$' | grep -iE '(^|/|[-_.])(metrics?|reports?|reporting|dashboards?|analytics|insights?|stats|statistics|kpis?|charts?|summary|summaries|rollups?|aggregates?|aggregations?|materiali[sz]ed)([-_.]|/|$)' | grep -viE '(^|/)(test|spec|e2e|__tests__)' | cap 30)"
 block "Database views, rollups and migrations that aggregate" \
   "$(printf '%s\n' "$SRC" | grep -E '\.(sql|prisma)$|(^|/)migrations?/' | tr '\n' '\0' | xargs -0 -r grep -liE 'materialized view|create view|group by|rollup|summary' -- 2>/dev/null | cap 15)"
-block "Design tokens and theme files" "$(printf '%s\n' "$SRC" | grep -iE '(^|/)[^/]*(tokens?|theme|palette|colou?rs?)[^/]*\.(ts|tsx|js|css|scss|json)$|tailwind\.config\.[a-z]+$' | cap 15)"
+block "Design tokens and theme files" "$(printf '%s\n' "$SRC" | grep -iE -- "$TOKEN_FILE_RE" | cap 15)"
 block "Shared UI blocks (tables, cards, charts, empty and error states)" \
   "$(printf '%s\n' "$SRC" | grep -iE '(^|/)(components?|ui|design-system|packages/ui)/[^/]*/?[^/]*(table|card|chart|empty|error|skeleton|spinner|banner|stat|tile|kpi|panel|drawer|filter|date-?range|pagination)[^/]*\.(tsx|jsx|vue|svelte)$' | cap 25)"
 block "Tenant, permission and auth helpers (every query must go through one)" \

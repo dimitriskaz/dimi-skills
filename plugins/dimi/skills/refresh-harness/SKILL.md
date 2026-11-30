@@ -1,7 +1,7 @@
 ---
 name: refresh-harness
 description: Update the dated facts in the dimi harness reference - framework versions and statuses, MCP and A2A spec revisions, deprecations, embedding and reranker models, prices, benchmark versions and acquisitions - by checking official sources, then prepare a pull request. Run only from a checkout of the dimi-skills repository.
-argument-hint: "[frameworks | mcp | rag | observability | orchestration | cross-cutting | all]"
+argument-hint: "[frameworks | mcp | rag | observability | orchestration | cross-cutting | models | all]"
 disable-model-invocation: true
 allowed-tools: Read Grep Glob Edit Write WebFetch WebSearch Bash(git status *) Bash(git diff *) Bash(git log *) Bash(git remote *) Bash(git checkout *) Bash(git add *) Bash(git commit *) Bash(claude plugin validate *) Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ---
@@ -31,6 +31,7 @@ Every file below has an "as of" note in its first blockquote line (or a dated fa
 | observability | `plugins/dimi/skills/harness-reference/references/observability.md` |
 | orchestration | `plugins/dimi/skills/harness-reference/references/orchestration.md` (A2A revision and governance dates, builder shutdowns); `plugins/dimi/skills/harness-reference/references/overview.md` and `playbook.md` (as-of line only) |
 | cross-cutting | `plugins/dimi/skills/harness-reference/references/cross-cutting.md` (platform identity, gateway and guardrail products, regulation dates) |
+| models | `plugins/dimi/skills/model-routing/references/models.md` (the models seen per tier for Anthropic, OpenAI and Google, the provider pages, the cost ratios and the measured run cost) |
 | every area | `plugins/dimi/skills/harness-reference/references/sources.md` (add new sources; confirm the URL shapes it flags); `plugins/dimi/skills/review-agent/references/rubric.md` and `plugins/dimi/skills/review-agent/references/patterns.md` (as-of line and any check that names a framework default); `plugins/dimi/README.md` (check that no line carries a spec date or version — the minimum Claude Code version on the install line is a requirement, not a dated fact, and stays) |
 
 `plugins/dimi/skills/harness-reference/SKILL.md` carries no date: it tells readers to quote the oldest as-of line among the reference files.
