@@ -7,7 +7,8 @@
 # Prints one line per hit:  <level> <rule> <path>:<line>  <message>
 #   error   the line is wrong as it stands; the message names the fix. Exit status 1 when any error is found.
 #   review  a candidate that needs a person or a model to read around it. Never fails the run.
-# Only added lines in UI files are checked; token and theme files are exempt from the colour rule. Exit 0 with a note
+# Only added lines in UI files are checked; token and theme files, and lines that define a custom property, are
+# exempt from the colour rule (that is where a colour literal belongs). Exit 0 with a note
 # when there is nothing to check, so a skill or a hook that calls it is never aborted for lack of input.
 . "$(dirname "$0")/lib.sh"
 
@@ -31,7 +32,7 @@ function hit(level, rule, msg) { printf "%s %s %s:%d  %s\n", level, rule, path, 
 /^@@ / { split($0, h, /[ ,+]+/); for (i = 1; i <= length($0); i++) if (substr($0, i, 1) == "+") { n = substr($0, i + 1); sub(/[^0-9].*$/, "", n); line = n - 1; break } ; next }
 /^\+/ { line++; if (!ui) next
   s = substr($0, 2); files[path] = 1
-  if (!tokens && path !~ /\.svg$/ && s ~ /(#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]([0-9a-fA-F]([0-9a-fA-F][0-9a-fA-F]([0-9a-fA-F][0-9a-fA-F])?)?)?([^0-9a-zA-Z_-]|$))|((rgba?|hsla?|oklch|oklab)\([0-9. ])/ && s !~ /(href|src|url\(|id=|#[0-9a-fA-F]+["\x27]?\))/)
+  if (!tokens && path !~ /\.svg$/ && s ~ /(#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]([0-9a-fA-F]([0-9a-fA-F][0-9a-fA-F]([0-9a-fA-F][0-9a-fA-F])?)?)?([^0-9a-zA-Z_-]|$))|((rgba?|hsla?|oklch|oklab)\([0-9. ])/ && s !~ /(href|src|url\(|id=|#[0-9a-fA-F]+["\x27]?\))/ && s !~ /^[ \t]*--[a-zA-Z0-9-]+[ \t]*:/)
     hit("error", "raw-colour", "A colour written as a literal. Use a role token; if none fits, add one to the token file with its light and dark values.")
   if (s ~ /outline:[ \t]*["\x27]?(none|0)([^0-9.a-z]|$)|(^|[" \t])(focus:)?outline-none([" \t]|$)/ && s !~ /focus-visible:|:focus-visible/)
     hit("error", "focus-removed", "The focus indicator is removed. Keyboard users cannot see where they are. Style :focus-visible instead of removing the outline.")
