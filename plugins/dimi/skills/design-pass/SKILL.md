@@ -125,7 +125,7 @@ Nothing is fixed until something other than the fixer says so.
 
 ## 7. Rounds
 
-A second round fixes only what verification returned: findings not fixed or partly fixed, and regressions. It opens no new scope and accepts no new findings except regressions; anything else the verifier noticed goes in the report as a follow-up. Default two rounds, `--rounds 1` for one.
+A second round fixes only what verification returned: findings not fixed or partly fixed, and regressions. It ends the same way the first did: all of §6, including a new `design-reviewer` instance. A round the session checked by itself is reported as self-verified, and its fixes do not count as verified in the definition of done. It opens no new scope and accepts no new findings except regressions; anything else the verifier noticed goes in the report as a follow-up. Default two rounds, `--rounds 1` for one.
 
 Stop after the last round whatever the state. A finding that survived two attempts is reported as open, with both attempts described; a third attempt in the same session usually repeats the second. If a fix made something worse and the round is spent, revert that fix and report the finding as open.
 
