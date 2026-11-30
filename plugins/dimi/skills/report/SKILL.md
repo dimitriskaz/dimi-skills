@@ -92,7 +92,3 @@ Then re-read the page against the sources once: every `path:line` resolves at th
 Print the absolute path, then the Summary section's verdict and the one thing to do, inline. Offer, without doing any of them unasked: copy into the repo's docs folder (the author stages it; never `git add -A`), a PDF via the browser's print dialog (the print stylesheet is built in), or publishing as an artifact — only for a report with no customer data, no secret-looking lines and no internal findings, and never for a client report without the author's yes. The footer carries the as-of commit and the regenerate command (`/dimi:report <same arguments>`); a report older than the code it describes is wrong, so say when to regenerate.
 
 If writing the report exposed something that should not exist (a second write path, an untested migration, a cap nobody knew about), that is a finding for `pr-self-review` or a ticket, not a sentence in the report's prose; list it under Risks and follow-ups with an owner.
-
-## Models and cost
-
-Collecting the numbers is a script; reading the code is runner-tier (`explore`). Choosing the verdict, the one thing to do first and which findings make the page is judge-tier. Writing the sections from collected facts is builder-tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

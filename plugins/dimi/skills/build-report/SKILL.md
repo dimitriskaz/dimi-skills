@@ -98,7 +98,3 @@ Given a route, a component path or a screenshot, judge it as a decision instrume
 `plan-from-ticket` first (the question list and the metric registry go in the plan, the `SCALE` assumption in its header); then build in the commit order *registry and tests → rollup or query and tests → surface → export → docs*; `ui-states-review` on the screen; ask the author to run `/dimi:tidy`, or follow `${CLAUDE_PLUGIN_ROOT}/skills/tidy/SKILL.md` §1–4 inline; `pr-self-review` with the `EXPLAIN` output and the states' screenshots as evidence; then ask the author to run `/dimi:commit-push-pr` (not model-invocable). The PR body states each metric's definition in one line so the reviewer can check the number without reading the code. Never commit or push without the author's yes.
 
 A report about the report (what was built, for whom, how it was tested) is `/dimi:report`, not this skill.
-
-## Models and cost
-
-The question list, the metric definitions and the data-path design are judge-tier: two screens computing one number differently is the defect this skill exists to prevent. `--critique` is judge-tier throughout. Building widgets, tests and exports from the settled registry is builder-tier; the repository listing is a script. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

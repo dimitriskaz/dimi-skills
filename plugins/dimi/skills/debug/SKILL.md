@@ -102,7 +102,3 @@ Ruled out: <hypotheses 1..n in one line each>
 Follow-ups: <larger fix, flaky test, env delta, with proposed ticket titles>
 ```
 If the cause is a class of mistake (untrimmed id, NULL in a NOT IN, browser clock, copied helper), offer `/dimi:compound` (do not run it): it turns the lesson into a rule so it is caught at review next time, not in debugging.
-
-## Models and cost
-
-Reproducing, running tests and reading logs are runner-tier and stay out of the main context. Forming and killing hypotheses is judge-tier. Writing the fix and the regression test once the cause is proven is builder-tier. After the stop rule fires (two killed hypotheses), re-plan on the judge tier even if the session started lower. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

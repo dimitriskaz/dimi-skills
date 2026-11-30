@@ -116,7 +116,3 @@ Keep it under two pages. A plan nobody reads protects nothing.
 ## 8. Keep it alive
 
 When implementation diverges from the plan, update the plan and say why (one line). At the end, `pr-self-review` treats the plan as the list of claims to verify: every mechanism named here must be visible in the code and pinned by the tests listed in section 4. Offer to start step 1 of the work breakdown.
-
-## Models and cost
-
-Mapping where the change lands is runner-tier (`explore`). The decisions the plan records (identity keys, idempotency, scale, failure modes, threat model, the tests that would fail) are judge-tier: a plan is the cheapest place to be right, so spend here and save later. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

@@ -69,7 +69,3 @@ Prefer the one that deletes: remove the layer instead of polishing it; reshape t
 ## Output
 
 Findings in the interchange format, then `STRENGTHS:` (the structural decisions that were right) and `CHECKED_CLEAN:` ending with one line: no structural regression / regression in <lens>.
-
-## Models and cost
-
-Judge-tier: asking whether a reframing would delete the complexity is the hardest question in the review. The size listing is a script. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

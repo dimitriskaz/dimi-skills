@@ -55,7 +55,3 @@ Each reference file carries its own "as of" note in its first line; when files d
 - Check the live source: use the Context7 docs tools if available, otherwise the official pages listed in [sources.md](references/sources.md).
 - Prefer current official docs over these files for exact API signatures and parameter names.
 - To update the files themselves, ask the author to run `/dimi:refresh-harness` from a checkout of the dimi-skills repository (it is not model-invocable).
-
-## Models and cost
-
-Reference knowledge with no step of its own to route. A skill that reads it works on its own tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

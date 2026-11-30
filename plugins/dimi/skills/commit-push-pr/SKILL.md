@@ -61,7 +61,3 @@ The "Latest self-review report" is the one the `LATEST` pointer names (defined i
 8. **Report** in five lines: commits made, branch pushed, PR URL and draft state, checks run locally, CI status if watched, anything refused or warned (e.g. behind the default branch without overlap, no self-review report, a report for an older HEAD).
 
 Never post review comments, never approve, never merge. Those are the team's.
-
-## Models and cost
-
-The cheapest skill in the plugin, and it should stay that way. Reading git state is a script; writing the commit message and the PR body from the diff and the latest self-review is builder-tier. Do not spend the judge tier here: the judgement was `pr-self-review`'s job. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

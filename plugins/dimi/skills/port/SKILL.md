@@ -109,7 +109,3 @@ git worktree list --porcelain | awk '/^worktree /{ p = substr($0, 10) } /^detach
 - The demo branch is read, never checked out into the production tree, never rebased, never committed to or pushed by this skill; ledger updates are the author's, through `/dimi:poc ledger` in the demo worktree.
 - A demo marker in the production diff is a Blocker; so is a hard-coded tenant or fixture that was "just for now".
 - Reuse requires the canonical pattern *as it is on `<default branch>` today*; a hunk that was clean against last month's main may now be a copy.
-
-## Models and cost
-
-Computing the delta is a script. Deciding reuse, rewrite or drop for each hunk is judge-tier, because that decision is the whole port. Implementing the rewritten hunks is builder-tier, with the reviews that follow on their own tiers. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

@@ -65,7 +65,3 @@ Order: plan-from-ticket → (grill-me) → build (ui-design for a new screen) �
 - **Hooks** run on their own: format on edit, a Bash guard against pushes to protected branches, `git add -A`, staging secret or state files, and commands that would discard uncommitted work (`reset --hard`, `checkout --` of edited files, `clean -f`, `stash drop`, `rm` of edited or untracked files), a Stop gate (typecheck, lint, debug leftovers), a session banner and a where-I-stopped note.
 - **Agents** Claude can delegate to: `explore`, `reviewer`, `design-reviewer`, `verifier`, `spec-writer`, `implementer`, `debugger`.
 - **Options**: `/plugin` → dimi → Configure options (ticket regex, default branch, checks).
-
-## Models and cost
-
-Runner-tier: a lookup in the tables above. Never start an agent to answer it. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

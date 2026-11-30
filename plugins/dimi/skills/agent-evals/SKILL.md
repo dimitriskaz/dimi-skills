@@ -101,7 +101,3 @@ New tasks added: …     Baseline accepted: yes/no (by whom)
 ```
 
 Then offer: run `/dimi:review-agent` for the full readiness rubric, or `/dimi:compound` to make "evals run on every prompt change" a rule.
-
-## Models and cost
-
-Choosing the golden tasks, writing the rubric and calibrating the judge are judge-tier. Writing the harness code is builder-tier; running trials and collecting results is runner-tier. A model used as an eval judge must be at least as strong as the model it grades; the model under test is whatever the product uses and is not this skill's choice. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

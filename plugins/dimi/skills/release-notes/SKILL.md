@@ -122,7 +122,3 @@ It must report zero to fix before the hand-off. It fails a page on source paths,
 Report the pages created, updated and removed; the release notes path; the Word release document's path (or why it was not built); a table of scenes (captured, retaken, failed); the open questions (facts not verified, labels not on screen); and the gate result. Offer `/dimi:commit-push-pr` with `docs(<KEY>): product docs and release notes for <version>` (the key from the branch name, matching `${user_config.ticket_regex}`), staging `PUB` and `tools/docs-capture/` only; never a signed-in state file and never `.claude/.cache/`.
 
 Re-run on the next release: stable scene ids mean only the changed screens produce image diffs, and the gate keeps the published folder clean.
-
-## Models and cost
-
-Reading the release range and capturing screenshots are scripts and runner-tier. Writing the pages and the release document is builder-tier. Deciding what a customer must do, and the final read of anything a customer receives, is judge-tier. The publish gate is a script and is never replaced by a model's opinion. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

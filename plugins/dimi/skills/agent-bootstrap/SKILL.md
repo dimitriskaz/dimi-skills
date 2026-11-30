@@ -72,7 +72,3 @@ Lay these down before the first real task, in the host repo's conventions:
 ## 7. Before committing
 
 Run `/dimi:pr-self-review`. Also run `/dimi:review-agent` on the new code: it applies the production-readiness rubric (budgets, idempotent writes, approvals bound to the call, identity, injection exposure, checkpointing, tracing, evals) with file:line evidence — the deeper check this scaffold is meant to pass. The security stage matters most here: tenant scoping of tools, personal data in context and logs, writes gated behind human acceptance, secrets, and new dependencies with their licences and known vulnerabilities.
-
-## Models and cost
-
-Fetching current framework documentation is runner-tier. The framework choice and the architecture are judge-tier, because they are locked in for the life of the project. Scaffolding to the chosen design is builder-tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

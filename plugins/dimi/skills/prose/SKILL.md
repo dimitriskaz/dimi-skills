@@ -25,7 +25,3 @@ The reader is busy, knows the domain, and did not watch the work. Every sentence
 **No model voice.** No "Certainly", "Great question", "I hope this helps", no apologies, no asides about one's own reasoning. A finding states what the code does, what happens, and the fix.
 
 **Check**: read the draft once as the recipient. Cut what you would skim.
-
-## Models and cost
-
-Rules with no step of their own to route. Text that a client or a customer will read is checked on the tier of the skill that wrote it. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

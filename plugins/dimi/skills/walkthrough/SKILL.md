@@ -83,7 +83,3 @@ A Mermaid `sequenceDiagram` for request/response flows, a `flowchart` for branch
   ```
   The client audience's internal appendix (`$OUT/<slug>-appendix.md`) always goes to `$OUT`. A walkthrough older than the code lies, so it ends with its `as of` commit and a note to regenerate after structural changes (`/dimi:walkthrough <same scope>`).
 - If writing it exposed a gotcha that should not exist (a second path, a silent cap), that is a ticket, not a footnote — list it under follow-ups.
-
-## Models and cost
-
-Reading the code and tracing the path is runner-tier (`explore`). Writing the explanation is builder-tier. Naming the invariants and the places people trip is judge-tier, and so is the whole walkthrough when a client will read it. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.
