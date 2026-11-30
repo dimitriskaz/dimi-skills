@@ -67,7 +67,7 @@ With `--review-only`, stop here: write the report with the findings and the done
 
 ## 3b. Direction, when there is no design system
 
-Follow `${CLAUDE_PLUGIN_ROOT}/skills/ui-design/SKILL.md` §1–§3 for the screen in scope: the brief (already in the contract), a direction statement of a few lines (type, colour roles, density, shape and depth, one distinctive decision), and a token sheet in the stack's own form, started from that skill's `references/tokens.css` and checked with its `tokens.check.mjs` where Playwright is available. Show the direction statement to the author with the triage (§4) and wait for the same yes.
+Follow `${CLAUDE_PLUGIN_ROOT}/skills/ui-design/SKILL.md` §1–§3 for the screen in scope: the brief (already in the contract), a direction statement of a few lines (type, colour roles, density, shape and depth, one distinctive decision), and a token sheet in the stack's own form. Unless the author asks otherwise the direction is that skill's default, a current product look (`${CLAUDE_PLUGIN_ROOT}/skills/ui-design/references/modern.md`), with its one open decision made for this product. Start the sheet from that skill's `references/tokens.css` and checked with its `tokens.check.mjs` where Playwright is available. Show the direction statement to the author with the triage (§4) and wait for the same yes.
 
 The approved direction is the standard for this pass: "fit the design system" in §5 means fit this. It is scoped to the screen in the contract. Other screens are not restyled; adopting the tokens elsewhere is a follow-up.
 

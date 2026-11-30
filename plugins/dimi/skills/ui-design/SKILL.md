@@ -38,6 +38,8 @@ Write five lines before any markup. Ask the author for what the ticket does not 
 
 Decide these in order and write them down as a short direction statement the author approves before code. With `--direction`, stop after this section.
 
+**The default is a current product look**, set out as checkable decisions in [modern.md](references/modern.md): neutral-first colour with one accent, a chosen sans-serif at a modest scale, left-aligned content with structure from space, small radii, borders instead of shadows, quiet tables, fast functional motion. Start from it unless the author asks for something else or the audience calls for it (a public service read by everyone, a children's product, a brand with its own rules). It leaves one decision open on purpose: step 5.
+
 1. **Type first.** The typeface, the size of body text and the scale carry most of a product's character. Pick one family for the interface (a second only for a clear job such as code or long reading), body size by density, and a short hand-picked scale. Ranges and named systems' values are in [foundations.md](references/foundations.md) §1.
 2. **Colour roles, not colours.** One neutral ramp, one brand hue, and status hues for danger, success and warning. Decide what each is *for* (page, surface, text, muted text, border, accent, focus) before picking a value. Most of a product screen is neutral; the brand hue marks the primary action and little else.
 3. **Density.** Comfortable or compact, chosen from §1's "who and how often", applied to row heights, control heights and spacing alike.
