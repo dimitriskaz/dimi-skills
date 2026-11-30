@@ -20,7 +20,7 @@ Each line is **verified** only when the evidence named beside it exists. "I made
 | 10 | The words are clear and in the product's terms | The `ux-copy` review with no open Blocker or Should fix; new strings are in the catalogue | Strings were changed as literals in components |
 | 11 | Nothing else regressed | Typecheck, lint and tests no worse than the baseline; each control screen `identical` in the comparison, or its difference explained by an approved shared-component fix | No control was captured, or the baseline was not recorded |
 | 12 | Every Blocker and Should-fix finding is fixed or explicitly accounted for | The verifier's per-finding verdict; a reason from the triage table for each one not fixed | A finding has neither a verdict nor a reason |
-| 13 | The result was re-inspected by a reviewer that did not make the fixes | The second reviewer's verification, from a fresh context | The session verified its own fixes: then the verdict cannot be "done" |
+| 13 | The result was re-inspected by a reviewer that did not make the fixes | The second reviewer's verification, from a fresh context, on a model at least as strong as the one that made the fixes | The session verified its own fixes: then the verdict cannot be "done". On a fallback model below the judge tier the line reads "verified on a fallback model" and the verdict is at most "done with open items" |
 
 Lines 9 and 13 are the ones most often claimed without evidence. A screen-reader pass is a step for a person and is listed as such; it never appears as verified by this skill.
 
@@ -29,6 +29,7 @@ Lines 9 and 13 are the ones most often claimed without evidence. A screen-reader
 ```markdown
 # Design pass: <screen or flow>
 <repository> · <date> · rounds: <n> · reviewer: independent | NOT independent (<why>)
+Models: review <model, tier> · fixes <model, tier> · verification <model, tier> · fallbacks: none | <step: wanted, used, why>
 
 ## Contract
 - Scope: <screens> · files: <paths>

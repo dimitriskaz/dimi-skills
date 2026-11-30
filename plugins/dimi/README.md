@@ -60,6 +60,7 @@ The loop: plan-from-ticket → (grill-me) → build (ui-design for a new screen)
 | Skill | Invoke | Who triggers it | What it does |
 | --- | --- | --- | --- |
 | harness-reference | (automatic) | Claude, when working on agent code | Background knowledge: orchestration, frameworks, tools and MCP, RAG, observability, security and delivery practice, split into topic files |
+| model-routing | (automatic) | Claude, when a skill delegates, spawns an agent or is asked what a run costs | Three tiers named by role, not by model version (judge for decisive judgement, builder for building to an instruction, runner for mechanical steps), quality first on critical steps, the checker at least as strong as the maker, a fallback ladder when a model is not available that is never silent, and the cost levers in order. Current Anthropic, OpenAI and Google models per tier are in a dated reference |
 | prose | (automatic) | Claude, when writing text people keep | House rules for PR bodies, commit bodies, release notes, reports, walkthroughs and review replies: one idea per sentence, the actor named, plain words, hedge once, no manufactured contrast, no model voice |
 | review-agent | `/dimi:review-agent [path]` | You or Claude | Read-only production-readiness review in a forked subagent; prioritised report with evidence and fixes |
 | harden-mcp | `/dimi:harden-mcp [path]` | You or Claude | Read-only MCP server review against the current spec revision named in its checklist; prioritised report |

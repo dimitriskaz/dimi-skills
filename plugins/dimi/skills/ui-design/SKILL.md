@@ -134,3 +134,5 @@ grep -nE '^\+.*text-(center|align:[[:space:]]*center)' <Diff>                   
 - The follow-up reviews still to run, by command.
 
 Write nothing about a client's brand, palette or screens into this plugin. A client's values live in that repository's token files.
+
+**Models and cost.** Setting a direction and ranking a layout are judge-tier work; applying tokens and building to an approved direction are builder-tier; captures, greps and the token check are runner-tier or scripts. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

@@ -133,3 +133,5 @@ List the specs that keep each fixed failure fixed, in the repository's own e2e s
 7. **Specs to add** (§5).
 
 Keep a client's audit results, screens and standards out of this plugin. They belong in that repository's report and client profile.
+
+**Models and cost.** Running the scan and the specs is runner-tier; the manual pass, the severity of each failure and any statement about the standard are judge-tier and never run on a weaker model without saying so in the report. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

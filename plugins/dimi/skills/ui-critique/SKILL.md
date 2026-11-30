@@ -123,3 +123,5 @@ grep -nE '^\+.*(<table|<Table|DataGrid|columns=)' <Diff>                     # a
 6. **Follow-ups for other skills**, by command: `/dimi:ui-states-review`, `/dimi:ux-copy`, `/dimi:accessibility-audit`.
 
 Keep it short enough to act on: the ten findings that matter beat forty that do not. Describe the problem before prescribing; where two fixes are reasonable, give both and say which you would choose.
+
+**Models and cost.** A critique is judge-tier work from start to finish; run it on the strongest model available and in a context that did not build the screen. Collecting captures and running the greps is runner-tier. If only a weaker model is available, say so at the top of the output. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

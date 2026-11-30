@@ -36,6 +36,7 @@ Settle these with the author before any review, in one short exchange. Write the
 - **Working tree.** Run `git status --short`. Fixes must be separable from the author's own uncommitted work: if the tree has changes in the files in scope, ask the author to commit or stash them first, or to accept that the fixes will be mixed in.
 - **Design system.** Exists or none, from §0. With none, the author agrees now that the pass will set a direction and a token sheet for this screen before fixing (or passes `--no-direction` to repair defects only, in which case the report says the look was not addressed).
 - **Commits.** By default the fixes are left uncommitted, grouped by finding in the report. With `--commit`, or if the author says yes now, each fix is one commit with explicit paths in the repository's message format. Never push; shipping is `/dimi:commit-push-pr`.
+- **Cost, stated before anything runs.** Tell the author what this run will start, in one short block, and wait for a yes unless they already gave it: a full pass is two judge-tier reviews per round (one to review, one to verify) plus the fixing; `--rounds 1` halves the verification cost; `--review-only` is one judge call and changes no code. Name the models that will fill each tier here, and any tier that will run on a fallback (§9).
 - **The done check**, written now and never relaxed later: the definition of done in [report.md](references/report.md), with any line that cannot apply to this screen struck out here, with the reason.
 
 ## 2. Baseline
@@ -133,7 +134,7 @@ Stop after the last round whatever the state. A finding that survived two attemp
 
 Write the report to `<Out>/design-pass-<screen>.md` using the template in [report.md](references/report.md), and summarise it in the reply. It carries:
 
-- the contract from §1, and whether the reviewer was independent;
+- the contract from §1, whether the reviewer was independent, and which model ran the review, the fixes and the verification, with any fallback named;
 - the definition of done, each line marked **verified** with its evidence (a capture path, a command and its result, a reviewer verdict, a `path:line`), **not verified** with the reason, or **not applicable** with the reason. A line is never marked verified because the work was done; only because something shows it;
 - findings fixed, each with the files changed and the evidence;
 - findings open, deferred or declined, each with its reason from §4 or §7;
@@ -142,5 +143,29 @@ Write the report to `<Out>/design-pass-<screen>.md` using the template in [repor
 - what to run next: `/dimi:tidy`, `/dimi:pr-self-review`, `/dimi:commit-push-pr`.
 
 The verdict is one of: **done** (every applicable line verified), **done with open items** (listed), or **not done** (a Blocker remains or a regression is unresolved). Publish the report or the captures anywhere only if the author asks: they can show real data.
+
+## 9. Models and cost
+
+Tiers and the fallback ladder are in `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`; read it before the first delegation. For this skill:
+
+| Step | Tier | Why |
+| --- | --- | --- |
+| §2 baseline: captures, checks, listing files | Runner, or the scripts alone | Mechanical, with a checkable result. Delegate it; keep the output out of the reviewer's context. |
+| §3 review | **Judge** | The findings decide everything after. Never below the judge tier without telling the author first. |
+| §3b direction | **Judge** | A direction is cheap to write and expensive to get wrong. |
+| §4 triage | **Judge**, in the session | What is fixed and what is deferred is the pass's main decision. |
+| §5 fixes | Builder | Each fix is specified by its finding. Go up a tier for a fix in a shared component or one that changes behaviour. |
+| §6 verification | **Judge**, a fresh instance; the other provider's judge where the tool can call one | The check on the fixer must be at least as strong as the fixer, and independent of it. |
+| §8 report | Builder | Assembling collected facts. |
+
+Where quality and cost pull apart on a judge step, quality wins. Save on what surrounds it:
+
+- Start with `--review-only` when the screen has never been reviewed; decide on the fix round from the findings.
+- One reviewer applies all four checklists. Do not start one agent per checklist.
+- Give the reviewer the captures and the files in scope, not the repository. It opens the reference file it needs, not all of them.
+- Skip the second round when verification returned nothing to fix.
+- Reuse the baseline captures; capture again only what a fix could have changed, plus the controls.
+
+When the `design-reviewer` agent cannot start on its declared model, start it again on the session's model and record that. When no judge-tier model is available at all, the review runs on the best model there is, and the report states it beside the verdict: the done check's line 13 then reads "verified on a fallback model".
 
 Never write a client's screens, captures, findings or product names into this plugin. They stay in `<Out>` and in that repository.
