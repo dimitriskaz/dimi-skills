@@ -90,8 +90,8 @@ Rate each finding from three factors: how **often** a person meets it, how much 
 | Severity | Meaning |
 | --- | --- |
 | **Blocker** | A realistic user cannot complete the task from §1, is misled about what an action will do, or loses work. Any deceptive pattern on consent, payment or cancellation. |
-| **Should fix** | The task can be completed but with errors, confusion or needless steps on a common path; the primary action is not findable at first look; the screen contradicts the product's own patterns in a way users will notice. |
-| **Minor** | Cosmetic or rare: an off-scale spacing value, an inconsistent icon, a label that could be clearer. |
+| **Should fix** | The task can be completed but with errors, confusion or needless steps on a common path; the primary action is not findable at first look; content or decoration that nobody chose stands between the person and the task (summary tiles unrelated to it, the task's content pushed down, everything boxed and centred so nothing is ranked); the screen contradicts the product's own patterns in a way users will notice. |
+| **Minor** | Cosmetic or rare: an off-scale spacing value, an inconsistent icon, a label that could be clearer, a default look on a part of the screen the task does not pass through. |
 
 A single reviewer's severity is an estimate. Say so where a rating is close, and never invent a score out of ten.
 

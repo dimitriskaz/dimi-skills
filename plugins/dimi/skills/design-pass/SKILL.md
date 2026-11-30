@@ -1,8 +1,8 @@
 ---
 name: design-pass
-description: "Take one screen or one flow that is already built, have it reviewed by a reviewer that did not build it, fix what the review finds in the actual code, and prove each fix with before and after captures, a second independent review and the repository's own checks. Bounded on purpose: one screen or flow per run, only Blocker and Should-fix findings, the existing design system kept, no behaviour change without a test, two rounds at most. Ends with a definition of done in which every line has evidence or is marked not verified."
+description: "Take one screen or one flow that is already built, have it reviewed by a reviewer that did not build it, fix what the review finds in the actual code, and prove each fix with before and after captures, a second independent review and the repository's own checks. Bounded on purpose: one screen or flow per run, only Blocker and Should-fix findings, the existing design system kept (or, where there is none, a direction and tokens set for that screen first), no behaviour change without a test, two rounds at most. Ends with a definition of done in which every line has evidence or is marked not verified."
 when_to_use: "Triggers: /dimi:design-pass, \"review and fix this screen\", \"polish what the agent built\", \"make this screen production quality\", \"design QA on this page\", \"the AI built this, is it any good\". To judge without changing code use ui-critique, or this skill with --review-only. To design a screen that does not exist yet use ui-design."
-argument-hint: "<url or route of the screen, or the flow's first screen> [--review-only] [--rounds 1|2] [--commit]"
+argument-hint: "<url or route of the screen, or the flow's first screen> [--review-only] [--rounds 1|2] [--commit] [--no-direction]"
 allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*) Bash(grep *) Bash(git status *) Bash(git diff *)
 disable-model-invocation: true
 ---
@@ -21,6 +21,11 @@ Subject: `$ARGUMENTS`. If it is empty, ask which screen and at what address befo
 
 Read the token files, the shared components this screen uses and any design document listed. They are the standard the fixes must meet.
 
+Decide from it which case this is, and say so in the contract:
+
+- **A design system exists** (a component library, token files, shared components in use). Fixes fit it and add nothing beside it.
+- **None exists** (raw values in the components, no tokens, no shared components). There is nothing to fit, and a pass that only repairs defects leaves a screen that works and still looks assembled from defaults. In this case the pass sets a direction first (§3b).
+
 ## 1. Contract
 
 Settle these with the author before any review, in one short exchange. Write them at the top of the report.
@@ -29,6 +34,7 @@ Settle these with the author before any review, in one short exchange. Write the
 - **Goal.** Who uses it, the task as a verb and an object, what counts as done for that person. Without a goal the review has nothing to judge against; if the author cannot give one, propose it and mark it `proposed`.
 - **Where it runs.** The local address, how to start the app, and how to sign in (a storage-state file if the repo's e2e setup has one). The capture script refuses any address that is not local unless the author names the host.
 - **Working tree.** Run `git status --short`. Fixes must be separable from the author's own uncommitted work: if the tree has changes in the files in scope, ask the author to commit or stash them first, or to accept that the fixes will be mixed in.
+- **Design system.** Exists or none, from §0. With none, the author agrees now that the pass will set a direction and a token sheet for this screen before fixing (or passes `--no-direction` to repair defects only, in which case the report says the look was not addressed).
 - **Commits.** By default the fixes are left uncommitted, grouped by finding in the report. With `--commit`, or if the author says yes now, each fix is one commit with explicit paths in the repository's message format. Never push; shipping is `/dimi:commit-push-pr`.
 - **The done check**, written now and never relaxed later: the definition of done in [report.md](references/report.md), with any line that cannot apply to this screen struck out here, with the reason.
 
@@ -59,11 +65,19 @@ If the session cannot run agents, do the review yourself with the same four skil
 
 With `--review-only`, stop here: write the report with the findings and the done table as it stands.
 
+## 3b. Direction, when there is no design system
+
+Follow `${CLAUDE_PLUGIN_ROOT}/skills/ui-design/SKILL.md` §1–§3 for the screen in scope: the brief (already in the contract), a direction statement of a few lines (type, colour roles, density, shape and depth, one distinctive decision), and a token sheet in the stack's own form, started from that skill's `references/tokens.css` and checked with its `tokens.check.mjs` where Playwright is available. Show the direction statement to the author with the triage (§4) and wait for the same yes.
+
+The approved direction is the standard for this pass: "fit the design system" in §5 means fit this. It is scoped to the screen in the contract. Other screens are not restyled; adopting the tokens elsewhere is a follow-up.
+
 ## 4. Triage
 
 Sort every finding into one of two lists and show both to the author. **Wait for a yes before editing code.**
 
 **Fix now**: Blocker and Should-fix findings inside the scope whose fix is local.
+
+**Defaults on the main path are Should fix, not Minor.** Content or styling that is there because nothing was decided, and that sits between the person and the task in the contract, is fixed in this pass: summary tiles with no bearing on the task, no primary action or several of equal weight, the task's own content pushed below decoration, every block boxed and centred so nothing is ranked. The same marks on a part of the screen the task does not pass through stay Minor.
 
 **Not in this pass**, each with its reason:
 
@@ -75,7 +89,7 @@ Sort every finding into one of two lists and show both to the author. **Wait for
 | Needs a test with users to settle | Listed with the cheapest test that would settle it. |
 | The fix changes a shared component or a token | Proposed with the list of screens it would touch. Fixed only when the author says so, and then the controls widen to those screens. |
 | The fix changes behaviour and no test covers that behaviour | The test comes first (§5); if it cannot be written in this pass, the finding is deferred. |
-| The fix is a rewrite (a new layout model, a replaced component library, more than a few dozen changed lines for one finding) | Proposed as its own ticket. |
+| The fix is a rewrite (a new layout model for the application, a replaced component library, more than a few dozen changed lines for one finding) | Proposed as its own ticket. Applying an approved direction (§3b) to the screen in scope, and reordering that screen so the task comes first, are not rewrites: each is one fix with its own finding id. |
 
 A deceptive pattern or a blocked main task is never deferred as Minor.
 
@@ -83,7 +97,8 @@ A deceptive pattern or a blocked main task is never deferred as Minor.
 
 One finding at a time, in severity order. For each:
 
-- **Fit, do not redesign.** Use the product's existing components, tokens and wording. A fix that introduces a new colour, a second button style, a one-off spacing value or a new dependency has created the next finding.
+- **Fit, do not redesign.** Use the product's existing components, tokens and wording, or the direction approved in §3b where there was no system. A fix that introduces a value outside those (a new colour, a second button style, a one-off spacing value) or a new dependency has created the next finding.
+- **Removing is a fix.** Content that does not serve the task in the contract is taken out or moved below the task, not restyled. Where removing it would lose information someone may rely on, ask; do not guess.
 - **Fix the cause.** If six screens show the defect because one shared component has it, the fix is in the component, and that is a shared-component change (§4). Patching one caller is a copy of the defect waiting to drift.
 - **The smallest change that removes the finding.** Do not tidy neighbouring code, rename things or reformat the file on the way through.
 - **Behaviour is protected by a test.** Where a fix touches what a control does, what a request sends or what a state renders, a test that fails before the fix and passes after it exists first: write it in the repository's style, or hand it to the `spec-writer` agent. A visual-only fix needs no new test; its evidence is the capture.

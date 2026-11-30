@@ -11,8 +11,8 @@ Each line is **verified** only when the evidence named beside it exists. "I made
 | 1 | The screen was rendered and looked at, before and after | Capture paths for every width and theme, opened by the session and by the reviewer | Any width or theme is missing, or the review was from code alone |
 | 2 | The goal of the screen is stated and the main task can be completed | The goal lines; the reviewer's task walkthrough with no failed step | The goal is still marked `proposed` and the author has not confirmed it |
 | 3 | Hierarchy is clear: one primary action, the subject and the action visible at first look | The reviewer's first-look result; the after capture | A hierarchy finding is open |
-| 4 | Every value comes from the product's design system | No raw colour, off-scale spacing or one-off component in the diff (the greps in `ui-design`); the reviewer's consistency check | The repository has no system and none was set |
-| 5 | Nothing on the screen is there by default rather than by decision | The reviewer's findings on defaults are fixed or declined by the author by name | Declined without a reason |
+| 4 | Every value comes from the product's design system, or from the direction set in this pass where there was none | No raw colour, off-scale spacing or one-off component in the diff (the greps in `ui-design`); the reviewer's consistency check; the token check's result when a sheet was written | The repository has no system and `--no-direction` was passed: then the line reads "look not addressed" |
+| 5 | Nothing on the task's path is there by default rather than by decision | The reviewer's findings on defaults along the main path are fixed, or declined by the author by name; the after capture shows the task's content first | A default on the main path was left as Minor, or declined without a reason |
 | 6 | Primary interactions work | The tests covering them pass, with the command and result; or the reviewer drove them | Only reasoned from code |
 | 7 | Loading, empty, error, permission and success states are handled and truthful | The `ui-states-review` matrix with no blank cell on a realistic path; a capture or a spec per risky state | A state exists in code and was never rendered |
 | 8 | The layout holds at 375, 768 and 1280 px | Horizontal overflow of 0 px in the capture facts at every width; the captures | A width was not captured |
@@ -34,6 +34,7 @@ Lines 9 and 13 are the ones most often claimed without evidence. A screen-reader
 - Scope: <screens> · files: <paths>
 - Goal: <who> · <task> · <what counts as done>   [proposed | confirmed by the author]
 - Runs at: <local address> · signed in as: <role, never a person>
+- Design system: exists (<name or files>) | none: direction set in this pass | none: --no-direction
 - Commits: left uncommitted | one commit per fix
 - Lines of the definition of done struck as not applicable: <#, reason>
 
