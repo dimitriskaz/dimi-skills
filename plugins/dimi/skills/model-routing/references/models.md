@@ -30,7 +30,7 @@ A model marked preview, experimental or deprecated is not a default for any tier
 
 ## Equivalents for the fallback ladder
 
-Rung 3 of the ladder in the skill moves across a row of the table: an unavailable judge at one provider is replaced by the judge at another the user has access to, never by a lower tier at another provider while the same provider's builder is still available at its highest reasoning setting (rung 2 comes first).
+The fallback list in the skill moves down a provider's family first, then across a row of the table: an unavailable judge is replaced by the same provider's builder at its highest reasoning setting, then by the judge at another provider the user has access to.
 
 | Wanted | First fallback (same provider) | Second fallback (other provider, same tier) | Last resort |
 | --- | --- | --- | --- |

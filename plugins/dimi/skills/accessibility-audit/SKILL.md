@@ -99,24 +99,19 @@ The WCAG level says what is required; severity says how bad the failure is for a
 
 One defect in a shared component is one finding, with the screens it affects in `also_affects`. Fixing the component fixes them all; say so.
 
-## 4. Quick greps (read around every hit)
+## 4. Checks before judgement
+
+Run the deterministic check on the change first. It finds the mistakes that need no judgement, the same way every time, and each message names the fix:
 
 ```bash
-grep -nE '^\+.*<(div|span|li|td|img)[^>]*(onClick|@click|\(click\)|on:click)' <Diff>   # a click handler on a non-control: keyboard, role, name?
-grep -nE '^\+.*role="(button|link|checkbox|tab|menuitem|option|switch|grid|listbox|combobox|tree|dialog)"' <Diff>   # a role: its keyboard model and state?
-grep -nE '^\+.*(tabIndex|tabindex)=\{?"?[1-9]' <Diff>                                # positive tabindex reorders focus
-grep -nE '^\+.*(outline:[[:space:]]*['"]?(none|0)|outline-none)' <Diff>                    # focus indicator removed: what replaces it?
-grep -nE '^\+.*(aria-hidden="true"|inert)' <Diff>                                     # hidden from assistive technology: is anything focusable inside?
-grep -nE '^\+.*<img[^>]*>' <Diff> | grep -v 'alt='                                    # image with no alternative
-grep -nE '^\+.*<(input|select|textarea)' <Diff>                                       # a field: label attached, autocomplete, error association?
-grep -nE '^\+.*(placeholder=)' <Diff>                                                 # placeholder standing in for a label?
-grep -nE '^\+.*(aria-live|role="(status|alert|log)")' <Diff>                          # a live region: present before the message, right politeness?
-grep -nE '^\+.*(toast|snackbar|notify|setTimeout)' <Diff>                             # a message on a timer: announced, and long enough?
-grep -nE '^\+.*(onMouse(Enter|Over|Leave)|:hover|onDrag|draggable|onPointerMove)' <Diff>   # hover- or drag-only behaviour: the keyboard and single-pointer path?
-grep -nE '^\+.*(autoFocus|\.focus\(\))' <Diff>                                        # focus moved by code: to the right place?
-grep -nE '^\+.*(onPaste|autocomplete="off"|autoComplete="off")' <Diff>                # paste or autofill blocked on a login or personal-data field?
-grep -nE '^\+.*(<h[1-6]|<Heading)' <Diff>                                             # heading levels: in order, one h1?
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-lint.sh <Diff>
 ```
+
+Without a diff file, `ui-lint.sh --tree` checks the working tree against HEAD. An `error` line is a finding as it stands (raw colour literals, a removed focus indicator, a click handler on a non-control, a positive tabindex, a message with no content, "click here"). A `review` line is a candidate: read around it before reporting anything. Do not re-derive by reading what the check already decides, and do not spend review effort on what it reports clean.
+
+When a mistake of this kind turns up that the check missed, the fix is a new rule in the script, in the repository's own linter, or in the component's API so the mistake cannot be written. A sentence added to this skill is the last resort.
+
+What the check cannot see is the manual pass in §2: focus order, names read from the accessibility tree, contrast in every state, announcements. For those, prefer a spec that pins the behaviour (§5) to a note in a report.
 
 ## 5. Evidence
 
@@ -133,5 +128,3 @@ List the specs that keep each fixed failure fixed, in the repository's own e2e s
 7. **Specs to add** (§5).
 
 Keep a client's audit results, screens and standards out of this plugin. They belong in that repository's report and client profile.
-
-**Models and cost.** Running the scan and the specs is runner-tier; the manual pass, the severity of each failure and any statement about the standard are judge-tier and never run on a weaker model without saying so in the report. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

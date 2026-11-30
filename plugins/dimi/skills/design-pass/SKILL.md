@@ -52,7 +52,8 @@ It writes six full-page captures (375, 768 and 1280 px wide, light and dark) and
 - **Each screen in the flow** gets its own label (`before-step2`).
 - **States that matter** and that a plain page load does not show (an open dialog, a validation error, an empty list): capture them through the repository's own e2e runner, or record that they were not captured.
 - **Controls.** Capture one or two screens outside the scope that share components with it (`control1-before`). They exist to catch a fix to a shared component changing a screen nobody looked at.
-- **Checks.** Run the repository's typecheck, lint and the tests that cover the screen, and record the result. A test that fails before the pass is noted as pre-existing, not fixed here.
+- **Checks.** Run the repository's typecheck, lint and the tests that cover the screen, and `bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-lint.sh --tree` when the screen is part of an uncommitted change, and record the result. What a deterministic check reports is not sent to the reviewer to rediscover; it goes straight to triage.
+- **Feature map.** If the repository has one (a file that lists each feature as the user sees it, how they reach it and what proves it works), read this screen's entry and use its words in the contract. If it has none, write the entry for this screen in the report: the name users call it, the path to reach it, the one observation that proves it works. Offer it to the author as the first line of a feature map; a shared vocabulary stops "the thing in the sidebar" from being guessed at. A test that fails before the pass is noted as pre-existing, not fixed here.
 
 Open the captures and look at them before going on.
 
@@ -100,6 +101,8 @@ One finding at a time, in severity order. For each:
 
 - **Fit, do not redesign.** Use the product's existing components, tokens and wording, or the direction approved in §3b where there was no system. A fix that introduces a value outside those (a new colour, a second button style, a one-off spacing value) or a new dependency has created the next finding.
 - **Removing is a fix.** Content that does not serve the task in the contract is taken out or moved below the task, not restyled. Where removing it would lose information someone may rely on, ask; do not guess.
+- **Prefer a fix that cannot recur.** In this order: change the component or its API so the mistake cannot be written; add a rule to the repository's linter, a type or a test so it is caught; only then fix the one instance. A defect patched in place is an example the next agent will copy.
+- **Clean up what the next agent would copy.** When the same defect exists elsewhere in the files in scope, fix those occurrences too and say so; outside the scope, list them. Do not leave a comment explaining a workaround: a comment cannot stop the next change, and it makes the workaround look intended.
 - **Fix the cause.** If six screens show the defect because one shared component has it, the fix is in the component, and that is a shared-component change (§4). Patching one caller is a copy of the defect waiting to drift.
 - **The smallest change that removes the finding.** Do not tidy neighbouring code, rename things or reformat the file on the way through.
 - **Behaviour is protected by a test.** Where a fix touches what a control does, what a request sends or what a state renders, a test that fails before the fix and passes after it exists first: write it in the repository's style, or hand it to the `spec-writer` agent. A visual-only fix needs no new test; its evidence is the capture.
@@ -113,7 +116,7 @@ If a fix turns out larger than the triage assumed, stop, move the finding to "no
 
 Nothing is fixed until something other than the fixer says so.
 
-1. Run the repository's typecheck, lint and tests for the touched files, plus any spec added in §5. Compare with the baseline.
+1. Run the repository's typecheck, lint and tests for the touched files, `ui-lint.sh --tree`, plus any spec added in §5. Compare with the baseline. A new `error` from the check is a regression.
 2. Capture again under a new label, the screen and every control:
    ```bash
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-capture.sh shot <url> <Out> after

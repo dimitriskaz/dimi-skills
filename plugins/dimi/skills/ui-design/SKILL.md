@@ -112,18 +112,17 @@ Before calling the screen done, look for the marks of a design assembled from de
 - Run the token check when tokens changed. Search the diff for raw values (below).
 - Then the reviews that are not this skill's job: `/dimi:ui-states-review` for behaviour under every state, `/dimi:ux-copy` for the words, `/dimi:accessibility-audit` when the screen must conform, `/dimi:ui-critique` for a second opinion on the whole.
 
-## Quick greps (read around every hit)
+## Checks before judgement
+
+Run the deterministic check on the change first. It finds the mistakes that need no judgement, the same way every time, and each message names the fix:
 
 ```bash
-grep -nE '^\+.*#[0-9a-fA-F]{3,8}\b' <Diff>                                        # raw colour instead of a role token
-grep -nE '^\+.*(rgba?|hsla?|oklch)\(' <Diff>                                      # same, functional notation outside the token file
-grep -nE '^\+.*(margin|padding|gap|top|left|width|height)[^;]*[0-9]+px' <Diff>    # spacing off the scale
-grep -nE '^\+.*font-(size|weight):' <Diff>                                        # type set by hand instead of a text style
-grep -nE '^\+.*(outline:[[:space:]]*['"]?(none|0)|outline-none)' <Diff>                # focus removed: what replaces it?
-grep -nE '^\+.*(box-shadow|border-radius|linear-gradient|backdrop-filter)' <Diff> # depth and shape: from the scale, and chosen?
-grep -nE '^\+.*(transition|animation|@keyframes)' <Diff>                          # motion: token durations, reduced-motion handled?
-grep -nE '^\+.*text-(center|align:[[:space:]]*center)' <Diff>                     # centred text that is read or compared?
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-lint.sh <Diff>
 ```
+
+Without a diff file, `ui-lint.sh --tree` checks the working tree against HEAD. An `error` line is a finding as it stands (raw colour literals, a removed focus indicator, a click handler on a non-control, a positive tabindex, a message with no content, "click here"). A `review` line is a candidate: read around it before reporting anything. Do not re-derive by reading what the check already decides, and do not spend review effort on what it reports clean.
+
+When a mistake of this kind turns up that the check missed, the fix is a new rule in the script, in the repository's own linter, or in the component's API so the mistake cannot be written. A sentence added to this skill is the last resort.
 
 ## Output
 
@@ -134,5 +133,3 @@ grep -nE '^\+.*text-(center|align:[[:space:]]*center)' <Diff>                   
 - The follow-up reviews still to run, by command.
 
 Write nothing about a client's brand, palette or screens into this plugin. A client's values live in that repository's token files.
-
-**Models and cost.** Setting a direction and ranking a layout are judge-tier work; applying tokens and building to an approved direction are builder-tier; captures, greps and the token check are runner-tier or scripts. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

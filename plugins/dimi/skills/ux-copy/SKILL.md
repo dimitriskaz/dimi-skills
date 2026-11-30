@@ -107,19 +107,10 @@ It prints the Review context (`Top`, `Out`, `Diff`, `Base`, `Head`, options); wr
 3. Check the set: one term per concept, the same verb through a flow, consistent case and punctuation, every cause in §3 with its own message.
 
 ```bash
-grep -nE '^\+.*(Something went wrong|An error occurred|Oops|Uh-oh|Whoops)' <Diff>          # a message with no content
-grep -nE '^\+.*([Ii]nvalid|[Pp]lease |[Ss]orry|[Ss]uccessfully|[Ss]imply )' <Diff>          # words that add nothing
-grep -nE '^\+.*>(OK|Ok|Yes|No|Submit|Click here|Learn more|Read more)<' <Diff>             # labels that do not name the action
-grep -nE '^\+.*(Are you sure)' <Diff>                                                      # a confirmation that names nothing
-grep -nE '^\+.*(\$\{[^}]+\}[[:space:]]+[a-z]+\(s\)|\(s\))' <Diff>                           # a plural built by hand
-grep -nE '^\+.*(["'"'"'`][^"'"'"'`]*["'"'"'`][[:space:]]*\+[[:space:]]*[a-zA-Z_.]+[[:space:]]*\+)' <Diff>   # a sentence concatenated from pieces
-grep -nE '^\+.*(placeholder=)' <Diff>                                                      # instructions in a placeholder?
-grep -nE '^\+.*(aria-label=|alt=|title=)' <Diff>                                           # names and alternatives: do they say what it does?
-grep -nE '^\+.*(above|below|left|right|red|green)[^a-z]' <Diff>                            # meaning from position or colour
-grep -nE '^\+.*>[A-Z][a-z]+( [A-Z][a-z]+){2,}<' <Diff>                                     # title case where the product uses sentence case?
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-lint.sh <Diff>
 ```
 
-Read around every hit; each is a candidate, not a verdict.
+Its `empty-message` and `click-here` errors are findings as they stand; `unnamed-confirmation`, `hand-built-plural` and `placeholder` are candidates to read around. Where the repository has a string linter or a no-literal-strings rule, run that too. A wording mistake that keeps coming back becomes a rule in one of those, not another line here.
 
 ## Output
 
@@ -128,5 +119,3 @@ Read around every hit; each is a candidate, not a verdict.
 **Reviewing.** The product's conventions as found (§0); then findings in the `pr-self-review` interchange format with `category: usability` for unclear, misleading or inconsistent text and `category: accessibility` for missing names and alternatives, ids `CP-<seq>`. In each: `title` the defect ("Delete dialog does not name what is deleted"), `where` the key and file, `mechanism` the current text quoted exactly, `consequence` what the person cannot tell, `fix` the replacement text. A message that misstates what an action will do, or hides a loss of data, is a Blocker; unclear or inconsistent text on a common path is Should fix; style drift is Minor. End with `STRENGTHS:` and the terms that need a glossary entry.
 
 Never put a client's product names, terminology or message text into this plugin. They live in that repository's catalogue and glossary.
-
-**Models and cost.** Collecting strings from a diff or a catalogue is runner-tier; writing text from settled conventions is builder-tier; choosing a product's terms, wording a destructive or consent prompt, and the text around an AI feature are judge-tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

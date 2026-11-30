@@ -12,7 +12,7 @@ Use when development is done and the author wants the review their teammates wou
 This is a **gate, not a GitHub action**. Never post reviews, comments or approvals to GitHub, never commit or push on the author's behalf unless asked in the fix loop. The report lives outside the repo.
 
 Four stages, in this order:
-1. **Compliance gate** (repo policy, mechanical, plus running CI's local equivalents) — section 5.
+1. **Compliance gate** (repo policy, mechanical, plus running CI's local equivalents) — section 5. When the diff has user-interface files, the gate also runs `bash ${CLAUDE_PLUGIN_ROOT}/scripts/ui-lint.sh <Diff>`: each `error` line is a Should-fix finding as it stands (`category: accessibility` for `focus-removed`, `click-on-non-control` and `positive-tabindex`; `usability` for `empty-message` and `click-here`; `conventions` for `raw-colour`), and no later stage re-derives it.
 2. **Code review** (correctness, scalability, conventions) — load and follow `pr-correctness-scalability-review`.
    2b. **Structure review** (maintainability) — load and follow `pr-structure-review` against the same `Diff`; it returns findings in our severities and interchange format, ids `ST-`, `category: maintainability`. Skip it when no changed path has a source extension (only data, docs, fixtures or configuration changed).
 3. **Security & data review** — load and follow `pr-security-data-review`. If the repo has its own security-review skill, run it too against the same working tree and include its result.
