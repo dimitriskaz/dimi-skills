@@ -24,21 +24,23 @@ else
 fi
 [ -n "$DIFF" ] || { echo "ui-lint: no changes to check"; exit 0; }
 
-printf '%s\n' "$DIFF" | awk -v token_re="$TOKEN_FILE_RE" '
+# The pattern goes through the environment, not -v: -v would process its backslashes as escape sequences.
+printf '%s\n' "$DIFF" | TOKEN_RE="$TOKEN_FILE_RE" awk '
+BEGIN { token_re = ENVIRON["TOKEN_RE"] }
 function hit(level, rule, msg) { printf "%s %s %s:%d  %s\n", level, rule, path, line, msg; if (level == "error") errors++; else reviews++ }
 /^\+\+\+ / { path = $0; sub(/^\+\+\+ (b\/)?/, "", path); sub(/\t.*$/, "", path)
   ui = (path ~ /\.(css|scss|sass|less|tsx|jsx|vue|svelte|astro|html|erb|hbs|twig)$/) && (path !~ /(^|\/)(tests?|__tests__|e2e|fixtures?|stories)\/|\.(test|spec|stories)\./)
   tokens = (tolower(path) ~ token_re); next }
-/^@@ / { split($0, h, /[ ,+]+/); for (i = 1; i <= length($0); i++) if (substr($0, i, 1) == "+") { n = substr($0, i + 1); sub(/[^0-9].*$/, "", n); line = n - 1; break } ; next }
+/^@@ / { for (i = 1; i <= length($0); i++) if (substr($0, i, 1) == "+") { n = substr($0, i + 1); sub(/[^0-9].*$/, "", n); line = n - 1; break } ; next }
 /^\+/ { line++; if (!ui) next
   s = substr($0, 2); files[path] = 1
-  if (!tokens && path !~ /\.svg$/ && s ~ /(#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]([0-9a-fA-F]([0-9a-fA-F][0-9a-fA-F]([0-9a-fA-F][0-9a-fA-F])?)?)?([^0-9a-zA-Z_-]|$))|((rgba?|hsla?|oklch|oklab)\([0-9. ])/ && s !~ /(href|src|url\(|id=|#[0-9a-fA-F]+["\x27]?\))/ && s !~ /^[ \t]*--[a-zA-Z0-9-]+[ \t]*:/)
+  if (!tokens && path !~ /\.svg$/ && s ~ /(#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]([0-9a-fA-F]([0-9a-fA-F][0-9a-fA-F]([0-9a-fA-F][0-9a-fA-F])?)?)?([^0-9a-zA-Z_-]|$))|((rgba?|hsla?|oklch|oklab)\([0-9. ])/ && s !~ /(href|src|url\(|id=|#[0-9a-fA-F]+["'"'"']?\))/ && s !~ /^[ \t]*--[a-zA-Z0-9-]+[ \t]*:/)
     hit("error", "raw-colour", "A colour written as a literal. Use a role token; if none fits, add one to the token file with its light and dark values.")
-  if (s ~ /outline:[ \t]*["\x27]?(none|0)([^0-9.a-z]|$)|(^|[" \t])(focus:)?outline-none([" \t]|$)/ && s !~ /focus-visible:|:focus-visible/)
+  if (s ~ /outline:[ \t]*["'"'"']?(none|0)([^0-9.a-z]|$)|(^|[" \t])(focus:)?outline-none([" \t]|$)/ && s !~ /focus-visible:|:focus-visible/)
     hit("error", "focus-removed", "The focus indicator is removed. Keyboard users cannot see where they are. Style :focus-visible instead of removing the outline.")
   if (s ~ /<(div|span|li|td|tr|img|p|section)[^>]*(onClick|@click|\(click\)|on:click)/ && s !~ /role=/)
     hit("error", "click-on-non-control", "A click handler on an element that is not a control: no keyboard access, no role, no name. Use a <button> for an action or an <a> for navigation.")
-  if (s ~ /tab[iI]ndex=[{"\x27 ]*[1-9]/)
+  if (s ~ /tab[iI]ndex=[{"'"'"' ]*[1-9]/)
     hit("error", "positive-tabindex", "A positive tabindex reorders focus for the whole page. Use 0, and put the element where it belongs in the document order.")
   if (s ~ /(Something went wrong|An error (has )?occurred|Oops|Uh-oh|Whoops)/)
     hit("error", "empty-message", "A message with no content. Say what happened, whether the work is safe, and what to do next; give each cause its own message.")
