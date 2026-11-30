@@ -24,11 +24,11 @@ Rule of thumb from the official docs: **if Claude ignores an instruction twice, 
 
 ```
 plugins/dimi/            (installed as a plugin; same for every repo)
-  skills/        30 skills       — development loop, agent building and agent engineering
-  agents/        6 agents        — delegates for search, review, verification, specs, parallel work, debugging
+  skills/        35 skills       — development loop, agent building and agent engineering
+  agents/        7 agents        — delegates for search, review, design review, verification, specs, parallel work, debugging
   hooks/hooks.json               — registers the 5 hooks
   scripts/                       — 5 hook scripts (gates, context, session notes; configured via plugin options),
-                                   review helpers (review.sh: build, gates, notes, record, worklist, latest, sizes), decision-log.sh, report-init.sh, shared lib.sh, state/ (skills' pre-computed state)
+                                   review helpers (review.sh: build, gates, notes, record, worklist, latest, sizes), decision-log.sh, report-init.sh, ui-capture.sh (screen captures and their comparison), shared lib.sh, state/ (skills' pre-computed state)
 templates/project-claude/        (copied into each repo; about that repo)
   .claude/settings.json          — permission allow/deny, enabledPlugins; no hooks block
   .claude/rules/                 — 4 starter files of path-scoped judgement; grows via /dimi:compound
@@ -93,6 +93,11 @@ Invoke with `/dimi:<name>`. Each is one file.
 **Purpose:** find who a screen locks out, against WCAG 2.2 A and AA or the standard the client profile names.
 **What it does:** an automated scan of each sampled screen in each state (dialog open, error shown), then the manual pass tools cannot do: keyboard and focus, names, roles and states read from the accessibility tree, contrast in every state, zoom, reflow and text spacing, forms and errors, status messages and timing, pointer targets and drag alternatives, consistency across pages. Severity is by who is blocked, reported beside the WCAG level; one defect in a shared component is one finding. It never says "conforms": the screen-reader task is listed as a step for a person. `references/wcag.md` lists every A and AA criterion with what a tool can check, the ARIA keyboard models, tool versions and the dated legal facts; `references/a11y.spec.ts` is a Playwright spec run against a page built to fail and a page built to pass.
 **Why it exists:** `ui-states-review` carried a quick keyboard pass and pointed elsewhere for the audit; a client bound by an accessibility standard needs the audit itself.
+
+### `design-pass` — review and fix one built screen, with proof
+**Purpose:** "implementation complete" from the agent that built a screen says nothing about whether the screen is good. This runs the review, makes the fixes and proves them.
+**What it does:** settles a contract first (one screen or one flow of at most three screens, the goal, where it runs, how fixes are kept apart from the author's own work, and the done check, which is never relaxed later). Takes a baseline with `scripts/ui-capture.sh shot`: full-page captures at 375, 768 and 1280 px in light and dark with page height, horizontal overflow, console errors and failed requests per capture, plus one or two control screens that share components, plus the repo's checks. Hands the review to the `design-reviewer` agent, which has not seen how the screen was built and applies `ui-critique`, `ui-states-review`, `ux-copy` and `a11y-audit`. Shows the triage and waits for a yes: Blocker and Should-fix findings inside the scope are fixed; Minor ones, product decisions, questions for a user test, shared-component changes, untested behaviour changes and rewrites are listed with their reason. Fixes fit the existing design system, go to the cause, stay small and put a test in front of any behaviour change. Verification captures again, runs `ui-capture.sh compare` (the share of pixels that differ per width and theme, with a diff image) on the screen and on every control, and gives a new `design-reviewer` the findings to verify. Two rounds at most; a finding that survives both is reported open. The report marks each line of the definition of done verified with evidence, not verified with the reason, or not applicable. `--review-only` stops after the review.
+**Why it exists:** four skills could say what was wrong with a screen and none took the findings, changed the code and checked the result. It is bounded on purpose: pointed at a whole application the same loop would produce a diff nobody can review and restyle screens no ticket touched.
 
 ### `agent-ui-review` — before committing a chat or agent screen
 **Purpose:** a screen with a model behind it has states `ui-states-review` does not know: an answer half written when the connection drops, a tool call forty seconds in, a proposal waiting for approval, a budget that ran out, a source that was never read.
@@ -218,6 +223,7 @@ Each is a Markdown file: frontmatter (name, model, tools, isolation…) plus a s
 |---|---|---|---|---|
 | **`explore`** | haiku (cheap, fast) | No | No | Anything that would dump many files into your conversation: "where is X handled", "trace callers of Y". Returns conclusions with `path:line`, not file contents. |
 | **`reviewer`** | opus, high effort | No | No | "Review my changes." Fresh context — it hasn't seen the reasoning that produced the code, which is why it catches things. Preloads the two review checklist skills and returns findings in the `pr-self-review` format. |
+| **`design-reviewer`** | opus, high effort | No | No | "Review this screen as someone who did not build it." Opens the captures, drives the states the repo's e2e setup can reach, reads the code behind what it sees and applies the four design skills; in verification mode answers per finding (fixed, not fixed, partly, made worse) and lists regressions from the before and after comparison. `design-pass` uses two separate instances: one to review, one to verify. |
 | **`verifier`** | sonnet | No | No | "Prove it works." Runs lint/typecheck/tests/relevant specs for what changed and returns a table of commands, exit codes and evidence. Never fixes — it is the independent check, and the thing to put behind a `/goal`. |
 | **`spec-writer`** | sonnet | Only e2e + evidence dirs | No | A UI change needs its Playwright spec. Reads two existing specs first and matches their conventions; prioritises the risky states (failed read, 403, partial success). |
 | **`implementer`** | opus | Yes | **Yes** — branches from `main` | One *independent* unit of work, start to commit, in parallel with others. Not for splitting a ticket you're mid-way through: its worktree can't see your uncommitted changes. |
@@ -250,7 +256,7 @@ Lines to merge into your `CLAUDE.md`: the commands, a **Speed** section (narrowe
 1. `/dimi:plan-from-ticket PROJ-1234` → two-page plan with a test list and commit steps.
 2. Implement. `format-file.sh` tidies every edit; `guard-bash.sh` stops the dangerous commands; `explore` keeps searches out of your context.
 3. Claude says "done" → `stop-check.sh` runs typecheck/lint/leftovers; if red, Claude keeps going.
-4. UI involved → `/dimi:ui-design` while building a new screen; `/dimi:ui-states-review` before committing; a chat or agent screen → `/dimi:agent-ui-review` as well; `/dimi:ui-critique`, `/dimi:ux-copy` and `/dimi:a11y-audit` when the screen needs a design, copy or accessibility pass; missing specs → `spec-writer`.
+4. UI involved → `/dimi:ui-design` while building a new screen; `/dimi:ui-states-review` before committing; a chat or agent screen → `/dimi:agent-ui-review` as well; `/dimi:ui-critique`, `/dimi:ux-copy` and `/dimi:a11y-audit` when the screen needs a design, copy or accessibility pass, or `/dimi:design-pass` to review and fix it in one bounded run; missing specs → `spec-writer`.
 4b. `/dimi:tidy` → working notes out, why-comments kept, diff proven comment-only.
 5. "use the verifier subagent" → evidence table.
 6. `/dimi:pr-self-review` → report, commit messages, PR description. Fix Blockers.
