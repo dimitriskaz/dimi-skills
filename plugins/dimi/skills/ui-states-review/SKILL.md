@@ -113,3 +113,7 @@ grep -nE '^\+.*(Nothing|No .* (found|exist)|none)' <Diff>              # empty-s
 ## Output
 
 Per screen: the filled state matrix and action matrix with gaps marked. Then findings in the `pr-self-review` interchange format (category `correctness` for truthfulness and state bugs, `conventions` for tokens/blocks/forms), a `STRENGTHS:` list, and the list of specs to add. Title the defect, not the symptom ("Failed issues read rendered as 'no issues exist'", not "empty state bug").
+
+## Models and cost
+
+Filling the state and action matrices and judging truthfulness is judge-tier. Building the diff and running the greps is runner-tier. Writing the specs it lists is builder-tier (`spec-writer`). Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

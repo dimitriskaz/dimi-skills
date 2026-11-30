@@ -89,3 +89,7 @@ git diff -I '<marker>\(' origin/<default branch> <demo> -- ':(top)<path>' …   
 - Nothing here ever touches the default branch or opens a PR; `port` and `commit-push-pr` do that.
 - The ledger is the single source of truth for "what is left"; if the ledger and the code disagree, `status` says so rather than guessing.
 - `status` warns when `git rev-list --count <demo>..origin/<default branch>` is above 50 or the ledger's last-sync date is older than 14 days: ports get expensive fast.
+
+## Models and cost
+
+Git state, markers and the ledger are scripts and runner-tier work. Writing a ledger entry is builder-tier. Judging whether a shortcut is safe to leave on the demo branch belongs to the author, not to a model. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

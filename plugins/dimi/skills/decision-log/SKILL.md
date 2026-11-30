@@ -47,3 +47,7 @@ Before handing back, or when the person returns: `read` prints this run (from th
 ## 4. Keeping it
 
 The log stays out of git by default. Commit it only when a reviewer needs the trail to trust the result: `commit` copies it to the repo's docs or evidence folder (the author names the place; the author commits).
+
+## Models and cost
+
+Appending rows is a script. Summarising a run for the morning read is builder-tier. The decisions being logged are made by whichever skill is running, on that skill's tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

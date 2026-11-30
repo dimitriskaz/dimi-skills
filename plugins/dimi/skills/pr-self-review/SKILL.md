@@ -211,3 +211,7 @@ The report is not finished until its lessons are captured. End by offering `/dim
 ## Appendix A — Stacks (rare)
 
 Order PRs by `baseRefName` (each PR's base is the previous head). Review each against **its own base**, never `main`. Review one PR at a time, writing `<Out>/pr-N.md` before starting the next; for more than two PRs, delegate each PR to a `reviewer` agent with the inputs from section 3 and the interchange format. Prepend a stack overview table (`PR | Ticket | Title | Verdict | Blockers | Should fix | Minor | Size`) and a **Themes across the stack** section: the same data in several places; the same cap or read pattern repeated; one metric defined two ways; a key or model fixed early that later PRs build on; copied plumbing; shipped-ahead tools; the same binaries churned in every PR; a claim repeated in every body. Note files a later PR needs that landed earlier, and references to files that only exist later. Merge strictly in stack order.
+
+## Models and cost
+
+The compliance gate is scripts and the repository's own checks. Stages 2, 2b and 3 are judge-tier, in a fresh context (`reviewer`). Stage 4 follows each domain skill's own tier. The commit and PR drafts are builder-tier. The proportional-depth rule above is the main cost control: a small diff gets one pass on the judge tier, not a fan-out. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

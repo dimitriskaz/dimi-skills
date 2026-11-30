@@ -136,3 +136,7 @@ Read-only allowlists pinned by tests; fixed hosts with no override; same-host pa
 
 ## 5. Reporting
 Use the `pr-self-review` interchange format with category `security` or `data-handling`. Then `CHECKED_CLEAN:` — one line per section above that you examined (secrets in tree; tenant isolation; authorization; redirects/CSRF/CORS; input validation and bounds; injection, naming the DSLs; command injection; deserialization; SSRF and read-only enforcement; env flags and config; PII in logs; PII in outputs; customer data; force-adds; CSV/XSS; prompt injection; least privilege; defaults/tenant controls; audit; integrity; dependencies/infra) with the one-line reason. Never list a section you did not actually check; write "not checked — <why>" instead.
+
+## Models and cost
+
+Judge-tier, without exception. If only a weaker model is available, say so at the top of the output: a security review that looks complete and is not is worse than none. Greps and file listing are runner-tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

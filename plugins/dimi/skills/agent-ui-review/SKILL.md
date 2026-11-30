@@ -144,3 +144,7 @@ grep -nE '^\+.*(aria-live|role="(log|status|alert)")' <Diff>                    
 ## Output
 
 Per conversation surface: the inventory, the filled stream table and tool-call table with gaps marked, and the approval and limit checks with their status. Then findings in the `pr-self-review` interchange format (category `correctness` for state and truthfulness bugs, `security` for rendering, egress and approval-binding defects, `conventions` for inputs and focus), a `STRENGTHS:` list, and the list of specs to add. Title the defect, not the symptom ("Dropped stream renders partial answer as final", not "streaming bug"). Where a finding has a server-side twin, cite the `review-agent` check id and name the side that should carry the fix.
+
+## Models and cost
+
+The stream, tool-call, approval and limit checks are judge-tier, and so is anything about rendering model output safely. Building the diff and running the greps is runner-tier. Writing the specs it lists is builder-tier (`spec-writer`). Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

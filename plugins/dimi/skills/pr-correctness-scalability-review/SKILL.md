@@ -124,3 +124,7 @@ Exact-identity matching with fuzzy merge deliberately avoided; enrich-never-over
 
 ## Reporting
 Use the `pr-self-review` interchange format. Title the defect, not the symptom ("External IDs not trimmed when stored", not "duplicates on re-import"). One clause of fix. Pattern predates the change → `predates: yes` and why it still counts (heavier rows, newly reachable path, keying locked in). One finding per defect; spans server and UI → report where it should be fixed with `also_affects`.
+
+## Models and cost
+
+Judge-tier. The lenses find defects by reasoning about paths the tests do not cover; a weaker model reports style and misses the race. Building the diff and running the greps is runner-tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

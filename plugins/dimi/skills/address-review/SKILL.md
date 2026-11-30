@@ -92,3 +92,7 @@ The reviewer's comments are the best learning material you get. End by offering 
 Self-review re-run: Fixed F · Open O · New N
 Replies: <Out>/replies.md · Deferred: <titles>
 ```
+
+## Models and cost
+
+Fetching the comments and the diff is runner-tier. Checking each comment against the code and deciding whether to fix it or push back is judge-tier: a wrong call either ships a defect or loses the reviewer's trust. Applying an agreed fix and drafting the replies are builder-tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

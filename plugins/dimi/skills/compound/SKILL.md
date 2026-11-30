@@ -79,3 +79,7 @@ If a finding appears in the self-review of two different branches **despite a ru
 - Offer to commit as `chore(<KEY>): compound learnings from <PR or branch>`, staging explicit paths under `.claude/rules/` only — never `.claude/.cache/` (the hooks' cache dir) or anything matching `storageState|\.auth/`.
 
 Two minutes at the end of every PR is the whole investment. Over a quarter it is the difference between a reviewer who keeps finding the same things and one who doesn't.
+
+## Models and cost
+
+Deciding which finding becomes a rule, which becomes a hook and which is a one-off is judge-tier, because a bad rule taxes every later session. Writing the rule files once that is decided is builder-tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

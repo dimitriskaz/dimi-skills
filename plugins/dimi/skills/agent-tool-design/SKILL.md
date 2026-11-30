@@ -104,3 +104,7 @@ Tests: schema · golden · proposal flow · injection · cross-tenant
 Evals: tasks and rubric
 ```
 Then the implementation skeleton in the repo's convention (or via an MCP-builder skill for MCP). Before committing, run `/dimi:pr-security-data-review` on the diff; agent tools are where personal data and gate bypasses most often slip in. If the tool lives in an MCP server, run `/dimi:harden-mcp <path>` as well: it checks the server against the current MCP spec revision (OAuth 2.1 resource-server auth, audience validation, no token passthrough, SSRF, path confinement) and has tested fix patterns for each.
+
+## Models and cost
+
+The contract, the error envelope, the authorisation scope and the injection posture are judge-tier. Writing the schema, the tests and the eval cases from a settled contract is builder-tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

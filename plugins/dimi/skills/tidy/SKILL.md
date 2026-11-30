@@ -85,3 +85,7 @@ Then offer: fold the tidy into the relevant commits (preferred — a reviewer sh
 ## 6. Compound
 
 If the same kind of scaffolding keeps appearing, the fix is upstream: a line in `.claude/rules/repo-hygiene.md` (already there by default: comments explain why, never ticket, customer or session narrative) and, for the agents, the house rules in `implementer` and `spec-writer`. `/dimi:compound` is where that adjustment lives.
+
+## Models and cost
+
+Builder-tier: telling a why-comment from a working note needs care but not the strongest model, and the proof that the diff is comment-only is a script. There is no judge step. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.

@@ -52,3 +52,7 @@ Every file below has an "as of" note in its first blockquote line (or a dated fa
 - Never invent or estimate a version, date or price. If a source cannot be reached or is ambiguous, leave the claim as it is and mark it `[unverified as of <today>]` as in step 3.
 - Prefer primary sources (vendor docs, release notes, specs, registries) over blogs and aggregators.
 - Never add client names, client architecture or client data to this repository.
+
+## Models and cost
+
+Fetching the sources is runner-tier. Deciding that a fact changed, and editing guidance that travels to every engagement, is judge-tier, checked against the primary source. Mechanical edits to as-of lines are builder-tier. Tiers and fallbacks: `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`.
