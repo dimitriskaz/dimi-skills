@@ -1,0 +1,72 @@
+---
+name: wrapped
+description: Turn a year of work into a swipeable recap, in the style of a music-app year in review — full-screen slides (commits, busiest month and day, longest streak, where the time went, how much was written with an AI agent, time with Claude Code, what shipped) and a 1080x1920 share card, as one self-contained HTML file that opens offline. Every number is counted by a script from git history and the Claude Code transcripts on this machine, then checked before it is shared. Use at the end of a year, a quarter or a project, for a personal recap, a team retro or a post.
+when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\"."
+argument-hint: "[repo paths or --scan <folder>] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names]"
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(git *)
+---
+
+# Wrapped: a year of work as a recap people tap through
+
+A recap works when it is about the person and when it is true. This skill counts the year from what was committed and run, never from memory, and puts it on slides someone taps through in under a minute. The counting, the slides and the card are done by `${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py` (Python standard library, no network); your part is choosing what to count, checking the numbers and adding the few lines only the author knows.
+
+`$ARGUMENTS` are passed to the script: repository paths, or `--scan <folder>` for every repository directly inside a folder; `--year` (default: this year). With no path, the current repository is counted.
+
+## 1. Decide what is counted
+
+Run the author list first. It reads nothing but author names and counts:
+
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py --list-authors <repos or --scan folder> --year <year>
+```
+
+Then pick the filter from what it shows, and say which one you picked:
+
+| The list shows | Use |
+| --- | --- |
+| Only the author and agents committing for them (solo repositories) | `--all-authors` |
+| The author, plus an agent that commits under its own name on their behalf | `--include-agents` (the author's commits and every agent-authored commit) |
+| Teammates too | the default (git `user.email` and `user.name` of each repository), or `--author <regex>` once per identity the author uses (work and personal emails) |
+
+If the list shows two names that may be the same person, or agent commits in a shared repository that may belong to someone else, ask once (AskUserQuestion) rather than guess. Bots are never counted.
+
+A shallow clone cuts history short and the script warns about it: fetch the full history before trusting the count.
+
+## 2. Ask for what a script cannot know
+
+One question, all at once, each optional:
+
+- The name and one-line label for the card (`--name`, `--label`).
+- Two to four things that shipped this year, each with one plain line (`--shipped "Title|What it is"`, repeated). Use the author's words. Never write these from repository names or commit messages.
+- Whether any repository name must stay off the slides: private, a client's, unreleased (`--hide-repo-names` replaces them with "Project 1", "Project 2").
+- Whether to include Claude Code usage. It is read from the transcripts on this machine (structure only: turn types, timestamps, tool names; no prompt or file content reaches the output). `--no-claude-history` leaves it out.
+
+In a client repository, default to `--hide-repo-names` and read the client profile, when there is one, before anything is shared.
+
+## 3. Build
+
+```bash
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py <repos> --year <year> <filter> --name "<name>" --label "<label>" --shipped "<Title>|<line>" --out <folder outside any public repository>
+```
+
+It writes `wrapped.html` (the slides and the card, tap or arrow keys to move, a button that saves the card as a PNG), `card.svg` and `stats.json`. Slides with nothing behind them are left out, so a run without Claude Code transcripts or with one repository simply has fewer slides. `--accent <#hex>` changes the one highlight colour; `--title` replaces "My <year>, wrapped".
+
+## 4. Check every number
+
+A wrong number on a slide someone shares is worse than a missing slide. The script prints one line per figure with how it was counted. Before handing over:
+
+1. Re-count at least the total and the busiest month independently with `git log` on one repository, and compare.
+2. Read the caveats aloud to the author, in plain words: dates are the commit author dates in the timezone each commit was made in; merges and bots are out; "written with an AI agent" is the commit author or a `Co-authored-by` line naming one, so agent work committed under the author's own name with no trailer is not counted; Claude Code numbers cover only the transcripts still on disk (the slide says since when), so they are a floor.
+3. Check that no slide shows a name that should not leave the machine.
+
+Never adjust a number by hand in the HTML. If one is wrong, fix the filter and rebuild.
+
+## 5. Hand over
+
+- Open `wrapped.html` (or give its path) and name the three numbers that stand out, with no adjectives.
+- For a slide deck or a PDF, print the page from the browser: each slide prints as one page.
+- Say where the folder is and that `stats.json` holds repository names and counts, so it is the author's call whether it is committed anywhere.
+
+## Not this skill
+
+A report on a ticket, a release or a codebase is `/dimi:report`. A dashboard inside a product is `/dimi:build-report`. A customer-facing recap built from product data needs that data's owner and its own review; this script reads git and local transcripts only.
