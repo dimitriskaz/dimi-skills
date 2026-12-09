@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A year of work, counted and turned into a swipeable recap: one self-contained HTML file with
-full-screen slides and a 1080x1920 share card, plus the numbers behind it as JSON.
+full-screen slides (moving colour, glass panels, sparkles, numbers that count up, stories-style auto-advance) and a 1080x1920
+share card, plus the numbers behind it as JSON.
 
   wrapped.py --list-authors [repo ...] [--scan DIR] [--year Y]     who committed, so the author filter can be chosen
   wrapped.py [repo ...] [--scan DIR] [--year Y] [--author REGEX]... [--all-authors] [--include-agents]
@@ -166,125 +167,221 @@ def claude_stats(root, year):
 
 
 # ---------- rendering ----------
+import random
+
+# One palette per slide: ground, three colours for the moving shapes, the accent for the one number that matters.
+THEMES = [("#1B0B3A", "#FF3D81", "#7B2FF7", "#FFB347", "#FFE14D"), ("#03231F", "#1ED6A0", "#0B7A75", "#C6FF4D", "#C6FF4D"),
+          ("#3A0519", "#FF4D6D", "#FF8A00", "#B5179E", "#FFE14D"), ("#07123A", "#2F6BFF", "#00D4FF", "#9B5CFF", "#7CF5FF"),
+          ("#3A1400", "#FF6B00", "#FFC300", "#FF2E63", "#FFF275"), ("#160A33", "#9B5CFF", "#61D1A9", "#FF5CA8", "#61D1A9")]
+STAR = "M12 0C12.8 7.5 16.5 11.2 24 12C16.5 12.8 12.8 16.5 12 24C11.2 16.5 7.5 12.8 0 12C7.5 11.2 11.2 7.5 12 0Z"
+
+
 def n(x): return f"{x:,}"
 def e(x): return html.escape(str(x))
 def nice(d): x = datetime.date.fromisoformat(d); return f"{x.day} {MONTHS[x.month - 1]}"
 def hour_label(h): return f"{h:02d}:00"
+def cnt(v, suffix=""): return f'<span class="cnt" data-v="{v}" data-s="{suffix}">{n(v)}{suffix}</span>'
+
+
+def persona(g):
+    """A label for the year, from two numbers and nothing else. The slide states the rule."""
+    weekend = round(100 * (g["weekdays"][5] + g["weekdays"][6]) / g["total"])
+    late = round(100 * (sum(g["hours"][21:]) + sum(g["hours"][:5])) / g["total"])
+    early = round(100 * sum(g["hours"][5:9]) / g["total"])
+    if weekend >= 40: return "The weekend builder", f"{weekend}% of the commits landed on a Saturday or a Sunday."
+    if late >= 35: return "The night owl", f"{late}% of the commits were made between 21:00 and 05:00."
+    if early >= 25: return "The early bird", f"{early}% of the commits were made between 05:00 and 09:00."
+    if g["longest_streak"] >= 14: return "The streak keeper", f"{g['longest_streak']} days in a row with a commit."
+    return "The steady hand", f"{100 - weekend}% of the commits landed on a weekday, spread across {g['active_days']} days."
 
 
 def vbars(vals, labels, hi):
     m = max(vals) or 1
-    return '<div class="vb">' + "".join(
-        f'<div class="{"hi" if i == hi else ""}"><b>{v}</b><i style="height:{max(2, round(100 * v / m))}%"></i><span>{l}</span></div>'
+    return '<div class="glass r vb">' + "".join(
+        f'<div class="{"hi" if i == hi else ""}"><b>{v}</b><i style="height:{max(2, round(100 * v / m))}%;--d:{.25 + i * .05:.2f}s"></i><span>{l}</span></div>'
         for i, (v, l) in enumerate(zip(vals, labels))) + "</div>"
 
 
 def hbars(rows):
     m = rows[0][1] or 1
-    return '<div class="hb">' + "".join(
-        f'<div class="{"hi" if i == 0 else ""}"><p><span>{e(k)}</span><b>{n(v)}</b></p><i style="width:{max(2, round(100 * v / m))}%"></i></div>'
+    return '<div class="glass r hb">' + "".join(
+        f'<div class="{"hi" if i == 0 else ""}"><p><span>{i + 1}. {e(k)}</span><b>{n(v)}</b></p><i style="width:{max(2, round(100 * v / m))}%;--d:{.3 + i * .1:.2f}s"></i></div>'
         for i, (k, v) in enumerate(rows)) + "</div>"
 
 
-def slide(kicker, body, cls=""):
-    return f'<section class="s {cls}"><div class="k">{e(kicker)}</div>{body}</section>'
+def backdrop(i):
+    rnd = random.Random(i * 7919 + 13)
+    def spot():  # the side margins and the top strip, so a sparkle never sits on a word or a number
+        k = rnd.random()
+        if k < .4: return rnd.uniform(.5, 4.5), rnd.uniform(6, 94)
+        if k < .8: return rnd.uniform(90, 95.5), rnd.uniform(6, 94)
+        return rnd.uniform(30, 88), rnd.uniform(4.5, 8.5)
+    spots = [spot() for _ in range(12)]
+    stars = "".join(
+        f'<svg class="st" viewBox="0 0 24 24" style="left:{x:.1f}%;top:{y:.1f}%;width:{rnd.choice([1.4, 1.8, 2.4, 3, 3.8])}cqh;--d:{rnd.uniform(0, 3):.2f}s;--t:{rnd.uniform(2.2, 4.5):.2f}s"><path d="{STAR}"/></svg>'
+        for x, y in spots)
+    return f'<div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="ring"></i><i class="ring r2"></i></div><div class="grain"></div><div class="sp">{stars}</div>'
+
+
+def slide(kicker, body, i, accent, cls=""):
+    b, c1, c2, c3, a = THEMES[i % len(THEMES)]
+    kick = f'<div class="k r"><svg viewBox="0 0 24 24"><path d="{STAR}"/></svg>{e(kicker)}</div>' if kicker else ""
+    return (f'<section class="s {cls}" style="--b:{b};--c1:{c1};--c2:{c2};--c3:{c3};--a:{accent or a}">{backdrop(i)}'
+            f'<div class="in">{kick}{body}</div></section>')
+
+
+def note(text): return f'<p class="note glass r">{text}</p>'
 
 
 def build_slides(S):
-    g, c, year = S.get("git"), S.get("claude"), S["year"]
-    out = [f'<section class="s cover"><div class="rule"></div><h1>{e(S["title"])}</h1><p class="sub">{e(S["subtitle"])}</p></section>']
+    g, c, year, A = S.get("git"), S.get("claude"), S["year"], S["accent"]
+    parts = []
+    def add(kicker, body, cls=""): parts.append((kicker, body, cls))
+    band = " ".join([f"{year} <b>wrapped</b> &#10022;"] * 8)
+    who = " · ".join(x for x in (S["name"], S["label"]) if x)
+    add("", f'<div class="band"><span>{band}</span></div><h1 class="r">{e(S["title"])}</h1><p class="sub r">{e(S["subtitle"])}</p>' + (f'<p class="who glass r">{e(who)}</p>' if who else "") + '<p class="hint r">Tap to start</p>', "cover")
     if g:
         bm = max(range(12), key=lambda i: g["months"][i]); bd = max(range(7), key=lambda i: g["weekdays"][i]); bh = max(range(24), key=lambda i: g["hours"][i])
-        out.append(slide("The year in one number", f'<div class="big">{n(g["total"])}</div><h2>commits across {n(g["repos"])} {"repository" if g["repos"] == 1 else "repositories"}, on {g["active_days"]} different days.</h2><p class="note">Counted from {nice(g["first"])} to {nice(g["last"])} {year}. Merge commits and bots are left out.</p>'))
-        out.append(slide("Busiest month", f'<h2><em>{MONTHS[bm]}</em>, with {n(g["months"][bm])} commits.</h2>{vbars(g["months"], [m[0] for m in MONTHS], bm)}<p class="note">The busiest single day was {nice(g["top_day"]["date"])}, with {g["top_day"]["commits"]} commits.</p>'))
+        add("The year in one number", f'<div class="big r">{cnt(g["total"])}</div><h2 class="r">commits across {n(g["repos"])} {"repository" if g["repos"] == 1 else "repositories"}, on <em>{g["active_days"]}</em> different days.</h2>' + note(f'Counted from {nice(g["first"])} to {nice(g["last"])} {year}. Merge commits and bots are left out.'))
+        add("Your busiest month", f'<h2 class="r">It was <em class="xl">{MONTHS[bm]}</em></h2><h3 class="r">{n(g["months"][bm])} commits in one month.</h3>{vbars(g["months"], [m[0] for m in MONTHS], bm)}' + note(f'The busiest single day was {nice(g["top_day"]["date"])}, with {g["top_day"]["commits"]} commits.'))
         weekend = round(100 * (g["weekdays"][5] + g["weekdays"][6]) / g["total"])
-        out.append(slide("The day it happens", f'<h2><em>{DAYS[bd]}</em>, with {n(g["weekdays"][bd])} commits.</h2>{vbars(g["weekdays"], [d[:3] for d in DAYS], bd)}<p class="note">Saturdays and Sundays together hold {weekend}% of the year. The busiest hour starts at {hour_label(bh)}.</p>'))
+        add("The day it happens", f'<h2 class="r">You are a <em class="xl">{DAYS[bd]}</em> person.</h2><h3 class="r">{n(g["weekdays"][bd])} commits on {DAYS[bd]}s.</h3>{vbars(g["weekdays"], [d[:3] for d in DAYS], bd)}' + note(f'Saturdays and Sundays together hold {weekend}% of the year. The busiest hour starts at {hour_label(bh)}.'))
         if g["longest_streak"] > 1:
-            out.append(slide("Longest streak", f'<div class="big">{g["longest_streak"]}</div><h2>days in a row with at least one commit.</h2>'))
+            add("Longest streak", f'<div class="big r">{cnt(g["longest_streak"])}</div><h2 class="r">days in a row with at least one commit.</h2>')
         if g["repos"] > 1:
-            out.append(slide("Where the time went", f'<h2>Most of it went into <em>{e(g["by_repo"][0][0])}</em>.</h2>{hbars(g["by_repo"][:6])}'))
+            add("Where the time went", f'<h2 class="r">Your top project was <em class="xl">{e(g["by_repo"][0][0])}</em></h2>{hbars(g["by_repo"][:5])}')
         if g["with_agent"]:
             pct = round(100 * g["with_agent"] / g["total"]); a = g["agents"][0][0]
             rest = "" if len(g["agents"]) == 1 else " " + ", ".join(f"{e(k)} {n(v)}" for k, v in g["agents"][:4]) + "."
-            out.append(slide("Who wrote them", f'<div class="big">{pct}%</div><h2>of the commits were written with an AI agent ({n(g["with_agent"])} of {n(g["total"])}), most of them with {e(a)}.</h2><p class="note">Counted from the commit author and the Co-authored-by line.{rest}</p>', "alt"))
+            add("Who wrote them", f'<div class="big r">{cnt(pct, "%")}</div><h2 class="r">of the commits were written with an AI agent, most of them with <em>{e(a)}</em>.</h2>' + note(f'{n(g["with_agent"])} of {n(g["total"])}, counted from the commit author and the Co-authored-by line.{rest}'))
     if c:
         bh = max(range(24), key=lambda i: c["hours"][i])
-        out.append(slide("Time with Claude Code", f'<div class="big">{n(c["prompts"])}</div><h2>{"prompt" if c["prompts"] == 1 else "prompts"} across {n(c["sessions"])} {"session" if c["sessions"] == 1 else "sessions"} in {n(c["projects"])} {"project" if c["projects"] == 1 else "projects"}.</h2><p class="note">From the transcripts kept on this machine, which start on {nice(c["first"])}. Older ones may have been cleaned up, so the real number is at least this.</p>', "alt"))
+        add("Time with Claude Code", f'<div class="big r">{cnt(c["prompts"])}</div><h2 class="r">{"prompt" if c["prompts"] == 1 else "prompts"} across <em>{n(c["sessions"])}</em> {"session" if c["sessions"] == 1 else "sessions"} in {n(c["projects"])} {"project" if c["projects"] == 1 else "projects"}.</h2>' + note(f'From the transcripts kept on this machine, which start on {nice(c["first"])}. Older ones may have been cleaned up, so the real number is at least this.'))
         if c["top_tools"]:
-            out.append(slide("What Claude did most", f'<h2>{n(c["tool_calls"])} tool calls, led by <em>{e(c["top_tools"][0][0])}</em>.</h2>{hbars(c["top_tools"])}<p class="note">Most prompts were sent in the hour from {hour_label(bh)}.</p>'))
+            add("What Claude did most", f'<h2 class="r">{n(c["tool_calls"])} tool calls, led by <em class="xl">{e(c["top_tools"][0][0])}</em></h2>{hbars(c["top_tools"])}' + note(f'Most prompts were sent in the hour from {hour_label(bh)}.'))
     if S["shipped"]:
-        out.append(slide("What came out of it", '<div class="rows">' + "".join(f"<div><b>{e(a)}</b><p>{e(b)}</p></div>" for a, b in S["shipped"]) + "</div>"))
-    return out
+        add("What came out of it", '<div class="rows">' + "".join(f'<div class="glass r"><b>{e(a)}</b><p>{e(b)}</p></div>' for a, b in S["shipped"]) + "</div>")
+    if g:
+        title, why = persona(g)
+        add(f"Your {year} in two words", f'<h2 class="r">You were</h2><h1 class="r pers">{e(title)}</h1>' + note(e(why)), "persona")
+    return [slide(k, b, i, A, cls) for i, (k, b, cls) in enumerate(parts)]
 
 
 def card_svg(S):
-    g, c = S.get("git"), S.get("claude"); A = S["accent"]
+    g, c = S.get("git"), S.get("claude"); A = S["accent"] or "#FFE14D"
     cells = []
     if g:
         cells += [(n(g["total"]), "commits"), (n(g["repos"]), "repositories"), (n(g["active_days"]), "days with a commit")]
         if g["with_agent"]:
             cells.append((f'{round(100 * g["with_agent"] / g["total"])}%', "written with an AI agent"))
     if c:
-        cells += [(n(c["prompts"]), "prompts to Claude Code"), (n(c["sessions"]), "sessions")]
+        cells += [(n(c["prompts"]), "prompts to Claude Code"), (n(c["sessions"]), "session" if c["sessions"] == 1 else "sessions")]
     cells = cells[:6]
     lines = []
     if g:
         lines += [("Busiest month", MONTHS[max(range(12), key=lambda i: g["months"][i])]), ("Busiest day of the week", DAYS[max(range(7), key=lambda i: g["weekdays"][i])])]
         if g["longest_streak"] > 1: lines.append(("Longest streak", f'{g["longest_streak"]} days'))
-        if g["repos"] > 1: lines.append(("Most worked on", g["by_repo"][0][0]))
+        if g["repos"] > 1: lines.append(("Top project", g["by_repo"][0][0]))
     if c and c["top_tools"]:
         lines.append(("Most used tool", c["top_tools"][0][0]))
+    lines = lines[:5]
     F = "font-family=\"system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif\""
-    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" {F}><rect width="1080" height="1920" fill="#12262F"/>',
-         f'<rect x="80" y="150" width="120" height="8" rx="4" fill="{A}"/>',
-         f'<text x="80" y="290" font-size="92" font-weight="700" fill="#fff">{e(S["title"])}</text>']
+    rnd = random.Random(4242)
+    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" {F}><defs>'
+         '<radialGradient id="g1"><stop offset="0" stop-color="#FF3D81"/><stop offset="1" stop-color="#FF3D81" stop-opacity="0"/></radialGradient>'
+         '<radialGradient id="g2"><stop offset="0" stop-color="#7B2FF7"/><stop offset="1" stop-color="#7B2FF7" stop-opacity="0"/></radialGradient>'
+         '<radialGradient id="g3"><stop offset="0" stop-color="#FF8A00"/><stop offset="1" stop-color="#FF8A00" stop-opacity="0"/></radialGradient>'
+         '<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></linearGradient></defs>'
+         '<rect width="1080" height="1920" fill="#1B0B3A"/><circle cx="980" cy="180" r="620" fill="url(#g1)"/><circle cx="60" cy="900" r="700" fill="url(#g2)"/><circle cx="900" cy="1780" r="640" fill="url(#g3)"/>'
+         '<circle cx="1010" cy="1010" r="330" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/><circle cx="1010" cy="1010" r="250" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="3"/>']
+    for k in range(18):  # margins, the top strip and the foot only: never on a panel
+        s = rnd.choice([1, 1.4, 2, 2.6])
+        x, y = [(rnd.randint(8, 34), rnd.randint(380, 1700)), (rnd.randint(1012, 1040), rnd.randint(380, 1700)),
+                (rnd.randint(320, 980), rnd.randint(40, 170)), (rnd.randint(620, 1000), rnd.randint(1740, 1860))][k % 4]
+        p.append(f'<path d="{STAR}" transform="translate({x} {y}) scale({s})" fill="#fff" fill-opacity="{rnd.choice([.35, .6, .9])}"/>')
+    p.append(f'<path d="{STAR}" transform="translate(80 120) scale(3.4)" fill="{A}"/>'
+             f'<text x="80" y="330" font-size="104" font-weight="900" letter-spacing="-3" fill="#fff">{e(S["title"])}</text>')
     for i, (big, small) in enumerate(cells):
-        x, y = 80 + (i % 2) * 480, 520 + (i // 2) * 250
-        p.append(f'<text x="{x}" y="{y}" font-size="112" font-weight="700" fill="{A if i == 0 else "#fff"}">{e(big)}</text><text x="{x}" y="{y + 56}" font-size="32" fill="#B8C4C9">{e(small)}</text>')
-    y = 520 + ((len(cells) + 1) // 2) * 250 - 60
-    for k, v in lines[:5]:
-        p.append(f'<line x1="80" x2="1000" y1="{y}" y2="{y}" stroke="#fff" stroke-opacity=".2"/><text x="80" y="{y + 62}" font-size="34" fill="#B8C4C9">{e(k)}</text><text x="1000" y="{y + 62}" font-size="34" font-weight="600" fill="#fff" text-anchor="end">{e(str(v)[:28])}</text>')
-        y += 100
+        x, y = 80 + (i % 2) * 470, 420 + (i // 2) * 250
+        p.append(f'<rect x="{x}" y="{y}" width="450" height="226" rx="36" fill="url(#gl)" stroke="#fff" stroke-opacity=".32" stroke-width="2"/>'
+                 f'<text x="{x + 36}" y="{y + 124}" font-size="104" font-weight="900" letter-spacing="-3" fill="{A if i == 0 else "#fff"}">{e(big)}</text>'
+                 f'<text x="{x + 36}" y="{y + 178}" font-size="30" fill="#fff" fill-opacity=".8">{e(small)}</text>')
+    y = 420 + ((len(cells) + 1) // 2) * 250 + 20
+    if lines:
+        p.append(f'<rect x="80" y="{y}" width="920" height="{len(lines) * 96 + 24}" rx="36" fill="url(#gl)" stroke="#fff" stroke-opacity=".32" stroke-width="2"/>')
+        for j, (k, v) in enumerate(lines):
+            yy = y + 74 + j * 96
+            p.append(f'<text x="116" y="{yy}" font-size="34" fill="#fff" fill-opacity=".8">{e(k)}</text><text x="964" y="{yy}" font-size="36" font-weight="800" fill="#fff" text-anchor="end">{e(str(v)[:26])}</text>')
     who = " · ".join(x for x in (S["name"], S["label"]) if x)
-    p.append(f'<text x="80" y="1820" font-size="32" fill="#fff">{e(who)}</text></svg>')
+    p.append(f'<text x="80" y="1840" font-size="34" font-weight="600" fill="#fff">{e(who)}</text></svg>')
     return "".join(p)
 
 
-CSS = """*{box-sizing:border-box;margin:0}html,body{height:100%;background:#0B161B;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
-#stage{position:relative;height:100%;aspect-ratio:9/16;max-width:100vw;margin:0 auto;overflow:hidden;container-type:size;user-select:none}
-.s{position:absolute;inset:0;padding:11cqh 8cqw 9cqh;display:none;flex-direction:column;background:#12262F}.s.on{display:flex}
-.s.alt{background:#1E3A4A}.cover,.card{justify-content:center}
-#bar{position:absolute;top:2.2cqh;left:4cqw;right:4cqw;display:flex;gap:1cqw;z-index:2}#bar i{flex:1;height:.45cqh;border-radius:9px;background:rgba(255,255,255,.25)}#bar i.d{background:#fff}
-.k{font-size:2.3cqh;color:#B8C4C9;margin-bottom:3.5cqh}
-h1{font-size:7.5cqh;line-height:1.05;font-weight:700;letter-spacing:-.02em}.sub{font-size:2.7cqh;line-height:1.4;color:#B8C4C9;margin-top:3cqh}
-.rule{width:14cqw;height:.7cqh;border-radius:9px;background:var(--a);margin-bottom:4cqh}
-h2{font-size:3.7cqh;line-height:1.22;font-weight:600}h2 em{font-style:normal;color:var(--a)}
-.big{font-size:15cqh;line-height:1;font-weight:700;letter-spacing:-.04em;color:var(--a);margin-bottom:2.5cqh}
-.note{font-size:2.1cqh;line-height:1.45;color:#B8C4C9;margin-top:auto}
-.vb{display:flex;align-items:flex-end;gap:1.2cqw;height:34cqh;margin-top:5cqh}.vb div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.8cqh;font-size:1.6cqh;color:#B8C4C9}
-.vb b{font-weight:500}.vb i{display:block;width:100%;background:rgba(255,255,255,.22);border-radius:.6cqh .6cqh 0 0}.vb .hi i{background:var(--a)}.vb .hi{color:var(--a)}
-.hb{margin-top:4.5cqh;display:flex;flex-direction:column;gap:2.6cqh}.hb p{display:flex;justify-content:space-between;gap:3cqw;font-size:2.5cqh}.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hb i{display:block;height:1.3cqh;border-radius:9px;background:rgba(255,255,255,.22);margin-top:.9cqh}.hb .hi i{background:var(--a)}.hb .hi p{color:var(--a)}
-.rows{display:flex;flex-direction:column;gap:3.5cqh}.rows b{font-size:3.4cqh;color:var(--a)}.rows p{font-size:2.3cqh;line-height:1.4;color:#B8C4C9;margin-top:.6cqh}
-.card{padding:6cqh 10cqw;align-items:center;gap:2.5cqh}.card svg{width:auto;height:74cqh;border-radius:1.5cqh;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
-button{font:inherit;font-size:2.3cqh;font-weight:600;color:#12262F;background:var(--a);border:0;border-radius:99px;padding:1.4cqh 3.2cqh;cursor:pointer}
-@media print{html,body{height:auto}#stage{aspect-ratio:auto;height:auto}#bar,button{display:none}.s{display:flex!important;position:relative;height:100vh;page-break-after:always}}"""
+CSS = """*{box-sizing:border-box;margin:0}html,body{height:100%;background:#07060B;color:#fff;font-family:"Inter Display",Inter,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:relative;height:100%;aspect-ratio:9/16;max-width:100vw;margin:0 auto;overflow:hidden;container-type:size;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.s{position:absolute;inset:0;display:none;background:var(--b);overflow:hidden}.s.on{display:block}
+.in{position:absolute;inset:0;padding:11cqh 7.5cqw 7cqh;display:flex;flex-direction:column;z-index:2}.cover .in,.persona .in,.card .in{justify-content:center}
+.bg,.grain,.sp{position:absolute;inset:0;pointer-events:none}
+.blob{position:absolute;width:95cqw;aspect-ratio:1;border-radius:50%;filter:blur(9cqh);opacity:.85;animation:drift 14s ease-in-out infinite alternate}
+.b1{background:var(--c1);left:-35cqw;top:-12cqh}.b2{background:var(--c2);right:-45cqw;top:28cqh;animation-duration:18s;animation-direction:alternate-reverse}.b3{background:var(--c3);left:-20cqw;bottom:-22cqh;width:80cqw;opacity:.6;animation-duration:22s}
+.ring{position:absolute;right:-22cqw;bottom:14cqh;width:70cqw;aspect-ratio:1;border-radius:50%;border:.35cqh solid rgba(255,255,255,.16);animation:spin 40s linear infinite}
+.ring:before{content:"";position:absolute;inset:6cqw;border-radius:50%;border:.35cqh dashed rgba(255,255,255,.14)}.r2{right:auto;left:-30cqw;bottom:auto;top:6cqh;width:55cqw;animation-direction:reverse}
+.grain{opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.st{position:absolute;fill:#fff;filter:drop-shadow(0 0 1cqh rgba(255,255,255,.8));animation:twinkle var(--t) ease-in-out var(--d) infinite}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.06));-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.32);border-radius:3cqh;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),0 2.5cqh 6cqh rgba(0,0,0,.28)}
+#bar{position:absolute;top:2.2cqh;left:4cqw;right:4cqw;display:flex;gap:1cqw;z-index:5}#bar i{flex:1;height:.5cqh;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}
+#bar i:before{content:"";display:block;height:100%;width:0;background:#fff;border-radius:9px}#bar i.d:before{width:100%}#bar i.c:before{animation:fill var(--dur,7s) linear forwards}.paused #bar i.c:before,.paused .blob,.paused .ring{animation-play-state:paused}
+.k{display:inline-flex;align-items:center;gap:1.2cqh;align-self:flex-start;font-size:2cqh;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:3.5cqh}.k svg{width:2.4cqh;fill:var(--a)}
+h1{font-size:9.5cqh;line-height:.95;font-weight:900;letter-spacing:-.045em;text-wrap:balance}.pers{font-size:10.5cqh;color:var(--a);text-shadow:0 0 6cqh color-mix(in srgb,var(--a) 55%,transparent)}
+.sub{font-size:2.6cqh;line-height:1.4;font-weight:500;opacity:.9;margin-top:3cqh;max-width:70cqw}.who{align-self:flex-start;margin-top:4cqh;padding:1.3cqh 2.6cqh;border-radius:99px;font-size:2.1cqh;font-weight:600}
+.hint{position:absolute;left:0;right:0;bottom:6cqh;text-align:center;font-size:1.9cqh;font-weight:600;letter-spacing:.16em;text-transform:uppercase;opacity:.75;animation:rise .7s both 1.2s,pulse 1.8s ease-in-out 2s infinite}
+.band{position:absolute;left:-10cqw;right:-10cqw;top:15cqh;transform:rotate(-7deg);background:var(--a);color:#111;padding:1.2cqh 0;overflow:hidden;white-space:nowrap;box-shadow:0 2cqh 5cqh rgba(0,0,0,.3)}
+.band span{display:inline-block;font-size:2.6cqh;font-weight:500;letter-spacing:.08em;text-transform:uppercase;animation:slide 18s linear infinite}.band b{font-weight:900}
+h2{font-size:4.1cqh;line-height:1.15;font-weight:800;letter-spacing:-.025em;text-wrap:balance}h2 em,h3 em{font-style:normal;color:var(--a)}h2 .xl{display:block;font-size:8.2cqh;line-height:1;font-weight:900;letter-spacing:-.045em;margin-top:.6cqh;overflow-wrap:anywhere;text-shadow:0 0 6cqh color-mix(in srgb,var(--a) 50%,transparent)}
+h3{font-size:2.6cqh;font-weight:600;opacity:.92;margin-top:1.6cqh}
+.big{font-size:19cqh;line-height:.9;font-weight:900;letter-spacing:-.06em;color:var(--a);margin:1cqh 0 3cqh;text-shadow:0 0 8cqh color-mix(in srgb,var(--a) 55%,transparent);font-variant-numeric:tabular-nums}
+.note{font-size:2cqh;line-height:1.45;font-weight:500;margin-top:auto;padding:2cqh 2.4cqh;border-radius:2.4cqh}
+.vb{display:flex;align-items:flex-end;gap:1.1cqw;height:30cqh;margin:3.5cqh 0;padding:2.4cqh 2cqh 1.6cqh}.vb div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.7cqh;font-size:1.5cqh;font-weight:600}
+.vb b{font-weight:700;opacity:.85}.vb i{display:block;width:100%;background:rgba(255,255,255,.38);border-radius:99px 99px .6cqh .6cqh;transform-origin:bottom;animation:growY .9s cubic-bezier(.2,.9,.2,1) var(--d) both}.vb .hi i{background:var(--a);box-shadow:0 0 3cqh var(--a)}.vb .hi{color:var(--a)}
+.hb{margin:3.5cqh 0;padding:2.6cqh;display:flex;flex-direction:column;gap:2.2cqh}.hb p{display:flex;justify-content:space-between;gap:3cqw;font-size:2.4cqh;font-weight:700}.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb i{display:block;height:1.3cqh;border-radius:99px;background:rgba(255,255,255,.38);margin-top:.9cqh;transform-origin:left;animation:growX .9s cubic-bezier(.2,.9,.2,1) var(--d) both}.hb .hi i{background:var(--a);box-shadow:0 0 2.4cqh var(--a)}.hb .hi p{color:var(--a)}
+.rows{display:flex;flex-direction:column;gap:2cqh}.rows .glass{padding:2.4cqh 2.6cqh}.rows b{font-size:3.3cqh;font-weight:900;letter-spacing:-.02em;color:var(--a)}.rows p{font-size:2.1cqh;line-height:1.4;font-weight:500;margin-top:.5cqh}
+.card .in{padding:6cqh 8cqw 4cqh;align-items:center;gap:2.4cqh}.card svg.c{width:auto;height:76cqh;border-radius:2.4cqh;box-shadow:0 0 0 1px rgba(255,255,255,.3),0 3cqh 8cqh rgba(0,0,0,.45);animation:pop .9s cubic-bezier(.2,1.3,.3,1) both}
+button{font:inherit;font-size:2.2cqh;font-weight:800;color:#111;background:#fff;border:0;border-radius:99px;padding:1.5cqh 3.4cqh;cursor:pointer;box-shadow:0 1.5cqh 4cqh rgba(0,0,0,.35)}
+.cf{position:absolute;top:-4cqh;width:1.2cqh;height:2.2cqh;border-radius:.3cqh;z-index:4;pointer-events:none;animation:fall var(--t) cubic-bezier(.3,.2,.6,1) var(--d) both}
+.on .r{animation:rise .8s cubic-bezier(.2,.9,.2,1) both}.on .r:nth-child(2){animation-delay:.12s}.on .r:nth-child(3){animation-delay:.24s}.on .r:nth-child(4){animation-delay:.36s}.on .r:nth-child(5){animation-delay:.48s}.on .r:nth-child(6){animation-delay:.6s}
+.on .big.r,.on .pers.r{animation-name:slam}
+@keyframes rise{from{opacity:0;transform:translateY(5cqh)}}@keyframes slam{from{opacity:0;transform:scale(1.7) rotate(-4deg);filter:blur(1.2cqh)}}
+@keyframes growY{from{transform:scaleY(0)}}@keyframes growX{from{transform:scaleX(0)}}@keyframes pop{from{opacity:0;transform:scale(.7) rotate(-5deg)}}
+@keyframes drift{to{transform:translate(18cqw,10cqh) scale(1.25)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes slide{to{transform:translateX(-50%)}}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+@keyframes fill{to{width:100%}}@keyframes pulse{50%{opacity:.35}}@keyframes fall{from{opacity:1}to{transform:translate(var(--x),112cqh) rotate(var(--rot));opacity:.9}}
+@media (prefers-reduced-motion:reduce){*,*:before{animation:none!important}}
+@media print{html,body{height:auto}#stage{aspect-ratio:auto;height:auto;container-type:normal}#bar,button,.hint,.cf{display:none}.s{display:block!important;position:relative;height:100vh;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}*,*:before{animation:none!important}}"""
 
-JS = """var S=[].slice.call(document.querySelectorAll('.s')),B=document.getElementById('bar'),i=0;
+JS = """var st=document.getElementById('stage'),S=[].slice.call(document.querySelectorAll('.s')),B=document.getElementById('bar'),i=0,down=0,auto=!matchMedia('(prefers-reduced-motion:reduce)').matches;
 S.forEach(function(){B.appendChild(document.createElement('i'))});
-function go(k){i=Math.max(0,Math.min(S.length-1,k));S.forEach(function(s,j){s.classList.toggle('on',j==i)});[].forEach.call(B.children,function(b,j){b.classList.toggle('d',j<=i)})}
-document.getElementById('stage').addEventListener('click',function(e){if(e.target.closest('button'))return;var r=this.getBoundingClientRect();go(i+((e.clientX-r.left)<r.width*.3?-1:1))});
+function count(el){var v=+el.dataset.v,s=el.dataset.s||'',t0=performance.now();if(!auto){return}(function f(t){var p=Math.min(1,(t-t0)/1300),q=1-Math.pow(1-p,4);el.textContent=Math.round(v*q).toLocaleString('en-US')+s;if(p<1)requestAnimationFrame(f)})(t0)}
+function confetti(s){[].forEach.call(s.querySelectorAll('.cf'),function(x){x.remove()});if(!auto)return;var c=['#FFE14D','#FF3D81','#61D1A9','#7CF5FF','#fff','#FF8A00'];for(var k=0;k<70;k++){var d=document.createElement('i');d.className='cf';d.style.cssText='left:'+Math.random()*100+'%;background:'+c[k%c.length]+';--x:'+(Math.random()*40-20)+'cqw;--rot:'+(Math.random()*1400-700)+'deg;--t:'+(2.2+Math.random()*2.4)+'s;--d:'+(Math.random()*1.2)+'s';s.appendChild(d)}}
+function go(k){i=Math.max(0,Math.min(S.length-1,k));S.forEach(function(s,j){s.classList.toggle('on',j==i)});
+[].forEach.call(B.children,function(b,j){b.className='';void b.offsetWidth;b.className=j<i?'d':(j==i&&auto&&i>0&&i<S.length-1?'c':(j==i?'d':''))});
+[].forEach.call(S[i].querySelectorAll('.cnt'),count);if(i==S.length-1||S[i].classList.contains('persona'))confetti(S[i])}
+B.addEventListener('animationend',function(){go(i+1)});
+st.addEventListener('pointerdown',function(){down=Date.now();st.classList.add('paused')});
+addEventListener('pointerup',function(){st.classList.remove('paused')});
+st.addEventListener('click',function(e){if(e.target.closest('button'))return;if(Date.now()-down>350)return;var r=st.getBoundingClientRect();go(i+((e.clientX-r.left)<r.width*.3?-1:1))});
 addEventListener('keydown',function(e){if(e.key=='ArrowRight'||e.key==' ')go(i+1);if(e.key=='ArrowLeft')go(i-1)});
-document.getElementById('save').addEventListener('click',function(){var svg=document.querySelector('.card svg'),x=new XMLSerializer().serializeToString(svg),im=new Image();
+document.getElementById('save').addEventListener('click',function(){var svg=document.querySelector('svg.c'),x=new XMLSerializer().serializeToString(svg),im=new Image();
 im.onload=function(){var c=document.createElement('canvas');c.width=1080;c.height=1920;c.getContext('2d').drawImage(im,0,0,1080,1920);var a=document.createElement('a');a.download='wrapped-card.png';a.href=c.toDataURL('image/png');a.click()};
 im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)});go(0);"""
 
 
 def render(S):
     slides = build_slides(S)
-    slides.append(f'<section class="s card">{card_svg(S)}<button id="save" type="button">Save card as PNG</button></section>')
-    return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(S["title"])}</title>'
-            f'<style>:root{{--a:{S["accent"]}}}{CSS}</style><body><div id="stage"><div id="bar"></div>{"".join(slides)}</div><script>{JS}</script></body></html>')
+    card = card_svg(S).replace("<svg ", '<svg class="c" ', 1)
+    slides.append(slide("", f'{card}<button id="save" type="button">Save card as PNG</button>', 0, S["accent"], "card"))
+    return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{e(S["title"])}</title>'
+            f'<style>{CSS}</style><body><div id="stage"><div id="bar"></div>{"".join(slides)}</div><script>{JS}</script></body></html>')
 
 
 def checks(S):
@@ -315,10 +412,10 @@ def main():
     ap.add_argument("--name", default=""); ap.add_argument("--label", default=""); ap.add_argument("--title", default="")
     ap.add_argument("--shipped", action="append", default=[]); ap.add_argument("--hide-repo-names", action="store_true")
     ap.add_argument("--no-claude-history", action="store_true"); ap.add_argument("--claude-history", default=os.path.expanduser("~/.claude/projects"))
-    ap.add_argument("--accent", default="#61D1A9"); ap.add_argument("--out", default="")
+    ap.add_argument("--accent", default=""); ap.add_argument("--out", default="")
     a = ap.parse_args()
-    if not re.fullmatch(r"#[0-9a-fA-F]{6}", a.accent):
-        sys.exit("wrapped: --accent must be a colour like #61D1A9")
+    if a.accent and not re.fullmatch(r"#[0-9a-fA-F]{6}", a.accent):
+        sys.exit("wrapped: --accent must be a colour like #FFE14D")
     for pat in a.author:
         try: re.compile(pat)
         except re.error as err: sys.exit(f"wrapped: --author {pat!r} is not a valid regular expression ({err})")

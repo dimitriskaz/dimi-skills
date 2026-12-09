@@ -49,7 +49,11 @@ In a client repository, default to `--hide-repo-names` and read the client profi
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py <repos> --year <year> <filter> --name "<name>" --label "<label>" --shipped "<Title>|<line>" --out <folder outside any public repository>
 ```
 
-It writes `wrapped.html` (the slides and the card, tap or arrow keys to move, a button that saves the card as a PNG), `card.svg` and `stats.json`. Slides with nothing behind them are left out, so a run without Claude Code transcripts or with one repository simply has fewer slides. `--accent <#hex>` changes the one highlight colour; `--title` replaces "My <year>, wrapped".
+It writes `wrapped.html` (the slides and the card, tap or arrow keys to move, a button that saves the card as a PNG), `card.svg` and `stats.json`. Slides with nothing behind them are left out, so a run without Claude Code transcripts or with one repository simply has fewer slides.
+
+The look is the script's job, not yours: a colour palette per slide with slow-moving shapes, glass panels, sparkles kept to the margins, numbers that count up, bars that grow, stories-style auto-advance (hold to pause, tap the left third to go back), a closing label for the year and confetti on it and on the card. It honours reduced-motion and prints one slide per page. Do not restyle the HTML by hand; `--accent <#hex>` sets one highlight colour for every slide and `--title` replaces "My <year>, wrapped".
+
+The closing label ("The weekend builder", "The night owl", "The early bird", "The streak keeper", "The steady hand") is picked by a fixed rule from the weekday and hour counts, and the slide states the number behind it. If the commits were made on a machine in another timezone (a cloud session commits in UTC), the hour-based labels are wrong for the person: say so, and offer to rebuild from a local clone.
 
 ## 4. Check every number
 
