@@ -1,9 +1,9 @@
 ---
 name: wrapped
-description: Turn a year of work into a swipeable recap, in the style of a music-app year in review — full-screen slides (commits, busiest month and day, longest streak, where the time went, how much was written with an AI agent, time with Claude Code, what shipped) and a 1080x1920 share card, as one self-contained HTML file that opens offline. Every number is counted by a script from git history and the Claude Code transcripts on this machine, then checked before it is shared. Use at the end of a year, a quarter or a project, for a personal recap, a team retro or a post.
-when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\"."
-argument-hint: "[repo paths or --scan <folder>] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names]"
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(git *)
+description: Turn a year of work into a swipeable recap, in the style of a music-app year in review — full-screen slides and, on request, a vertical video of them (commits, busiest month and day, longest streak, where the time went, how much was written with an AI agent, time with Claude Code, what shipped) and a 1080x1920 share card, as one self-contained HTML file that opens offline. Every number is counted by a script from git history and the Claude Code transcripts on this machine, then checked before it is shared. Use at the end of a year, a quarter or a project, for a personal recap, a team retro or a post.
+when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\", \"turn my wrapped into a video\"."
+argument-hint: "[repo paths or --scan <folder>] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names] [--video]"
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js *) Bash(git *)
 ---
 
 # Wrapped: a year of work as a recap people tap through
@@ -51,7 +51,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py <repos> --year <year> <filter> 
 
 It writes `wrapped.html` (the slides and the card, tap or arrow keys to move, a button that saves the card as a PNG), `card.svg` and `stats.json`. Slides with nothing behind them are left out, so a run without Claude Code transcripts or with one repository simply has fewer slides.
 
-The look is the script's job, not yours: a colour palette per slide with slow-moving shapes, glass panels, sparkles kept to the margins, numbers that count up, bars that grow, stories-style auto-advance (hold to pause, tap the left third to go back), a closing label for the year and confetti on it and on the card. It honours reduced-motion and prints one slide per page. Do not restyle the HTML by hand; `--accent <#hex>` sets one highlight colour for every slide and `--title` replaces "My <year>, wrapped".
+The look is the script's job, not yours: a colour palette per slide with slow-moving shapes, glass panels, sparkles kept to the margins, numbers that count up, bars that grow, a different transition from slide to slide, stories-style auto-advance (hold to pause, tap the left third to go back), a closing label for the year and confetti on it and on the card. It honours reduced-motion and prints one slide per page. Do not restyle the HTML by hand; `--accent <#hex>` sets one highlight colour for every slide and `--title` replaces "My <year>, wrapped".
 
 The closing label ("The weekend builder", "The night owl", "The early bird", "The streak keeper", "The steady hand") is picked by a fixed rule from the weekday and hour counts, and the slide states the number behind it. If the commits were made on a machine in another timezone (a cloud session commits in UTC), the hour-based labels are wrong for the person: say so, and offer to rebuild from a local clone.
 
@@ -65,10 +65,22 @@ A wrong number on a slide someone shares is worse than a missing slide. The scri
 
 Never adjust a number by hand in the HTML. If one is wrong, fix the filter and rebuild.
 
-## 5. Hand over
+## 5. The video, when asked for (`--video`, "as a video", "for a reel")
+
+Only after the numbers are checked, because a video cannot be corrected by hand:
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js <folder>/wrapped.html
+```
+
+It writes `wrapped.mp4` beside the page: 1080x1920, H.264, 30 frames a second, no sound, every slide in order with its transition (a circle opening, a slide up, a diagonal wipe), the entrances, the count-ups and the growing bars, then the card. Each frame is rendered at its exact time, so nothing stutters, and that is why it takes minutes, not seconds: say so before starting it, and run it in the background. `--seconds <n>` sets how long each slide stays (default 4.5; the cover is shorter and the card longer), `--width 720` renders a quicker draft to check the pacing (share the 1080 one), and `--fps`, `--workers` and `--out` do what they say. On a machine without a graphics card expect ten minutes or more at full size.
+
+It needs node with Playwright and `ffmpeg`. When one is missing it says which and writes nothing: pass that on, and offer the fallback (open the page and record the screen). Watch the video once, or read back three frames from it, before handing it over. Music is the author's to add in the app they post from; never add a track.
+
+## 6. Hand over
 
 - Open `wrapped.html` (or give its path) and name the three numbers that stand out, with no adjectives.
-- For a slide deck or a PDF, print the page from the browser: each slide prints as one page.
+- For a slide deck or a PDF, print the page from the browser: each slide prints as one page. For a video, section 5.
 - Say where the folder is and that `stats.json` holds repository names and counts, so it is the author's call whether it is committed anywhere.
 
 ## Not this skill
