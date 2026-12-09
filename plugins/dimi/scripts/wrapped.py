@@ -6,7 +6,8 @@ share card, plus the numbers behind it as JSON.
   wrapped.py --list-authors [repo ...] [--scan DIR] [--year Y]     who committed, so the author filter can be chosen
   wrapped.py [repo ...] [--scan DIR] [--year Y] [--author REGEX]... [--all-authors] [--include-agents]
              [--name NAME] [--label TEXT] [--shipped "Title|Detail"]... [--hide-repo-names]
-             [--no-claude-history | --claude-history DIR] [--accent HEX] [--out DIR]
+             [--no-claude-history | --claude-history DIR] [--theme FILE.json] [--accent HEX] [--out DIR]
+  wrapped.py --print-theme                                          the default look as JSON, the starting point for a theme file
 
 Counts come from `git log` (author date, in the timezone each commit was made in; merges and bots left out)
 and, when present, from the Claude Code transcripts on this machine (numbers only, no prompt or file content
@@ -169,10 +170,101 @@ def claude_stats(root, year):
 # ---------- rendering ----------
 import random
 
-# One palette per slide: ground, three colours for the moving shapes, the accent for the one number that matters.
-THEMES = [("#1B0B3A", "#FF3D81", "#7B2FF7", "#FFB347", "#FFE14D"), ("#03231F", "#1ED6A0", "#0B7A75", "#C6FF4D", "#C6FF4D"),
-          ("#3A0519", "#FF4D6D", "#FF8A00", "#B5179E", "#FFE14D"), ("#07123A", "#2F6BFF", "#00D4FF", "#9B5CFF", "#7CF5FF"),
-          ("#3A1400", "#FF6B00", "#FFC300", "#FF2E63", "#FFF275"), ("#160A33", "#9B5CFF", "#61D1A9", "#FF5CA8", "#61D1A9")]
+# The default look. A theme file (--theme) replaces any part of it; --print-theme writes this out as a starting point.
+DEFAULT_THEME = {
+    "palettes": [  # one per slide, in order, repeating: ground, up to three colours for the moving shapes, the accent, the text
+        {"ground": "#1B0B3A", "shapes": ["#FF3D81", "#7B2FF7", "#FFB347"], "accent": "#FFE14D", "ink": "#FFFFFF", "on_accent": "#111111"},
+        {"ground": "#03231F", "shapes": ["#1ED6A0", "#0B7A75", "#C6FF4D"], "accent": "#C6FF4D", "ink": "#FFFFFF", "on_accent": "#111111"},
+        {"ground": "#3A0519", "shapes": ["#FF4D6D", "#FF8A00", "#B5179E"], "accent": "#FFE14D", "ink": "#FFFFFF", "on_accent": "#111111"},
+        {"ground": "#07123A", "shapes": ["#2F6BFF", "#00D4FF", "#9B5CFF"], "accent": "#7CF5FF", "ink": "#FFFFFF", "on_accent": "#111111"},
+        {"ground": "#3A1400", "shapes": ["#FF6B00", "#FFC300", "#FF2E63"], "accent": "#FFF275", "ink": "#FFFFFF", "on_accent": "#111111"},
+        {"ground": "#160A33", "shapes": ["#9B5CFF", "#61D1A9", "#FF5CA8"], "accent": "#61D1A9", "ink": "#FFFFFF", "on_accent": "#111111"}],
+    "card_palette": 0,          # which palette the share card uses
+    "backdrop": "#07060B",      # the page behind the 9:16 stage
+    "fonts": {"display": "", "body": "", "display_weight": 900, "display_file": "", "body_file": ""},  # names of installed fonts, or .woff2/.ttf/.otf files to embed
+    "effects": {"shapes": True, "rings": True, "grain": True, "sparkles": True, "glass": True, "glow": True, "confetti": True, "ribbon": True},
+    "panel": "",                # panel fill when glass is off; empty = a tint of the text colour
+    "radius": 3,                # panel corner, in hundredths of the slide height
+    "uppercase_labels": True,
+    "transitions": ["up", "wipe", "circle"],   # any of: up, wipe, circle, fade, none; used in rotation
+    "confetti": ["#FFE14D", "#FF3D81", "#61D1A9", "#7CF5FF", "#FFFFFF", "#FF8A00"],
+}
+HEX = re.compile(r"#[0-9a-fA-F]{6}$")
+SYSTEM_FONT = "system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
+
+
+def load_theme(path, accent):
+    """The default theme with the user's file laid over it. Every problem is reported with the key and the fix; nothing is guessed."""
+    T = json.loads(json.dumps(DEFAULT_THEME)); errs = []
+    if path:
+        try:
+            U = json.load(open(path, encoding="utf-8"))
+        except (OSError, ValueError) as err:
+            sys.exit(f"wrapped: cannot read the theme {path}: {err}")
+        if not isinstance(U, dict):
+            sys.exit("wrapped: the theme must be a JSON object. Run --print-theme for the shape.")
+        for k, v in U.items():
+            if k not in T:
+                errs.append(f"unknown key {k!r} (known: {', '.join(T)})")
+            elif isinstance(T[k], dict):
+                if not isinstance(v, dict): errs.append(f"{k} must be an object"); continue
+                for kk, vv in v.items():
+                    if kk not in T[k]: errs.append(f"unknown key {k}.{kk} (known: {', '.join(T[k])})")
+                    else: T[k][kk] = vv
+            else:
+                T[k] = v
+        base = os.path.dirname(os.path.abspath(path))
+        for f in ("display_file", "body_file"):
+            if T["fonts"][f]:
+                T["fonts"][f] = os.path.join(base, T["fonts"][f])
+                if not os.path.isfile(T["fonts"][f]) or not T["fonts"][f].lower().endswith((".woff2", ".woff", ".ttf", ".otf")):
+                    errs.append(f"fonts.{f}: {T['fonts'][f]} is not a .woff2, .woff, .ttf or .otf file (the path is relative to the theme file)")
+    if not isinstance(T["palettes"], list) or not T["palettes"]:
+        errs.append("palettes must be a list with at least one palette"); T["palettes"] = DEFAULT_THEME["palettes"]
+    for i, P in enumerate(T["palettes"]):
+        if not isinstance(P, dict): errs.append(f"palettes[{i}] must be an object"); continue
+        for k, d in (("ink", "#FFFFFF"), ("on_accent", "#111111"), ("shapes", [])): P.setdefault(k, d)
+        for k in ("ground", "accent", "ink", "on_accent"):
+            if not HEX.match(str(P.get(k, ""))): errs.append(f"palettes[{i}].{k} must be a colour like #1B5C45")
+        if not isinstance(P["shapes"], list) or any(not HEX.match(str(c)) for c in P["shapes"]) or len(P["shapes"]) > 3:
+            errs.append(f"palettes[{i}].shapes must be a list of up to three colours like #1B5C45")
+        if accent: P["accent"] = accent
+    for k in ("backdrop",):
+        if not HEX.match(str(T[k])): errs.append(f"{k} must be a colour like #07060B")
+    if T["panel"] and not HEX.match(str(T["panel"])): errs.append("panel must be empty or a colour like #FFFFFF")
+    if not isinstance(T["confetti"], list) or not T["confetti"] or any(not HEX.match(str(c)) for c in T["confetti"]): errs.append("confetti must be a list of colours")
+    if not isinstance(T["transitions"], list) or not T["transitions"] or any(x not in ("up", "wipe", "circle", "fade", "none") for x in T["transitions"]):
+        errs.append("transitions must be a list of: up, wipe, circle, fade, none")
+    if not isinstance(T["radius"], (int, float)) or not 0 <= T["radius"] <= 8: errs.append("radius must be a number from 0 to 8")
+    if not isinstance(T["card_palette"], int) or not 0 <= T["card_palette"] < len(T["palettes"]): errs.append("card_palette must be the index of one of the palettes")
+    for k in ("display", "body"):
+        if not re.fullmatch(r"[\w .,'\-]*", str(T["fonts"][k])): errs.append(f"fonts.{k} must be a plain font name")
+    if not isinstance(T["fonts"]["display_weight"], int) or not 100 <= T["fonts"]["display_weight"] <= 900: errs.append("fonts.display_weight must be a number from 100 to 900")
+    for k, v in T["effects"].items():
+        if not isinstance(v, bool): errs.append(f"effects.{k} must be true or false")
+    if errs:
+        sys.exit("wrapped: the theme has problems, nothing was written:\n  - " + "\n  - ".join(errs))
+    return T
+
+
+def font_faces(T):
+    """@font-face rules for font files named in the theme, embedded so the page and the card stay self-contained."""
+    import base64
+    out, fam = "", {}
+    for role in ("display", "body"):
+        f = T["fonts"][role + "_file"]
+        if f:
+            kind = {"woff2": "woff2", "woff": "woff", "ttf": "truetype", "otf": "opentype"}[f.rsplit(".", 1)[1].lower()]
+            name = f"wrapped-{role}"
+            out += f'@font-face{{font-family:"{name}";font-weight:100 900;src:url(data:font/{kind};base64,{base64.b64encode(open(f, "rb").read()).decode()}) format("{kind}")}}'
+            fam[role] = f'"{name}",'
+        elif T["fonts"][role]:
+            fam[role] = f'"{T["fonts"][role]}",'
+        else:
+            fam[role] = ""
+    return out, fam.get("display") or fam["body"], fam["body"]
+
+
 STAR = "M12 0C12.8 7.5 16.5 11.2 24 12C16.5 12.8 12.8 16.5 12 24C11.2 16.5 7.5 12.8 0 12C7.5 11.2 11.2 7.5 12 0Z"
 
 
@@ -209,8 +301,8 @@ def hbars(rows):
         for i, (k, v) in enumerate(rows)) + "</div>"
 
 
-def backdrop(i):
-    rnd = random.Random(i * 7919 + 13)
+def backdrop(i, T):
+    rnd = random.Random(i * 7919 + 13); E = T["effects"]
     def spot():  # the side margins and the top strip, so a sparkle never sits on a word or a number
         k = rnd.random()
         if k < .4: return rnd.uniform(.5, 4.5), rnd.uniform(6, 94)
@@ -220,13 +312,16 @@ def backdrop(i):
     stars = "".join(
         f'<svg class="st" viewBox="0 0 24 24" style="left:{x:.1f}%;top:{y:.1f}%;width:{rnd.choice([1.4, 1.8, 2.4, 3, 3.8])}cqh;--d:{rnd.uniform(0, 3):.2f}s;--t:{rnd.uniform(2.2, 4.5):.2f}s"><path d="{STAR}"/></svg>'
         for x, y in spots)
-    return f'<div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="ring"></i><i class="ring r2"></i></div><div class="grain"></div><div class="sp">{stars}</div>'
+    return ('<div class="bg">' + ('<i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>' if E["shapes"] else "")
+            + ('<i class="ring"></i><i class="ring r2"></i>' if E["rings"] else "") + "</div>"
+            + ('<div class="grain"></div>' if E["grain"] else "") + (f'<div class="sp">{stars}</div>' if E["sparkles"] else ""))
 
 
-def slide(kicker, body, i, accent, cls=""):
-    b, c1, c2, c3, a = THEMES[i % len(THEMES)]
+def slide(kicker, body, i, T, cls="", palette=None):
+    P = T["palettes"][(i if palette is None else palette) % len(T["palettes"])]
+    sh = (P["shapes"] or [P["ground"]]) * 3
     kick = f'<div class="k r"><svg viewBox="0 0 24 24"><path d="{STAR}"/></svg>{e(kicker)}</div>' if kicker else ""
-    return (f'<section class="s {cls}" style="--b:{b};--c1:{c1};--c2:{c2};--c3:{c3};--a:{accent or a}">{backdrop(i)}'
+    return (f'<section class="s {cls}" style="--b:{P["ground"]};--c1:{sh[0]};--c2:{sh[1]};--c3:{sh[2]};--a:{P["accent"]};--ink:{P["ink"]};--ona:{P["on_accent"]}">{backdrop(i, T)}'
             f'<div class="in">{kick}{body}</div></section>')
 
 
@@ -234,12 +329,12 @@ def note(text): return f'<p class="note glass r">{text}</p>'
 
 
 def build_slides(S):
-    g, c, year, A = S.get("git"), S.get("claude"), S["year"], S["accent"]
+    g, c, year, T = S.get("git"), S.get("claude"), S["year"], S["theme"]
     parts = []
     def add(kicker, body, cls=""): parts.append((kicker, body, cls))
     band = " ".join([f"{year} <b>wrapped</b> &#10022;"] * 8)
     who = " · ".join(x for x in (S["name"], S["label"]) if x)
-    add("", f'<div class="band"><span>{band}</span></div><h1 class="r">{e(S["title"])}</h1><p class="sub r">{e(S["subtitle"])}</p>' + (f'<p class="who glass r">{e(who)}</p>' if who else "") + '<p class="hint r">Tap to start</p>', "cover")
+    add("", (f'<div class="band"><span>{band}</span></div>' if T["effects"]["ribbon"] else "") + f'<h1 class="r">{e(S["title"])}</h1><p class="sub r">{e(S["subtitle"])}</p>' + (f'<p class="who glass r">{e(who)}</p>' if who else "") + '<p class="hint r">Tap to start</p>', "cover")
     if g:
         bm = max(range(12), key=lambda i: g["months"][i]); bd = max(range(7), key=lambda i: g["weekdays"][i]); bh = max(range(24), key=lambda i: g["hours"][i])
         add("The year in one number", f'<div class="big r">{cnt(g["total"])}</div><h2 class="r">commits across {n(g["repos"])} {"repository" if g["repos"] == 1 else "repositories"}, on <em>{g["active_days"]}</em> different days.</h2>' + note(f'Counted from {nice(g["first"])} to {nice(g["last"])} {year}. Merge commits and bots are left out.'))
@@ -264,11 +359,13 @@ def build_slides(S):
     if g:
         title, why = persona(g)
         add(f"Your {year} in two words", f'<h2 class="r">You were</h2><h1 class="r pers">{e(title)}</h1>' + note(e(why)), "persona")
-    return [slide(k, b, i, A, cls) for i, (k, b, cls) in enumerate(parts)]
+    return [slide(k, b, i, T, cls) for i, (k, b, cls) in enumerate(parts)]
 
 
 def card_svg(S):
-    g, c = S.get("git"), S.get("claude"); A = S["accent"] or "#FFE14D"
+    g, c, T = S.get("git"), S.get("claude"), S["theme"]
+    P = T["palettes"][T["card_palette"]]; A, INK, E = P["accent"], P["ink"], T["effects"]
+    faces, fd, fb = font_faces(T)
     cells = []
     if g:
         cells += [(n(g["total"]), "commits"), (n(g["repos"]), "repositories"), (n(g["active_days"]), "days with a commit")]
@@ -285,74 +382,84 @@ def card_svg(S):
     if c and c["top_tools"]:
         lines.append(("Most used tool", c["top_tools"][0][0]))
     lines = lines[:5]
-    F = "font-family=\"system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif\""
+    FB = f'font-family="{(fb + SYSTEM_FONT).replace(chr(34), chr(39))}"'; FD = f'font-family="{(fd + SYSTEM_FONT).replace(chr(34), chr(39))}"'
+    W = T["fonts"]["display_weight"]; rx = round(T["radius"] * 12)
     rnd = random.Random(4242)
-    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" {F}><defs>'
-         '<radialGradient id="g1"><stop offset="0" stop-color="#FF3D81"/><stop offset="1" stop-color="#FF3D81" stop-opacity="0"/></radialGradient>'
-         '<radialGradient id="g2"><stop offset="0" stop-color="#7B2FF7"/><stop offset="1" stop-color="#7B2FF7" stop-opacity="0"/></radialGradient>'
-         '<radialGradient id="g3"><stop offset="0" stop-color="#FF8A00"/><stop offset="1" stop-color="#FF8A00" stop-opacity="0"/></radialGradient>'
-         '<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></linearGradient></defs>'
-         '<rect width="1080" height="1920" fill="#1B0B3A"/><circle cx="980" cy="180" r="620" fill="url(#g1)"/><circle cx="60" cy="900" r="700" fill="url(#g2)"/><circle cx="900" cy="1780" r="640" fill="url(#g3)"/>'
-         '<circle cx="1010" cy="1010" r="330" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/><circle cx="1010" cy="1010" r="250" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="3"/>']
-    for k in range(18):  # margins, the top strip and the foot only: never on a panel
-        s = rnd.choice([1, 1.4, 2, 2.6])
-        x, y = [(rnd.randint(8, 34), rnd.randint(380, 1700)), (rnd.randint(1012, 1040), rnd.randint(380, 1700)),
-                (rnd.randint(320, 980), rnd.randint(40, 170)), (rnd.randint(620, 1000), rnd.randint(1740, 1860))][k % 4]
-        p.append(f'<path d="{STAR}" transform="translate({x} {y}) scale({s})" fill="#fff" fill-opacity="{rnd.choice([.35, .6, .9])}"/>')
-    p.append(f'<path d="{STAR}" transform="translate(80 120) scale(3.4)" fill="{A}"/>'
-             f'<text x="80" y="330" font-size="104" font-weight="900" letter-spacing="-3" fill="#fff">{e(S["title"])}</text>')
+    sh = (P["shapes"] or [P["ground"]]) * 3
+    panel = f'fill="url(#gl)" stroke="{INK}" stroke-opacity=".32" stroke-width="2"' if E["glass"] else f'fill="{T["panel"] or INK}" fill-opacity="{1 if T["panel"] else .08}" stroke="{INK}" stroke-opacity=".16" stroke-width="2"'
+    p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" {FB}><defs>' + (f"<style>{faces}</style>" if faces else "")
+         + "".join(f'<radialGradient id="g{j + 1}"><stop offset="0" stop-color="{col}"/><stop offset="1" stop-color="{col}" stop-opacity="0"/></radialGradient>' for j, col in enumerate(sh[:3]))
+         + f'<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{INK}" stop-opacity=".26"/><stop offset="1" stop-color="{INK}" stop-opacity=".07"/></linearGradient></defs>'
+         f'<rect width="1080" height="1920" fill="{P["ground"]}"/>']
+    if E["shapes"]:
+        p.append('<circle cx="980" cy="180" r="620" fill="url(#g1)"/><circle cx="60" cy="900" r="700" fill="url(#g2)"/><circle cx="900" cy="1780" r="640" fill="url(#g3)"/>')
+    if E["rings"]:
+        p.append(f'<circle cx="1010" cy="1010" r="330" fill="none" stroke="{INK}" stroke-opacity=".14" stroke-width="3"/><circle cx="1010" cy="1010" r="250" fill="none" stroke="{INK}" stroke-opacity=".1" stroke-width="3"/>')
+    if E["sparkles"]:
+        for k in range(18):  # margins, the top strip and the foot only: never on a panel
+            s = rnd.choice([1, 1.4, 2, 2.6])
+            x, y = [(rnd.randint(8, 34), rnd.randint(380, 1700)), (rnd.randint(1012, 1040), rnd.randint(380, 1700)),
+                    (rnd.randint(320, 980), rnd.randint(40, 170)), (rnd.randint(620, 1000), rnd.randint(1740, 1860))][k % 4]
+            p.append(f'<path d="{STAR}" transform="translate({x} {y}) scale({s})" fill="{INK}" fill-opacity="{rnd.choice([.35, .6, .9])}"/>')
+        p.append(f'<path d="{STAR}" transform="translate(80 120) scale(3.4)" fill="{A}"/>')
+    else:
+        p.append(f'<rect x="80" y="150" width="120" height="8" rx="4" fill="{A}"/>')
+    p.append(f'<text x="80" y="330" font-size="104" font-weight="{W}" letter-spacing="-3" fill="{INK}" {FD}>{e(S["title"])}</text>')
     for i, (big, small) in enumerate(cells):
         x, y = 80 + (i % 2) * 470, 420 + (i // 2) * 250
-        p.append(f'<rect x="{x}" y="{y}" width="450" height="226" rx="36" fill="url(#gl)" stroke="#fff" stroke-opacity=".32" stroke-width="2"/>'
-                 f'<text x="{x + 36}" y="{y + 124}" font-size="104" font-weight="900" letter-spacing="-3" fill="{A if i == 0 else "#fff"}">{e(big)}</text>'
-                 f'<text x="{x + 36}" y="{y + 178}" font-size="30" fill="#fff" fill-opacity=".8">{e(small)}</text>')
+        p.append(f'<rect x="{x}" y="{y}" width="450" height="226" rx="{rx}" {panel}/>'
+                 f'<text x="{x + 36}" y="{y + 124}" font-size="104" font-weight="{W}" letter-spacing="-3" fill="{A if i == 0 else INK}" {FD}>{e(big)}</text>'
+                 f'<text x="{x + 36}" y="{y + 178}" font-size="30" fill="{INK}" fill-opacity=".8">{e(small)}</text>')
     y = 420 + ((len(cells) + 1) // 2) * 250 + 20
     if lines:
-        p.append(f'<rect x="80" y="{y}" width="920" height="{len(lines) * 96 + 24}" rx="36" fill="url(#gl)" stroke="#fff" stroke-opacity=".32" stroke-width="2"/>')
+        p.append(f'<rect x="80" y="{y}" width="920" height="{len(lines) * 96 + 24}" rx="{rx}" {panel}/>')
         for j, (k, v) in enumerate(lines):
             yy = y + 74 + j * 96
-            p.append(f'<text x="116" y="{yy}" font-size="34" fill="#fff" fill-opacity=".8">{e(k)}</text><text x="964" y="{yy}" font-size="36" font-weight="800" fill="#fff" text-anchor="end">{e(str(v)[:26])}</text>')
+            p.append(f'<text x="116" y="{yy}" font-size="34" fill="{INK}" fill-opacity=".8">{e(k)}</text><text x="964" y="{yy}" font-size="36" font-weight="800" fill="{INK}" text-anchor="end">{e(str(v)[:26])}</text>')
     who = " · ".join(x for x in (S["name"], S["label"]) if x)
-    p.append(f'<text x="80" y="1840" font-size="34" font-weight="600" fill="#fff">{e(who)}</text></svg>')
+    p.append(f'<text x="80" y="1840" font-size="34" font-weight="600" fill="{INK}">{e(who)}</text></svg>')
     return "".join(p)
 
 
-CSS = """*{box-sizing:border-box;margin:0}html,body{height:100%;background:#07060B;color:#fff;font-family:"Inter Display",Inter,system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+CSS = """*{box-sizing:border-box;margin:0}html,body{height:100%;background:var(--page);font-family:var(--fb);-webkit-font-smoothing:antialiased}
 #stage{position:relative;height:100%;aspect-ratio:9/16;max-width:100vw;margin:0 auto;overflow:hidden;container-type:size;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.s{position:absolute;inset:0;display:none;background:var(--b);overflow:hidden}.s.on{display:block;z-index:2}
-.s.out{display:block;z-index:1;animation:out .75s cubic-bezier(.7,0,.2,1) both}.s.tr0{animation:trC .75s cubic-bezier(.7,0,.2,1) both}.s.tr1{animation:trU .75s cubic-bezier(.7,0,.2,1) both}.s.tr2{animation:trD .75s cubic-bezier(.7,0,.2,1) both}
+.s{position:absolute;inset:0;display:none;background:var(--b);color:var(--ink);overflow:hidden}.s.on{display:block;z-index:2}
+.s.out{display:block;z-index:1;animation:out .75s cubic-bezier(.7,0,.2,1) both}.s.trcircle{animation:trC .75s cubic-bezier(.7,0,.2,1) both}.s.trup{animation:trU .75s cubic-bezier(.7,0,.2,1) both}.s.trwipe{animation:trD .75s cubic-bezier(.7,0,.2,1) both}.s.trfade{animation:trF .75s ease both}
 .in{position:absolute;inset:0;padding:11cqh 7.5cqw 7cqh;display:flex;flex-direction:column;z-index:2}.cover .in,.persona .in,.card .in{justify-content:center}
 .bg,.grain,.sp{position:absolute;inset:0;pointer-events:none}
 .blob{position:absolute;width:95cqw;aspect-ratio:1;border-radius:50%;filter:blur(9cqh);opacity:.85;animation:drift 14s ease-in-out infinite alternate}
 .b1{background:var(--c1);left:-35cqw;top:-12cqh}.b2{background:var(--c2);right:-45cqw;top:28cqh;animation-duration:18s;animation-direction:alternate-reverse}.b3{background:var(--c3);left:-20cqw;bottom:-22cqh;width:80cqw;opacity:.6;animation-duration:22s}
-.ring{position:absolute;right:-22cqw;bottom:14cqh;width:70cqw;aspect-ratio:1;border-radius:50%;border:.35cqh solid rgba(255,255,255,.16);animation:spin 40s linear infinite}
-.ring:before{content:"";position:absolute;inset:6cqw;border-radius:50%;border:.35cqh dashed rgba(255,255,255,.14)}.r2{right:auto;left:-30cqw;bottom:auto;top:6cqh;width:55cqw;animation-direction:reverse}
+.ring{position:absolute;right:-22cqw;bottom:14cqh;width:70cqw;aspect-ratio:1;border-radius:50%;border:.35cqh solid color-mix(in srgb,var(--ink) 16%,transparent);animation:spin 40s linear infinite}
+.ring:before{content:"";position:absolute;inset:6cqw;border-radius:50%;border:.35cqh dashed color-mix(in srgb,var(--ink) 14%,transparent)}.r2{right:auto;left:-30cqw;bottom:auto;top:6cqh;width:55cqw;animation-direction:reverse}
 .grain{opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.st{position:absolute;fill:#fff;filter:drop-shadow(0 0 1cqh rgba(255,255,255,.8));animation:twinkle var(--t) ease-in-out var(--d) infinite}
-.glass{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.06));-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid rgba(255,255,255,.32);border-radius:3cqh;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),0 2.5cqh 6cqh rgba(0,0,0,.28)}
-#bar{position:absolute;top:2.2cqh;left:4cqw;right:4cqw;display:flex;gap:1cqw;z-index:5}#bar i{flex:1;height:.5cqh;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}
-#bar i:before{content:"";display:block;height:100%;width:0;background:#fff;border-radius:9px}#bar i.d:before{width:100%}#bar i.c:before{animation:fill var(--dur,7s) linear forwards}#bar i.m:before{width:calc(var(--p)*100%)}.cap .hint,.cap button{display:none}.paused #bar i.c:before,.paused .blob,.paused .ring{animation-play-state:paused}
-.k{display:inline-flex;align-items:center;gap:1.2cqh;align-self:flex-start;font-size:2cqh;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:3.5cqh}.k svg{width:2.4cqh;fill:var(--a)}
-h1{font-size:9.5cqh;line-height:.95;font-weight:900;letter-spacing:-.045em;text-wrap:balance}.pers{font-size:10.5cqh;color:var(--a);text-shadow:0 0 6cqh color-mix(in srgb,var(--a) 55%,transparent)}
+.st{position:absolute;fill:var(--ink);filter:drop-shadow(0 0 1cqh color-mix(in srgb,var(--ink) 80%,transparent));animation:twinkle var(--t) ease-in-out var(--d) infinite}
+.glass{background:linear-gradient(135deg,color-mix(in srgb,var(--ink) 22%,transparent),color-mix(in srgb,var(--ink) 6%,transparent));-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);border:1px solid color-mix(in srgb,var(--ink) 32%,transparent);border-radius:var(--rad);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 45%,transparent),inset 0 -1px 0 color-mix(in srgb,var(--ink) 8%,transparent),0 2.5cqh 6cqh rgba(0,0,0,.28)}
+#bar{position:absolute;top:2.2cqh;left:4cqw;right:4cqw;display:flex;gap:1cqw;z-index:5}#bar i{flex:1;height:.5cqh;border-radius:9px;background:color-mix(in srgb,var(--bar) 28%,transparent);overflow:hidden}
+#bar i:before{content:"";display:block;height:100%;width:0;background:var(--bar);border-radius:9px}#bar i.d:before{width:100%}#bar i.c:before{animation:fill var(--dur,7s) linear forwards}#bar i.m:before{width:calc(var(--p)*100%)}.cap .hint,.cap button{display:none}.paused #bar i.c:before,.paused .blob,.paused .ring{animation-play-state:paused}
+.k{display:inline-flex;align-items:center;gap:1.2cqh;align-self:flex-start;font-size:2cqh;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:3.5cqh}.plain .k,.plain .hint{text-transform:none;letter-spacing:.02em}.k svg{width:2.4cqh;fill:var(--a)}
+h1,h2,.big,.rows b{font-family:var(--fd)}h1{font-size:9.5cqh;line-height:.95;font-weight:var(--fw);letter-spacing:-.045em;text-wrap:balance}.pers{font-size:10.5cqh;color:var(--a);text-shadow:0 0 6cqh color-mix(in srgb,var(--a) 55%,transparent)}
 .sub{font-size:2.6cqh;line-height:1.4;font-weight:500;opacity:.9;margin-top:3cqh;max-width:70cqw}.who{align-self:flex-start;margin-top:4cqh;padding:1.3cqh 2.6cqh;border-radius:99px;font-size:2.1cqh;font-weight:600}
 .hint{position:absolute;left:0;right:0;bottom:6cqh;text-align:center;font-size:1.9cqh;font-weight:600;letter-spacing:.16em;text-transform:uppercase;opacity:.75;animation:rise .7s both 1.2s,pulse 1.8s ease-in-out 2s infinite}
-.band{position:absolute;left:-10cqw;right:-10cqw;top:15cqh;transform:rotate(-7deg);background:var(--a);color:#111;padding:1.2cqh 0;overflow:hidden;white-space:nowrap;box-shadow:0 2cqh 5cqh rgba(0,0,0,.3)}
+.band{position:absolute;left:-10cqw;right:-10cqw;top:15cqh;transform:rotate(-7deg);background:var(--a);color:var(--ona);padding:1.2cqh 0;overflow:hidden;white-space:nowrap;box-shadow:0 2cqh 5cqh rgba(0,0,0,.3)}
 .band span{display:inline-block;font-size:2.6cqh;font-weight:500;letter-spacing:.08em;text-transform:uppercase;animation:slide 18s linear infinite}.band b{font-weight:900}
-h2{font-size:4.1cqh;line-height:1.15;font-weight:800;letter-spacing:-.025em;text-wrap:balance}h2 em,h3 em{font-style:normal;color:var(--a)}h2 .xl{display:block;font-size:8.2cqh;line-height:1;font-weight:900;letter-spacing:-.045em;margin-top:.6cqh;overflow-wrap:anywhere;text-shadow:0 0 6cqh color-mix(in srgb,var(--a) 50%,transparent)}
+h2{font-size:4.1cqh;line-height:1.15;font-weight:800;letter-spacing:-.025em;text-wrap:balance}h2 em,h3 em{font-style:normal;color:var(--a)}h2 .xl{display:block;font-size:8.2cqh;line-height:1;font-weight:var(--fw);letter-spacing:-.045em;margin-top:.6cqh;overflow-wrap:anywhere;text-shadow:0 0 6cqh color-mix(in srgb,var(--a) 50%,transparent)}
 h3{font-size:2.6cqh;font-weight:600;opacity:.92;margin-top:1.6cqh}
-.big{font-size:19cqh;line-height:.9;font-weight:900;letter-spacing:-.06em;color:var(--a);margin:1cqh 0 3cqh;text-shadow:0 0 8cqh color-mix(in srgb,var(--a) 55%,transparent);font-variant-numeric:tabular-nums}
+.big{font-size:19cqh;line-height:.9;font-weight:var(--fw);letter-spacing:-.06em;color:var(--a);margin:1cqh 0 3cqh;text-shadow:0 0 8cqh color-mix(in srgb,var(--a) 55%,transparent);font-variant-numeric:tabular-nums}
 .note{font-size:2cqh;line-height:1.45;font-weight:500;margin-top:auto;padding:2cqh 2.4cqh;border-radius:2.4cqh}
 .vb{display:flex;align-items:flex-end;gap:1.1cqw;height:30cqh;margin:3.5cqh 0;padding:2.4cqh 2cqh 1.6cqh}.vb div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.7cqh;font-size:1.5cqh;font-weight:600}
-.vb b{font-weight:700;opacity:.85}.vb i{display:block;width:100%;background:rgba(255,255,255,.38);border-radius:99px 99px .6cqh .6cqh;transform-origin:bottom;animation:growY .9s cubic-bezier(.2,.9,.2,1) var(--d) both}.vb .hi i{background:var(--a);box-shadow:0 0 3cqh var(--a)}.vb .hi{color:var(--a)}
+.vb b{font-weight:700;opacity:.85}.vb i{display:block;width:100%;background:color-mix(in srgb,var(--ink) 38%,transparent);border-radius:99px 99px .6cqh .6cqh;transform-origin:bottom;animation:growY .9s cubic-bezier(.2,.9,.2,1) var(--d) both}.vb .hi i{background:var(--a);box-shadow:0 0 3cqh var(--a)}.vb .hi{color:var(--a)}
 .hb{margin:3.5cqh 0;padding:2.6cqh;display:flex;flex-direction:column;gap:2.2cqh}.hb p{display:flex;justify-content:space-between;gap:3cqw;font-size:2.4cqh;font-weight:700}.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hb i{display:block;height:1.3cqh;border-radius:99px;background:rgba(255,255,255,.38);margin-top:.9cqh;transform-origin:left;animation:growX .9s cubic-bezier(.2,.9,.2,1) var(--d) both}.hb .hi i{background:var(--a);box-shadow:0 0 2.4cqh var(--a)}.hb .hi p{color:var(--a)}
-.rows{display:flex;flex-direction:column;gap:2cqh}.rows .glass{padding:2.4cqh 2.6cqh}.rows b{font-size:3.3cqh;font-weight:900;letter-spacing:-.02em;color:var(--a)}.rows p{font-size:2.1cqh;line-height:1.4;font-weight:500;margin-top:.5cqh}
-.card .in{padding:6cqh 8cqw 4cqh;align-items:center;gap:2.4cqh}.card svg.c{width:auto;height:76cqh;border-radius:2.4cqh;box-shadow:0 0 0 1px rgba(255,255,255,.3),0 3cqh 8cqh rgba(0,0,0,.45);animation:pop .9s cubic-bezier(.2,1.3,.3,1) .3s both}
-button{font:inherit;font-size:2.2cqh;font-weight:800;color:#111;background:#fff;border:0;border-radius:99px;padding:1.5cqh 3.4cqh;cursor:pointer;box-shadow:0 1.5cqh 4cqh rgba(0,0,0,.35)}
+.hb i{display:block;height:1.3cqh;border-radius:99px;background:color-mix(in srgb,var(--ink) 38%,transparent);margin-top:.9cqh;transform-origin:left;animation:growX .9s cubic-bezier(.2,.9,.2,1) var(--d) both}.hb .hi i{background:var(--a);box-shadow:0 0 2.4cqh var(--a)}.hb .hi p{color:var(--a)}
+.rows{display:flex;flex-direction:column;gap:2cqh}.rows .glass{padding:2.4cqh 2.6cqh}.rows b{font-size:3.3cqh;font-weight:var(--fw);letter-spacing:-.02em;color:var(--a)}.rows p{font-size:2.1cqh;line-height:1.4;font-weight:500;margin-top:.5cqh}
+.card .in{padding:6cqh 8cqw 4cqh;align-items:center;gap:2.4cqh}.card svg.c{width:auto;height:76cqh;border-radius:2.4cqh;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 30%,transparent),0 3cqh 8cqh rgba(0,0,0,.45);animation:pop .9s cubic-bezier(.2,1.3,.3,1) .3s both}
+button{font:inherit;font-size:2.2cqh;font-weight:800;color:var(--b);background:var(--ink);border:0;border-radius:99px;padding:1.5cqh 3.4cqh;cursor:pointer;box-shadow:0 1.5cqh 4cqh rgba(0,0,0,.35)}
 .cf{position:absolute;top:-4cqh;width:1.2cqh;height:2.2cqh;border-radius:.3cqh;z-index:4;pointer-events:none;animation:fall var(--t) cubic-bezier(.3,.2,.6,1) var(--d) both}
 .on .r{animation:rise .8s cubic-bezier(.2,.9,.2,1) .35s both}.on .r:nth-child(2){animation-delay:.5s}.on .r:nth-child(3){animation-delay:.65s}.on .r:nth-child(4){animation-delay:.8s}.on .r:nth-child(5){animation-delay:.95s}.on .r:nth-child(6){animation-delay:1.1s}
 .on .big.r,.on .pers.r{animation-name:slam}
 @keyframes rise{from{opacity:0;transform:translateY(5cqh)}}@keyframes slam{from{opacity:0;transform:scale(1.7) rotate(-4deg);filter:blur(1.2cqh)}}
+.noglass .glass{background:var(--panel,color-mix(in srgb,var(--ink) 8%,transparent));-webkit-backdrop-filter:none;backdrop-filter:none;border-color:color-mix(in srgb,var(--ink) 16%,transparent);box-shadow:none}
+.noglow h1,.noglow h2 .xl,.noglow .big{text-shadow:none}.noglow .hi i{box-shadow:none}.noglow .st{filter:none}
+@keyframes trF{from{opacity:0}}
 @keyframes out{to{transform:scale(.9);filter:brightness(.45)}}@keyframes trC{from{clip-path:circle(0 at 50% 62%)}to{clip-path:circle(125% at 50% 62%)}}@keyframes trU{from{transform:translateY(100%)}}@keyframes trD{from{clip-path:polygon(0 0,0 0,-40% 100%,-40% 100%)}to{clip-path:polygon(0 0,140% 0,100% 100%,-40% 100%)}}
 @keyframes growY{from{transform:scaleY(0)}}@keyframes growX{from{transform:scaleX(0)}}@keyframes pop{from{opacity:0;transform:scale(.7) rotate(-5deg)}}
 @keyframes drift{to{transform:translate(18cqw,10cqh) scale(1.25)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes slide{to{transform:translateX(-50%)}}
@@ -366,8 +473,8 @@ S.forEach(function(){B.appendChild(document.createElement('i'))});
 function rnd(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function counts(s,p){var q=1-Math.pow(1-Math.max(0,Math.min(1,p)),4);[].forEach.call(s.querySelectorAll('.cnt'),function(el){el.textContent=Math.round(+el.dataset.v*q).toLocaleString('en-US')+(el.dataset.s||'')})}
 function party(s){return s==S[S.length-1]||s.classList.contains('persona')}
-function confetti(s,k){[].forEach.call(s.querySelectorAll('.cf'),function(x){x.remove()});var R=rnd(k*977+5),c=['#FFE14D','#FF3D81','#61D1A9','#7CF5FF','#fff','#FF8A00'];for(var n=0;n<70;n++){var d=document.createElement('i');d.className='cf';d.style.cssText='left:'+R()*100+'%;background:'+c[n%c.length]+';--x:'+(R()*40-20)+'cqw;--rot:'+(R()*1400-700)+'deg;--t:'+(2.2+R()*2.4)+'s;--d:'+(.5+R()*1.2)+'s';s.appendChild(d)}}
-function show(k,from,trans){S.forEach(function(s,j){s.classList.remove('out','tr0','tr1','tr2');s.classList.toggle('on',j==k)});if(trans&&from>=0&&from!=k){S[from].classList.add('out');S[k].classList.add('tr'+k%3)}}
+function confetti(s,k){[].forEach.call(s.querySelectorAll('.cf'),function(x){x.remove()});if(!CONF.length)return;var R=rnd(k*977+5),c=CONF;for(var n=0;n<70;n++){var d=document.createElement('i');d.className='cf';d.style.cssText='left:'+R()*100+'%;background:'+c[n%c.length]+';--x:'+(R()*40-20)+'cqw;--rot:'+(R()*1400-700)+'deg;--t:'+(2.2+R()*2.4)+'s;--d:'+(.5+R()*1.2)+'s';s.appendChild(d)}}
+function show(k,from,trans){S.forEach(function(s,j){s.classList.remove('out','trup','trwipe','trcircle','trfade','trnone');s.classList.toggle('on',j==k)});B.style.setProperty('--bar',getComputedStyle(S[k]).getPropertyValue('--ink'));var tr=TRS[k%TRS.length];if(trans&&from>=0&&from!=k&&tr!='none'){S[from].classList.add('out');S[k].classList.add('tr'+tr)}}
 function go(k){k=Math.max(0,Math.min(S.length-1,k));if(k==i)return;var from=i,s=S[k];i=k;clearTimeout(timer);show(k,from,auto);timer=setTimeout(function(){S.forEach(function(x){x.classList.remove('out')})},TR);
 [].forEach.call(B.children,function(b,j){b.className='';void b.offsetWidth;b.className=j<i?'d':(j==i&&auto&&i>0&&i<S.length-1?'c':(j==i?'d':''))});
 if(auto){var t0=performance.now()+450;counts(s,0);(function f(t){if(S[i]!==s)return;var p=(t-t0)/1300;counts(s,p);if(p<1)requestAnimationFrame(f)})(t0);if(party(s))confetti(s,k)}}
@@ -387,11 +494,19 @@ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)});go(0);"""
 
 
 def render(S):
+    T = S["theme"]; E = T["effects"]
     slides = build_slides(S)
     card = card_svg(S).replace("<svg ", '<svg class="c" ', 1)
-    slides.append(slide("", f'{card}<button id="save" type="button">Save card as PNG</button>', 0, S["accent"], "card"))
+    slides.append(slide("", f'{card}<button id="save" type="button">Save card as PNG</button>', 0, T, "card", T["card_palette"]))
+    faces, fd, fb = font_faces(T)
+    first = T["palettes"][0]
+    root = (f':root{{--page:{T["backdrop"]};--fd:{fd}"Inter Display",Inter,{SYSTEM_FONT};--fb:{fb}"Inter Display",Inter,{SYSTEM_FONT};--fw:{T["fonts"]["display_weight"]};'
+            f'--rad:{T["radius"]}cqh;--bar:{first["ink"]};' + (f'--panel:{T["panel"]};' if T["panel"] else "") + "}")
+    cls = " ".join(c for c, on in (("noglass", not E["glass"]), ("noglow", not E["glow"]), ("plain", not T["uppercase_labels"])) if on)
+    conf = json.dumps(T["confetti"] if E["confetti"] else [])
     return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{e(S["title"])}</title>'
-            f'<style>{CSS}</style><body><div id="stage"><div id="bar"></div>{"".join(slides)}</div><script>{JS}</script></body></html>')
+            f'<style>{faces}{root}{CSS}</style><body><div id="stage" class="{cls}"><div id="bar"></div>{"".join(slides)}</div>'
+            f'<script>var TRS={json.dumps(T["transitions"])},CONF={conf};{JS}</script></body></html>')
 
 
 def checks(S):
@@ -423,12 +538,16 @@ def main():
     ap.add_argument("--shipped", action="append", default=[]); ap.add_argument("--hide-repo-names", action="store_true")
     ap.add_argument("--no-claude-history", action="store_true"); ap.add_argument("--claude-history", default=os.path.expanduser("~/.claude/projects"))
     ap.add_argument("--accent", default=""); ap.add_argument("--out", default="")
+    ap.add_argument("--theme", default=""); ap.add_argument("--print-theme", action="store_true")
     a = ap.parse_args()
+    if a.print_theme:
+        print(json.dumps(DEFAULT_THEME, indent=2)); return
     if a.accent and not re.fullmatch(r"#[0-9a-fA-F]{6}", a.accent):
         sys.exit("wrapped: --accent must be a colour like #FFE14D")
     for pat in a.author:
         try: re.compile(pat)
         except re.error as err: sys.exit(f"wrapped: --author {pat!r} is not a valid regular expression ({err})")
+    theme = load_theme(a.theme, a.accent)
     repos = find_repos(a.repos, a.scan)
     if a.list_authors:
         for repo in repos:
@@ -439,7 +558,7 @@ def main():
                 print(f"  {k:>6}  {who}{tag}")
         return
     rows, shallow = collect_git(repos, a.year, a.author, a.all_authors, a.include_agents)
-    S = {"year": a.year, "title": a.title or f"My {a.year}, wrapped", "name": a.name, "label": a.label, "accent": a.accent,
+    S = {"year": a.year, "title": a.title or f"My {a.year}, wrapped", "name": a.name, "label": a.label, "theme": theme,
          "subtitle": "Counted from what was actually committed and run, not from memory.",
          "shipped": [tuple((x.split("|", 1) + [""])[:2]) for x in a.shipped],
          "git": git_stats(rows, a.year, a.hide_repo_names),
@@ -450,7 +569,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, "wrapped.html"), "w", encoding="utf-8").write(render(S))
     open(os.path.join(out, "card.svg"), "w", encoding="utf-8").write(card_svg(S))
-    json.dump(S, open(os.path.join(out, "stats.json"), "w", encoding="utf-8"), indent=1)
+    json.dump({k: v for k, v in S.items() if k != "theme"}, open(os.path.join(out, "stats.json"), "w", encoding="utf-8"), indent=1)
     print(f"Wrote {out}/wrapped.html, card.svg and stats.json\n\nCheck these numbers before sharing:")
     print("\n".join("  " + l for l in checks(S)))
     if shallow:

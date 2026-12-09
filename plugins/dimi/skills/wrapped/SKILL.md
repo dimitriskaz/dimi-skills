@@ -2,7 +2,7 @@
 name: wrapped
 description: Turn a year of work into a swipeable recap, in the style of a music-app year in review — full-screen slides and, on request, a vertical video of them (commits, busiest month and day, longest streak, where the time went, how much was written with an AI agent, time with Claude Code, what shipped) and a 1080x1920 share card, as one self-contained HTML file that opens offline. Every number is counted by a script from git history and the Claude Code transcripts on this machine, then checked before it is shared. Use at the end of a year, a quarter or a project, for a personal recap, a team retro or a post.
 when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\", \"turn my wrapped into a video\"."
-argument-hint: "[repo paths or --scan <folder>] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names] [--video]"
+argument-hint: "[repo paths or --scan <folder>] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names] [--theme <file.json> | --design-system <path>] [--video]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js *) Bash(git *)
 ---
 
@@ -52,6 +52,17 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py <repos> --year <year> <filter> 
 It writes `wrapped.html` (the slides and the card, tap or arrow keys to move, a button that saves the card as a PNG), `card.svg` and `stats.json`. Slides with nothing behind them are left out, so a run without Claude Code transcripts or with one repository simply has fewer slides.
 
 The look is the script's job, not yours: a colour palette per slide with slow-moving shapes, glass panels, sparkles kept to the margins, numbers that count up, bars that grow, a different transition from slide to slide, stories-style auto-advance (hold to pause, tap the left third to go back), a closing label for the year and confetti on it and on the card. It honours reduced-motion and prints one slide per page. Do not restyle the HTML by hand; `--accent <#hex>` sets one highlight colour for every slide and `--title` replaces "My <year>, wrapped".
+
+### In the author's own design system
+
+The default look stays unless the author asks for theirs ("in my brand", "use our design system", a path to tokens, `--theme`, `--design-system`). Then the look comes from a theme file, never from edits to the page:
+
+1. Find the source they mean: a tokens file (CSS custom properties, a Tailwind config, a tokens JSON), a design-system document, or the client profile's brand source. Read it; do not infer a brand from a logo or a product name.
+2. Write `wrapped-theme.json` next to the output from it, following [references/theme.md](references/theme.md): the palettes (ground, text, the one accent, optional shape colours), the fonts (an installed family, or a font file to embed), which effects are on, the panel fill and corner, label case, transitions. Map only what the source states. What it is silent on keeps the default, and what it forbids (gradients, glow, motion, all capitals) is switched off. [references/theme-example.json](references/theme-example.json) is a flat, quiet theme to start from.
+3. Build with `--theme wrapped-theme.json`. The script refuses a theme with an unknown key, a bad colour or a missing font file and names the fix.
+4. Check the text against its ground on every palette (the accent on the ground too) before showing it, and say which tokens you used and which defaults you kept.
+
+The video and the card follow the theme with nothing more to do.
 
 The closing label ("The weekend builder", "The night owl", "The early bird", "The streak keeper", "The steady hand") is picked by a fixed rule from the weekday and hour counts, and the slide states the number behind it. If the commits were made on a machine in another timezone (a cloud session commits in UTC), the hour-based labels are wrong for the person: say so, and offer to rebuild from a local clone.
 
