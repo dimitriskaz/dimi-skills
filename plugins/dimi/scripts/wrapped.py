@@ -178,7 +178,7 @@ DEFAULT_THEME = {
         {"ground": "#3A0519", "shapes": ["#FF4D6D", "#FF8A00", "#B5179E"], "accent": "#FFE14D", "ink": "#FFFFFF", "on_accent": "#111111"},
         {"ground": "#07123A", "shapes": ["#2F6BFF", "#00D4FF", "#9B5CFF"], "accent": "#7CF5FF", "ink": "#FFFFFF", "on_accent": "#111111"},
         {"ground": "#3A1400", "shapes": ["#FF6B00", "#FFC300", "#FF2E63"], "accent": "#FFF275", "ink": "#FFFFFF", "on_accent": "#111111"},
-        {"ground": "#160A33", "shapes": ["#9B5CFF", "#61D1A9", "#FF5CA8"], "accent": "#61D1A9", "ink": "#FFFFFF", "on_accent": "#111111"}],
+        {"ground": "#160A33", "shapes": ["#9B5CFF", "#3DDCFF", "#FF5CA8"], "accent": "#B8F26B", "ink": "#FFFFFF", "on_accent": "#111111"}],
     "card_palette": 0,          # which palette the share card uses
     "backdrop": "#07060B",      # the page behind the 9:16 stage
     "fonts": {"display": "", "body": "", "display_weight": 900, "display_file": "", "body_file": ""},  # names of installed fonts, or .woff2/.ttf/.otf files to embed
@@ -187,7 +187,7 @@ DEFAULT_THEME = {
     "radius": 3,                # panel corner, in hundredths of the slide height
     "uppercase_labels": True,
     "transitions": ["up", "wipe", "circle"],   # any of: up, wipe, circle, fade, none; used in rotation
-    "confetti": ["#FFE14D", "#FF3D81", "#61D1A9", "#7CF5FF", "#FFFFFF", "#FF8A00"],
+    "confetti": ["#FFE14D", "#FF3D81", "#B8F26B", "#7CF5FF", "#FFFFFF", "#FF8A00"],
 }
 HEX = re.compile(r"#[0-9a-fA-F]{6}$")
 SYSTEM_FONT = "system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
@@ -225,9 +225,9 @@ def load_theme(path, accent):
         if not isinstance(P, dict): errs.append(f"palettes[{i}] must be an object"); continue
         for k, d in (("ink", "#FFFFFF"), ("on_accent", "#111111"), ("shapes", [])): P.setdefault(k, d)
         for k in ("ground", "accent", "ink", "on_accent"):
-            if not HEX.match(str(P.get(k, ""))): errs.append(f"palettes[{i}].{k} must be a colour like #1B5C45")
+            if not HEX.match(str(P.get(k, ""))): errs.append(f"palettes[{i}].{k} must be a colour like #2F6BFF")
         if not isinstance(P["shapes"], list) or any(not HEX.match(str(c)) for c in P["shapes"]) or len(P["shapes"]) > 3:
-            errs.append(f"palettes[{i}].shapes must be a list of up to three colours like #1B5C45")
+            errs.append(f"palettes[{i}].shapes must be a list of up to three colours like #2F6BFF")
         if accent: P["accent"] = accent
     for k in ("backdrop",):
         if not HEX.match(str(T[k])): errs.append(f"{k} must be a colour like #07060B")
@@ -368,7 +368,7 @@ def card_svg(S):
     faces, fd, fb = font_faces(T)
     cells = []
     if g:
-        cells += [(n(g["total"]), "commits"), (n(g["repos"]), "repositories"), (n(g["active_days"]), "days with a commit")]
+        cells += [(n(g["total"]), "commits"), (n(g["repos"]), "repository" if g["repos"] == 1 else "repositories"), (n(g["active_days"]), "days with a commit")]
         if g["with_agent"]:
             cells.append((f'{round(100 * g["with_agent"] / g["total"])}%', "written with an AI agent"))
     if c:
