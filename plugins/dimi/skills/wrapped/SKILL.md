@@ -2,7 +2,7 @@
 name: wrapped
 description: Turn a year of work into a swipeable recap, in the style of a music-app year in review — full-screen slides and, on request, a vertical video of them (commits, busiest month and day, longest streak, where the time went, how much was written with an AI agent, time with Claude Code, what shipped) and a 1080x1920 share card, as one self-contained HTML file that opens offline. Every number is counted by a script from git history and the Claude Code transcripts on this machine, then checked before it is shared. Use at the end of a year, a quarter or a project, for a personal recap, a team retro or a post.
 when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\", \"turn my wrapped into a video\", \"wrapped with Higgsfield backgrounds\", \"wrapped from my GitHub\"."
-argument-hint: "[repo paths or --scan <folder> | --github [owner | owner/repo]] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names] [--theme <file.json> | --design-system <path>] [--video] [--generated-backgrounds]"
+argument-hint: "[repo paths or --scan <folder> | --github [owner | owner/repo]] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names | --projects <file.json>] [--theme <file.json> | --design-system <path>] [--video] [--generated-backgrounds]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js *) Bash(git *) Bash(gh api *) Bash(ffmpeg *) Bash(curl *)
 ---
 
@@ -27,6 +27,13 @@ This is the full recap in one go: every repository of the signed-in GitHub accou
 | `--generated-backgrounds` | a video generator connected, and the author's yes to the quoted cost | the built-in look, which costs nothing |
 
 Typing the flag is not the yes to the cost: quote it and wait, every time.
+
+With the flags combined, this order costs the least time and never pays for something that cannot be used:
+
+1. The author list (section 1), and in the same step the preflight: `node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js --check`, whenever a video or generated backgrounds are asked for. If it says not ready, fix that or drop the part before going further.
+2. The cost quote for the backgrounds (no generation yet).
+3. One question to the author: everything in section 2, plus the quoted cost.
+4. On their answers: generate the clips and build the page in parallel (the first build needs no clips), check the numbers, check the clips, rebuild with the clips, then the video and its contact sheet.
 
 ### When the repositories are not cloned here: `--github`
 
@@ -74,16 +81,27 @@ A shallow clone cuts history short and the script warns about it: fetch the full
 One question, all at once, each optional:
 
 - The name and one-line label for the card (`--name`, `--label`).
-- Two to four things that shipped this year, each with one plain line (`--shipped "Title|What it is"`, repeated). Use the author's words. Never write these from repository names or commit messages.
-- Whether any repository name must stay off the slides: private, a client's, unreleased (`--hide-repo-names` replaces them with "Project 1", "Project 2").
-- Whether to include Claude Code usage. It is read from the transcripts on this machine (structure only: turn types, timestamps, tool names; no prompt or file content reaches the output). `--no-claude-history` leaves it out.
+- How each project should appear. Show the table of counted repositories with their commits (from the author list, or `--print-projects`) and offer three answers per repository: its real name, a friendlier name ("Editude" for `uni-tracker-app`), or hidden (it shows as "Project 2"). Two repositories given the same name are counted as one project.
+- Two to four things that shipped this year, each with one plain line, in the author's words. Never write these from repository names or commit messages. State the budget when you ask: a title of 22 characters at most, a line of 40 to 60, four entries at most. The script warns when a line will wrap.
+- Whether to include Claude Code usage. It is read from the transcripts on this machine (structure only: turn types, timestamps, tool names; no prompt or file content reaches the output). The default is to include it: if the answer does not mention it, include it and say so in the hand-over. `--no-claude-history` leaves it out.
 
-In a client repository, default to `--hide-repo-names` and read the client profile, when there is one, before anything is shared.
+Write the naming answers to `wrapped-projects.json` beside the output, before the first build, and pass it as `--projects`. The author never edits this file; you do, and every rebuild reads it, so a name is never changed in the page by hand:
+
+```json
+{
+  "uni-tracker-app": { "name": "Editude", "description": "Platform that helps students apply to UK universities" },
+  "acme/internal-tool": { "hide": true }
+}
+```
+
+Keys are repository names as the author list prints them (`owner/name` for one from GitHub also works). `description` is the project's shipped line: with no `--shipped` given, the described projects fill the shipped slide, most commits first, four at most. Use `--shipped "Title|Line"` for something that is not a repository. The script warns about a key that matched nothing, and lists the names that still appear as they are.
+
+In a client repository, default to `--hide-repo-names` (every name becomes "Project N", whatever the file says) and read the client profile, when there is one, before anything is shared.
 
 ## 3. Build
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py <repos> --year <year> <filter> --name "<name>" --label "<label>" --shipped "<Title>|<line>" --out <folder outside any public repository>
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py <repos> --year <year> <filter> --name "<name>" --label "<label>" --projects <folder>/wrapped-projects.json --out <folder outside any public repository>
 ```
 
 It writes `wrapped.html` (the slides and the card, tap or arrow keys to move, a button that saves the card as a PNG), `card.svg` and `stats.json`. Slides with nothing behind them are left out, so a run without Claude Code transcripts or with one repository simply has fewer slides.
@@ -110,9 +128,9 @@ Off unless the author asks for it, and only when a video generator is connected 
 The split is fixed: the generator draws the moving shapes, the script draws every word and number. A video model asked to write slide text gets the big number right and misspells the sentence under it, and nobody finds that until it is posted. So never ask it for text, and never put a number, a name or a repository into a prompt: the prompts below carry colours and shapes only.
 
 1. Get the prompts, one per palette of the theme in use: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py --background-prompts [--theme <file.json>]`. Each entry has the prompt, the file name to save the clip under (`palette-1.mp4`, ...) and the settings (9:16, 5 seconds, no audio). Slides take palettes in order and repeat, so a theme with three palettes needs three clips however many slides there are; the card uses `card_palette`.
-2. Ask the generator's cost tool for a quote, if it has one, and tell the author the total and the model before spending. If they named no model, take the cheapest one that does text-to-video at 720p: the clip sits tinted behind the text, so resolution above that buys nothing.
+2. Ask the generator's cost tool for a quote, if it has one, and tell the author the total and the model before spending. If they named no model, take the cheapest one that does text-to-video at 720p: the clip sits tinted behind the text, so resolution above that buys nothing. Do not quote every model in the list to find it: on Higgsfield start with Seedance 2.0 Mini, which was 5 credits for a five-second 720p clip when this was written, and quote that one to confirm, since prices and plans change. If the account shows a free or trial allowance that covers the clips, say so instead of a credit figure.
 3. Generate the clips, wait for them, and download each to one folder under its file name. If the download host is blocked, say which host and stop there; do not look for the files elsewhere.
-4. Look at every clip before using it. Pull three frames (`ffmpeg -i palette-1.mp4 -vf "select='eq(n,5)+eq(n,60)+eq(n,110)',tile=3x1" -frames:v 1 check-1.png`) and read them: stray letters, digits, a logo or a watermark, or bars down the sides or across the top, means the clip is not used. Both happened in the trials: a colour code written in a prompt came back printed on the picture, which is why the script's prompts name colours in words and you do not add codes to them. Say what was found and ask before paying for another; a palette with no clip keeps the built-in look, which is a fine outcome.
+4. Look at every clip before using it: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py --check-clips <folder>` writes one strip of four frames per clip to `<folder>/check/` (it needs ffmpeg, which the preflight has already confirmed). Read each strip: stray letters, digits, a logo or a watermark, or bars down the sides or across the top, means the clip is not used. Both happened in the trials: a colour code written in a prompt came back printed on the picture, which is why the script's prompts name colours in words and you do not add codes to them. Say what was found and ask before paying for another; a palette with no clip keeps the built-in look, which is a fine outcome.
 5. Rebuild with the folder: add `--backgrounds <folder>` to the same `wrapped.py` command. The script copies the clips to `<out>/backgrounds/`, plays each behind the slides of its palette and tints it with the slide's ground colour so text stays readable (`--background-dim 0-90`, default 55; raise it when a clip is busy behind text). Tell the author the page is no longer a single file: `wrapped.html` needs the `backgrounds` folder beside it. The share card stays a still image.
 6. The video export picks the clips up by itself and plays each forward then backward, so a five-second clip never jumps.
 
@@ -137,15 +155,17 @@ Only after the numbers are checked, because a video cannot be corrected by hand:
 node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js <folder>/wrapped.html
 ```
 
-It writes `wrapped.mp4` beside the page: 1080x1920, H.264, 30 frames a second, no sound, every slide in order with its transition (a circle opening, a slide up, a diagonal wipe), the entrances, the count-ups and the growing bars, then the card. Each frame is rendered at its exact time, so nothing stutters, and that is why it takes minutes, not seconds: say so before starting it, and run it in the background. `--seconds <n>` sets how long each slide stays (default 4.5; the cover is shorter and the card longer), `--width 720` or `--width 540` renders a quicker draft to check the pacing (share the 1080 one; even a draft takes a few minutes, so it also runs in the background), and `--fps`, `--workers` and `--out` do what they say. On a machine without a graphics card expect ten minutes or more at full size.
+It writes `wrapped.mp4` beside the page: 1080x1920, H.264, 30 frames a second, no sound, every slide in order with its transition (a circle opening, a slide up, a diagonal wipe), the entrances, the count-ups and the growing bars, then the card. Each frame is rendered at its exact time, so nothing stutters. Expect one to five minutes at full size on a laptop, less for a draft; the script prints the frame count as it starts, progress as it goes and the time it took, so quote its own figures and do not tell the author to wait longer than that. `--seconds <n>` sets how long each slide stays (default 4.5; the cover is shorter and the card longer), `--width 720` or `--width 540` renders a quicker draft to check the pacing (share the 1080 one), and `--fps`, `--workers` and `--out` do what they say.
 
-It needs node with Playwright and its Chromium, and `ffmpeg`; set `CHROME_PATH` to use another Chrome or Chromium binary. When one is missing it says which and writes nothing: pass that on, and offer the fallback (open the page and record the screen). Watch the video once, or read back three frames from it, before handing it over. Music is the author's to add in the app they post from; never add a track.
+It needs node with Playwright and its Chromium, and ffmpeg. `node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js --check` says which is missing and how to get it, and belongs at the start of the run, before any clip is paid for. Playwright is looked for beside the script and in the folder the command is run from, so install it there (`npm i playwright && npx playwright install chromium`). For ffmpeg the quick way is `npm i ffmpeg-static` in that same folder: a ready-made binary the script finds by itself. A package manager works too but can spend a long time compiling, so do not start one without saying so. `FFMPEG_PATH` and `CHROME_PATH` point at binaries elsewhere. If a part cannot be installed, pass that on and offer the fallback (open the page and record the screen).
+
+To check the result, `node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js <folder>/wrapped.html --contact-sheet` writes `contact-sheet.png`: one frame per slide, taken after everything on it has settled. Read every word and number on it before handing over. Frames pulled from the video at fixed times land on transitions and prove nothing. Music is the author's to add in the app they post from; never add a track.
 
 ## 6. Hand over
 
 - Open `wrapped.html` (or give its path) and name the three numbers that stand out, with no adjectives.
 - For a slide deck or a PDF, print the page from the browser: each slide prints as one page. For a video, section 5.
-- Say where the folder is and that `stats.json` holds repository names (or "Project 1", "Project 2" with `--hide-repo-names`) and counts, so it is the author's call whether it is committed anywhere.
+- Say where the folder is and that `stats.json` holds project names as shown on the slides and counts, and that `wrapped-projects.json` holds the real repository names, so it is the author's call whether it is committed anywhere.
 
 ## Not this skill
 
