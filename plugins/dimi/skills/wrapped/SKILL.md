@@ -2,22 +2,41 @@
 name: wrapped
 description: Turn a year of work into a swipeable recap, in the style of a music-app year in review — full-screen slides and, on request, a vertical video of them (commits, busiest month and day, longest streak, where the time went, how much was written with an AI agent, time with Claude Code, what shipped) and a 1080x1920 share card, as one self-contained HTML file that opens offline. Every number is counted by a script from git history and the Claude Code transcripts on this machine, then checked before it is shared. Use at the end of a year, a quarter or a project, for a personal recap, a team retro or a post.
 when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\", \"turn my wrapped into a video\", \"wrapped with Higgsfield backgrounds\"."
-argument-hint: "[repo paths or --scan <folder>] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names] [--theme <file.json> | --design-system <path>] [--video] [--generated-backgrounds]"
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js *) Bash(git *) Bash(ffmpeg *) Bash(curl *)
+argument-hint: "[repo paths or --scan <folder> | --github [owner | owner/repo]] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names] [--theme <file.json> | --design-system <path>] [--video] [--generated-backgrounds]"
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js *) Bash(git *) Bash(gh api *) Bash(ffmpeg *) Bash(curl *)
 ---
 
 # Wrapped: a year of work as a recap people tap through
 
-A recap works when it is about the person and when it is true. This skill counts the year from what was committed and run, never from memory, and puts it on slides someone taps through in under a minute. The counting, the slides and the card are done by `${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py` (Python standard library, no network); your part is choosing what to count, checking the numbers and adding the few lines only the author knows.
+A recap works when it is about the person and when it is true. This skill counts the year from what was committed and run, never from memory, and puts it on slides someone taps through in under a minute. The counting, the slides and the card are done by `${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py` (Python standard library; no network unless the author asks for `--github`); your part is choosing what to count, checking the numbers and adding the few lines only the author knows.
 
-From `$ARGUMENTS`, the script takes repository paths, or `--scan <folder>` for every repository directly inside a folder, and `--year` (default: this year). With no path, the current repository is counted. `--video` and `--design-system <path>` are words for you, not flags of the script: take them out before running it (section 5 and "In the author's own design system").
+From `$ARGUMENTS`, the script takes repository paths, or `--scan <folder>` for every repository directly inside a folder, and `--year` (default: this year). With no path, the current repository is counted. `--github` counts repositories that are not cloned on this machine (next paragraph). `--video` and `--design-system <path>` are words for you, not flags of the script: take them out before running it (section 5 and "In the author's own design system").
+
+### When the repositories are not cloned here: `--github`
+
+Local clones are the default and the better source: nothing leaves the machine, every branch that is checked out counts, and the hours are the author's own clock. When the author's work is spread over repositories they have not cloned (or they ask for "all my GitHub repos"), offer `--github` and use it only on a yes. It reads commit metadata through the GitHub CLI (`gh`) the author is already signed in to; no file contents, and nothing is cloned.
+
+| Flag | Counts |
+| --- | --- |
+| `--github` | the signed-in account's own repositories, private ones included |
+| `--github <owner>` | that user's or organisation's repositories that `gh` can see |
+| `--github <owner>/<repo>` | one repository; repeat the flag for more, and mix freely with local paths |
+
+Forks and repositories with no push since before the year are left out, and the script prints which were used. What changes, and what you say before sharing:
+
+- Only each repository's default branch is read. Work on a branch that was never merged is not counted, and commits squashed on merge count once.
+- GitHub reports times in UTC: days are UTC days (a late-evening commit can land on the next day), and the hour-based figures are dropped when every repository came from GitHub.
+- "You" is the signed-in GitHub account (login, name, email, GitHub no-reply address) instead of a repository's git identity. `--author`, `--all-authors` and `--include-agents` work as usual.
+- It needs `gh` installed and signed in, and one request per 100 commits: a large organisation takes a while. If `gh` is missing or signed out the script says so; fall back to local clones.
+
+To check a figure in this mode, compare with `gh api "repos/<owner>/<repo>/commits?since=<year>-01-01T00:00:00Z&per_page=100"` rather than `git log`.
 
 ## 1. Decide what is counted
 
 Run the author list first. It reads nothing but author names and counts:
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py --list-authors <repos or --scan folder> --year <year>
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py --list-authors <repos, --scan folder or --github ...> --year <year>
 ```
 
 Then pick the filter from what it shows, and say which one you picked:
