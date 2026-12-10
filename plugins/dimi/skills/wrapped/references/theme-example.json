@@ -1,0 +1,14 @@
+{
+  "palettes": [
+    {"ground": "#14213D", "shapes": [], "accent": "#FCA311", "ink": "#FFFFFF", "on_accent": "#14213D"},
+    {"ground": "#F4F1EA", "shapes": [], "accent": "#B45309", "ink": "#1C1917", "on_accent": "#FFFFFF"}
+  ],
+  "card_palette": 0,
+  "backdrop": "#E7E5E4",
+  "fonts": {"display": "", "body": "", "display_weight": 700},
+  "effects": {"shapes": false, "rings": false, "grain": false, "sparkles": false, "glass": false, "glow": false, "confetti": false, "ribbon": false},
+  "panel": "",
+  "radius": 1.2,
+  "uppercase_labels": false,
+  "transitions": ["fade"]
+}
