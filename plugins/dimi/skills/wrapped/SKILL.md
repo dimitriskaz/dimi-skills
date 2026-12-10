@@ -1,9 +1,9 @@
 ---
 name: wrapped
 description: Turn a year of work into a swipeable recap, in the style of a music-app year in review — full-screen slides and, on request, a vertical video of them (commits, busiest month and day, longest streak, where the time went, how much was written with an AI agent, time with Claude Code, what shipped) and a 1080x1920 share card, as one self-contained HTML file that opens offline. Every number is counted by a script from git history and the Claude Code transcripts on this machine, then checked before it is shared. Use at the end of a year, a quarter or a project, for a personal recap, a team retro or a post.
-when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\", \"turn my wrapped into a video\"."
-argument-hint: "[repo paths or --scan <folder>] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names] [--theme <file.json> | --design-system <path>] [--video]"
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js *) Bash(git *)
+when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\", \"turn my wrapped into a video\", \"wrapped with Higgsfield backgrounds\"."
+argument-hint: "[repo paths or --scan <folder>] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names] [--theme <file.json> | --design-system <path>] [--video] [--generated-backgrounds]"
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js *) Bash(git *) Bash(ffmpeg *) Bash(curl *)
 ---
 
 # Wrapped: a year of work as a recap people tap through
@@ -65,6 +65,21 @@ The default look stays unless the author asks for theirs ("in my brand", "use ou
 The video and the card follow the theme with nothing more to do.
 
 The closing label ("The weekend builder", "The night owl", "The early bird", "The streak keeper", "The steady hand") is picked by a fixed rule from the weekday and hour counts, and the slide states the number behind it. If the commits were made on a machine in another timezone (a cloud session commits in UTC), the hour-based labels are wrong for the person: say so, and offer to rebuild from a local clone.
+
+### Generated moving backgrounds (opt-in, `--generated-backgrounds`, "with Higgsfield backgrounds")
+
+Off unless the author asks for it, and only when a video generator is connected as a tool in this session (Higgsfield's connector is the one this was built against; any generator that returns a short vertical clip works). It costs the author credits on their own account, so nothing is generated before they have seen the price and said yes. Without a connected generator, say so and build the normal look.
+
+The split is fixed: the generator draws the moving shapes, the script draws every word and number. A video model asked to write slide text gets the big number right and misspells the sentence under it, and nobody finds that until it is posted. So never ask it for text, and never put a number, a name or a repository into a prompt: the prompts below carry colours and shapes only.
+
+1. Get the prompts, one per palette of the theme in use: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py --background-prompts [--theme <file.json>]`. Each entry has the prompt, the file name to save the clip under (`palette-1.mp4`, ...) and the settings (9:16, 5 seconds, no audio). Slides take palettes in order and repeat, so a theme with three palettes needs three clips however many slides there are; the card uses `card_palette`.
+2. Ask the generator's cost tool for a quote, if it has one, and tell the author the total and the model before spending. If they named no model, take the cheapest one that does text-to-video at 720p: the clip sits tinted behind the text, so resolution above that buys nothing.
+3. Generate the clips, wait for them, and download each to one folder under its file name. If the download host is blocked, say which host and stop there; do not look for the files elsewhere.
+4. Look at every clip before using it. Pull three frames (`ffmpeg -i palette-1.mp4 -vf "select='eq(n,5)+eq(n,60)+eq(n,110)',tile=3x1" -frames:v 1 check-1.png`) and read them: stray letters, digits, a logo or a watermark, or bars down the sides or across the top, means the clip is not used. Both happened in the trials: a colour code written in a prompt came back printed on the picture, which is why the script's prompts name colours in words and you do not add codes to them. Say what was found and ask before paying for another; a palette with no clip keeps the built-in look, which is a fine outcome.
+5. Rebuild with the folder: add `--backgrounds <folder>` to the same `wrapped.py` command. The script copies the clips to `<out>/backgrounds/`, plays each behind the slides of its palette and tints it with the slide's ground colour so text stays readable (`--background-dim 0-90`, default 55; raise it when a clip is busy behind text). Tell the author the page is no longer a single file: `wrapped.html` needs the `backgrounds` folder beside it. The share card stays a still image.
+6. The video export picks the clips up by itself and plays each forward then backward, so a five-second clip never jumps.
+
+In the hand-over, say which slides have a generated background, which model made them and what it cost.
 
 ## 4. Check every number
 
