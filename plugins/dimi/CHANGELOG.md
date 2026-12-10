@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.16.0 - 2026-12-10
+
+Fixes from a cold run of the skill by a fresh session, which reported where it had to work around the scripts.
+
+- `wrapped`: display names. `--projects <file.json>` maps each repository to a display name, a one-line description and `hide` (shown as "Project N"); two repositories with the same name count as one project, the described projects fill the shipped slide when no `--shipped` is given, and `--print-projects` writes a starting file with every counted repository and its commits. The skill now offers three answers per repository (real name, friendlier name, hidden) before the first build and writes the file itself, so a name is never changed in the page by hand. The script warns about a key that matched no repository and lists the names that still appear as they are.
+- `wrapped`: the shipped slide has a stated budget (title 22 characters, line 40 to 60, four entries) and the script warns when an entry will wrap.
+- `wrapped-video.js --check`: a preflight that says whether Playwright, its browser and ffmpeg are present and how to get each. The skill runs it first whenever a video or generated backgrounds are asked for, so nothing is paid for that cannot be used. ffmpeg is now found on `PATH`, through `FFMPEG_PATH`, or from the `ffmpeg-static` npm package, and the skill names that as the quick install.
+- `wrapped-video.js --contact-sheet`: one settled frame per slide as `contact-sheet.png`, replacing "read back three frames", which landed on transitions.
+- `wrapped.py --check-clips <folder>`: a strip of four frames per generated clip, in one command.
+- The render estimate is corrected (one to five minutes at full size, not ten or more) and the video script prints the frame count, progress and the time it took.
+- Generated backgrounds: the skill names a cheap starting model to quote instead of quoting every model, and mentions a free or trial allowance when the account has one.
+- The skill states the order for the combined run (author list and preflight, quote, one question, then generate and build in parallel) and the default for Claude Code usage (included unless the author says no).
+- Fixed: the check line for repositories listed only the first eight.
+
 ## 1.15.0 - 2026-12-10
 
 - `wrapped`: an optional GitHub mode for work that is not cloned on the machine. `scripts/wrapped.py --github` counts the signed-in account's own repositories, `--github <owner>` a user's or an organisation's, `--github <owner>/<repo>` one repository (repeatable, and mixable with local paths), through the GitHub CLI (`gh`) the author is already signed in to. Only commit metadata is fetched, never file contents, and nothing is cloned. Forks and repositories with no push since before the year are left out and the script prints which were used. The author filter defaults to the signed-in account (login, name, email, GitHub no-reply address); `--list-authors`, `--author`, `--all-authors` and `--include-agents` work as with local clones. Stated limits: only each default branch is read, days are UTC days, and the hour-based figures are dropped when every repository came from GitHub. A missing or signed-out `gh`, an unknown account and an unreadable repository each get a plain message. Local clones stay the default and the script still makes no network call without the flag.

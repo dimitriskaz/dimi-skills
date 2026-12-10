@@ -3,9 +3,11 @@
 full-screen slides (moving colour, glass panels, sparkles, numbers that count up, stories-style auto-advance) and a 1080x1920
 share card, plus the numbers behind it as JSON.
 
+  wrapped.py --print-projects [same repositories and filter]        a starting --projects file: every counted repository with its commits
+  wrapped.py --check-clips DIR                                      four frames of every .mp4 in DIR as one strip each, to read before using a clip
   wrapped.py --list-authors [repo ...] [--scan DIR] [--github [OWNER | OWNER/REPO]]... [--year Y]     who committed, so the author filter can be chosen
   wrapped.py [repo ...] [--scan DIR] [--github [OWNER | OWNER/REPO]]... [--year Y] [--author REGEX]... [--all-authors] [--include-agents]
-             [--name NAME] [--label TEXT] [--shipped "Title|Detail"]... [--hide-repo-names]
+             [--name NAME] [--label TEXT] [--shipped "Title|Detail"]... [--hide-repo-names] [--projects FILE.json]
              [--no-claude-history | --claude-history DIR] [--no-hours] [--theme FILE.json] [--accent HEX] [--out DIR]
              [--backgrounds DIR [--background-dim 0-90]]
   wrapped.py --print-theme                                          the default look as JSON, the starting point for a theme file
@@ -173,7 +175,7 @@ def collect_git(repos, year, patterns, everyone, include_agents):
             if not everyone and not own and not (include_agents and by_agent):
                 continue
             seen.add(c["sha"])
-            c["repo"] = os.path.basename(repo)
+            c["repo"] = os.path.basename(repo); c["full"] = repo[3:] if remote else c["repo"]
             c["agent"] = by_agent or agent_of(c["co"])
             rows.append(c)
     return rows, shallow
@@ -187,7 +189,63 @@ def streak(dates):
     return best
 
 
-def git_stats(rows, year, hide, no_hours=False):
+def load_projects(path):
+    """--projects FILE.json: how each repository appears on the slides. {"<repo or owner/repo>": {"name": "...",
+    "description": "...", "hide": true}}; every field optional. Keys are matched without case."""
+    if not path:
+        return {}
+    try: raw = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError) as err: sys.exit(f"wrapped: cannot read --projects {path} ({err})")
+    if not isinstance(raw, dict): sys.exit("wrapped: --projects must be a JSON object keyed by repository name")
+    out = {}
+    for k, v in raw.items():
+        if not isinstance(v, dict): sys.exit(f"wrapped: --projects entry {k!r} must be an object with name, description and hide")
+        bad = set(v) - {"name", "description", "hide", "commits"}
+        if bad: sys.exit(f"wrapped: --projects entry {k!r} has unknown key(s): {', '.join(sorted(bad))}. Allowed: name, description, hide.")
+        out[k.lower()] = {"key": k, "name": str(v.get("name") or "").strip(), "description": str(v.get("description") or "").strip(), "hide": bool(v.get("hide"))}
+    return out
+
+
+def apply_projects(rows, pm):
+    """Rename each row's repository to its display name. Returns (names to show as 'Project N', descriptions by display name, unused keys)."""
+    hidden, desc, used = set(), {}, set()
+    for r in rows:
+        m = pm.get(r["full"].lower()) or pm.get(r["repo"].lower())
+        if not m: continue
+        used.add(m["key"])
+        if m["hide"]: hidden.add(r["repo"]); continue
+        if m["name"]: r["repo"] = m["name"]
+        if m["description"]: desc[r["repo"]] = m["description"]
+    return hidden, desc, [m["key"] for m in pm.values() if m["key"] not in used]
+
+
+def shipped_warnings(items):
+    """The shipped slide holds four panels; a title past about 22 characters or a line past about 60 wraps and crowds it."""
+    out = []
+    if len(items) > 4: out.append(f"the shipped slide has {len(items)} entries; it is laid out for four at most, so the last ones may run off the slide")
+    for t, d in items:
+        if len(t) > 22: out.append(f"shipped title {t!r} is {len(t)} characters; keep it to 22 or it wraps")
+        if len(d) > 60: out.append(f"shipped line for {t!r} is {len(d)} characters; keep it to 60 (two lines) or it wraps to three")
+    return out
+
+
+def check_clips(folder):
+    """One strip of four frames per clip in a folder, so stray letters, digits, logos or bars can be read off before a clip is used."""
+    ff = os.environ.get("FFMPEG_PATH") or "ffmpeg"
+    clips = sorted(f for f in os.listdir(folder) if f.lower().endswith(".mp4")) if os.path.isdir(folder) else []
+    if not clips: sys.exit(f"wrapped: --check-clips found no .mp4 in {folder}")
+    dest = os.path.join(folder, "check"); os.makedirs(dest, exist_ok=True)
+    for f in clips:
+        png = os.path.join(dest, os.path.splitext(f)[0] + ".png")
+        try:
+            r = subprocess.run([ff, "-y", "-loglevel", "error", "-i", os.path.join(folder, f), "-vf", "select='not(mod(n,36))',scale=360:-2,tile=4x1", "-frames:v", "1", "-vsync", "vfr", png], capture_output=True, text=True)
+        except FileNotFoundError:
+            sys.exit("wrapped: --check-clips needs ffmpeg on PATH (or FFMPEG_PATH set to the binary). Without it, open each clip and look.")
+        print(f"{png}" if r.returncode == 0 else f"wrapped: could not read {f} ({(r.stderr.strip().splitlines() or ['unknown'])[-1][:120]})")
+    print("Read every strip: reject a clip with letters, digits, a logo, a watermark, or bars at the sides.")
+
+
+def git_stats(rows, year, hide, no_hours=False, hidden=()):
     if not rows:
         return None
     days = collections.Counter(r["date"] for r in rows)
@@ -196,8 +254,7 @@ def git_stats(rows, year, hide, no_hours=False):
         d = datetime.date.fromisoformat(r["date"])
         months[d.month - 1] += 1; wd[d.weekday()] += 1; hours[r["hour"]] += 1
     repos = collections.Counter(r["repo"] for r in rows).most_common()
-    if hide:
-        repos = [(f"Project {i + 1}", n) for i, (_, n) in enumerate(repos)]
+    repos = [(f"Project {i + 1}" if hide or name in hidden else name, n) for i, (name, n) in enumerate(repos)]
     agents = collections.Counter(r["agent"] for r in rows if r["agent"]).most_common()
     top = days.most_common(1)[0]
     return {"total": len(rows), "repos": len(repos), "active_days": len(days), "longest_streak": streak(days),
@@ -620,7 +677,7 @@ def checks(S):
     out = []
     if g:
         out += [f"commits            {g['total']:>7}   per repo: git log --no-merges --format='%an <%ae> %ad' --date=format:%Y | grep ' {y}$'   (then the author filter; bots dropped)",
-                f"repositories       {g['repos']:>7}   " + ", ".join(f"{k} {v}" for k, v in g["by_repo"][:8]),
+                f"repositories       {g['repos']:>7}   " + ", ".join(f"{k} {v}" for k, v in g["by_repo"]),
                 f"days with a commit {g['active_days']:>7}   distinct author dates",
                 f"longest streak     {g['longest_streak']:>7}   consecutive author dates",
                 f"busiest month      {MONTHS[max(range(12), key=lambda i: g['months'][i])]:>9} {max(g['months'])}",
@@ -699,9 +756,13 @@ def main():
     ap.add_argument("--theme", default=""); ap.add_argument("--print-theme", action="store_true")
     ap.add_argument("--background-prompts", action="store_true"); ap.add_argument("--backgrounds", default="")
     ap.add_argument("--background-dim", type=int, default=55)
+    ap.add_argument("--projects", default=""); ap.add_argument("--print-projects", action="store_true"); ap.add_argument("--check-clips", default="")
     a = ap.parse_args()
     if a.print_theme:
         print(json.dumps(DEFAULT_THEME, indent=2)); return
+    if a.check_clips:
+        check_clips(a.check_clips); return
+    projects = load_projects(a.projects)
     if a.accent and not re.fullmatch(r"#[0-9a-fA-F]{6}", a.accent):
         sys.exit("wrapped: --accent must be a colour like #FFE14D")
     for pat in a.author:
@@ -726,10 +787,18 @@ def main():
                 print(f"  {k:>6}  {who}{tag}")
         return
     rows, shallow = collect_git(repos, a.year, a.author, a.all_authors, a.include_agents)
+    if a.print_projects:  # a starting point for --projects: every counted repository, most commits first
+        by = collections.Counter(r["full"] for r in rows).most_common()
+        print(json.dumps({k: {"name": k.split("/")[-1], "description": "", "hide": False, "commits": v} for k, v in by}, indent=1)); return
+    hidden, desc, unused = apply_projects(rows, projects)
+    shipped = [tuple((x.split("|", 1) + [""])[:2]) for x in a.shipped]
+    if not shipped and desc and not a.hide_repo_names:  # the described projects, most commits first
+        order = [k for k, _ in collections.Counter(r["repo"] for r in rows).most_common() if k in desc]
+        shipped = [(k, desc[k]) for k in order[:4]]
     S = {"year": a.year, "title": a.title or f"My {a.year}, wrapped", "name": a.name, "label": a.label, "theme": theme,
          "subtitle": "Counted from what was actually committed and run, not from memory.",
-         "shipped": [tuple((x.split("|", 1) + [""])[:2]) for x in a.shipped],
-         "git": git_stats(rows, a.year, a.hide_repo_names, a.no_hours or (bool(remote) and len(remote) == len(repos))),
+         "shipped": shipped,
+         "git": git_stats(rows, a.year, a.hide_repo_names, a.no_hours or (bool(remote) and len(remote) == len(repos)), hidden),
          "claude": None if a.no_claude_history else claude_stats(a.claude_history, a.year)}
     if not S["git"] and not S["claude"]:
         sys.exit(f"wrapped: nothing to count for {a.year}. No commits matched the author filter in {len(repos)} repositories (run --list-authors to see who committed) and no Claude Code transcripts were found.")
@@ -758,8 +827,11 @@ def main():
               "The busiest hour and any hour-based closing label may be wrong for them: rerun with --no-hours unless the author works in UTC.")
     if S["git"] and not a.all_authors and not a.include_agents:
         print("\nNote: only commits whose author matches the filter were counted. If an agent commits under its own name in these repositories, rerun with --include-agents.")
+    for w in shipped_warnings(shipped): print(f"\nWARNING: {w}.")
+    if unused: print(f"\nWARNING: --projects names {', '.join(unused)}, which matched no counted repository. Check the spelling against --list-authors.")
     if S["git"] and not a.hide_repo_names:
-        print("Note: repository names appear on the slides. Use --hide-repo-names if any of them is private or a client's.")
+        real = [k for k, _ in S["git"]["by_repo"] if not k.startswith("Project ") and k.lower() not in {m["name"].lower() for m in projects.values()}]
+        if real: print(f"Note: these repository names appear on the slides as they are: {', '.join(real)}. Give them a display name or hide them with --projects, or use --hide-repo-names, if any is private or a client's.")
 
 
 if __name__ == "__main__":
