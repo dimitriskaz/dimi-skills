@@ -1,7 +1,7 @@
 ---
 name: wrapped
 description: Turn a year of work into a swipeable recap, in the style of a music-app year in review — full-screen slides and, on request, a vertical video of them (commits, busiest month and day, longest streak, where the time went, how much was written with an AI agent, time with Claude Code, what shipped) and a 1080x1920 share card, as one self-contained HTML file that opens offline. Every number is counted by a script from git history and the Claude Code transcripts on this machine, then checked before it is shared. Use at the end of a year, a quarter or a project, for a personal recap, a team retro or a post.
-when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\", \"turn my wrapped into a video\", \"wrapped with Higgsfield backgrounds\"."
+when_to_use: "Triggers: /dimi:wrapped, \"my year wrapped\", \"wrap up my year\", \"a year in review of what I built\", \"Claude Code wrapped\", \"recap of my commits this year\", \"make a share card of my year\", \"turn my wrapped into a video\", \"wrapped with Higgsfield backgrounds\", \"wrapped from my GitHub\"."
 argument-hint: "[repo paths or --scan <folder> | --github [owner | owner/repo]] [--year YYYY] [--all-authors | --include-agents] [--hide-repo-names] [--theme <file.json> | --design-system <path>] [--video] [--generated-backgrounds]"
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js *) Bash(git *) Bash(gh api *) Bash(ffmpeg *) Bash(curl *)
 ---
@@ -11,6 +11,22 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(nod
 A recap works when it is about the person and when it is true. This skill counts the year from what was committed and run, never from memory, and puts it on slides someone taps through in under a minute. The counting, the slides and the card are done by `${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py` (Python standard library; no network unless the author asks for `--github`); your part is choosing what to count, checking the numbers and adding the few lines only the author knows.
 
 From `$ARGUMENTS`, the script takes repository paths, or `--scan <folder>` for every repository directly inside a folder, and `--year` (default: this year). With no path, the current repository is counted. `--github` counts repositories that are not cloned on this machine (next paragraph). `--video` and `--design-system <path>` are words for you, not flags of the script: take them out before running it (section 5 and "In the author's own design system").
+
+## The recommended run
+
+```
+/dimi:wrapped --github --year <year> --video --generated-backgrounds
+```
+
+This is the full recap in one go: every repository of the signed-in GitHub account, the swipeable page, the share card, the vertical video, and generated moving backgrounds behind the slides. When someone asks how to run the skill, or runs it with no arguments and asks what is possible, show this line. Each part degrades on its own and you say which did:
+
+| Part | Needs | Without it |
+| --- | --- | --- |
+| `--github` | `gh` installed and signed in | count local clones (paths or `--scan`) |
+| `--video` | node with Playwright, ffmpeg | the page and the card only |
+| `--generated-backgrounds` | a video generator connected, and the author's yes to the quoted cost | the built-in look, which costs nothing |
+
+Typing the flag is not the yes to the cost: quote it and wait, every time.
 
 ### When the repositories are not cloned here: `--github`
 

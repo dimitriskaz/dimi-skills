@@ -3,6 +3,7 @@
 ## 1.15.0 - 2026-12-10
 
 - `wrapped`: an optional GitHub mode for work that is not cloned on the machine. `scripts/wrapped.py --github` counts the signed-in account's own repositories, `--github <owner>` a user's or an organisation's, `--github <owner>/<repo>` one repository (repeatable, and mixable with local paths), through the GitHub CLI (`gh`) the author is already signed in to. Only commit metadata is fetched, never file contents, and nothing is cloned. Forks and repositories with no push since before the year are left out and the script prints which were used. The author filter defaults to the signed-in account (login, name, email, GitHub no-reply address); `--list-authors`, `--author`, `--all-authors` and `--include-agents` work as with local clones. Stated limits: only each default branch is read, days are UTC days, and the hour-based figures are dropped when every repository came from GitHub. A missing or signed-out `gh`, an unknown account and an unreadable repository each get a plain message. Local clones stay the default and the script still makes no network call without the flag.
+- `wrapped`: the skill now names one recommended run, `/dimi:wrapped --github --year <year> --video --generated-backgrounds` (every repository of the signed-in account, the page, the card, the video and generated backgrounds), and says what each part falls back to when `gh`, the video tools or a video generator is missing. The cost of generated backgrounds is still quoted and confirmed before anything is spent.
 
 ## 1.14.0 - 2026-12-10
 
