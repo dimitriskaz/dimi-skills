@@ -64,11 +64,11 @@ templates/project-claude/            per-repo starter: settings (permissions, en
 plugins/dimi/
   .claude-plugin/plugin.json         manifest with userConfig options; bump version per release
   CHANGELOG.md · README.md
-  skills/                            25 skills (20 development loop and agent building, 5 agent engineering)
-  agents/                            explore, reviewer, verifier, spec-writer, implementer, debugger
+  skills/                            37 skills (32 development loop and agent building, 5 agent engineering)
+  agents/                            explore, reviewer, design-reviewer, verifier, spec-writer, implementer, debugger
   hooks/hooks.json                   5 hook registrations → scripts/
   scripts/                           5 hook scripts (format-file, stop-check, guard-bash, session-context, session-end-note),
-                                     review helpers (review.sh), shared lib.sh, state/ (skills' pre-computed state)
+                                     review helpers (review.sh), wrapped.py and wrapped-video.js (the wrapped skill), shared lib.sh, state/ (skills' pre-computed state)
 ```
 
 ## Maintaining
