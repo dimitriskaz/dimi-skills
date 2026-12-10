@@ -3,8 +3,8 @@
 full-screen slides (moving colour, glass panels, sparkles, numbers that count up, stories-style auto-advance) and a 1080x1920
 share card, plus the numbers behind it as JSON.
 
-  wrapped.py --list-authors [repo ...] [--scan DIR] [--year Y]     who committed, so the author filter can be chosen
-  wrapped.py [repo ...] [--scan DIR] [--year Y] [--author REGEX]... [--all-authors] [--include-agents]
+  wrapped.py --list-authors [repo ...] [--scan DIR] [--github [OWNER | OWNER/REPO]]... [--year Y]     who committed, so the author filter can be chosen
+  wrapped.py [repo ...] [--scan DIR] [--github [OWNER | OWNER/REPO]]... [--year Y] [--author REGEX]... [--all-authors] [--include-agents]
              [--name NAME] [--label TEXT] [--shipped "Title|Detail"]... [--hide-repo-names]
              [--no-claude-history | --claude-history DIR] [--no-hours] [--theme FILE.json] [--accent HEX] [--out DIR]
              [--backgrounds DIR [--background-dim 0-90]]
@@ -13,7 +13,12 @@ share card, plus the numbers behind it as JSON.
 
 Counts come from `git log` (author date, in the timezone each commit was made in; merges and bots left out)
 and, when present, from the Claude Code transcripts on this machine (numbers only, no prompt or file content
-is read into the output). Standard library only; no network; nothing is written outside --out.
+is read into the output). Standard library only; nothing is written outside --out. No network, with one exception
+the person asks for: --github counts repositories that are not cloned here, through the GitHub CLI (gh) they are
+already signed in to. Bare --github means the signed-in account's own repositories, --github OWNER a user's or an
+organisation's, --github OWNER/REPO one repository; forks and repositories untouched since before the year are left
+out. Only the default branch is read, GitHub reports times in UTC (so days are UTC days and hour-based figures are
+dropped), and only commit metadata is fetched, never file contents.
 
 --backgrounds DIR is optional: a folder of short video clips named palette-1.mp4, palette-2.mp4, ... (made by any
 video generator from the --background-prompts text) plays behind the slides that use that palette. The clips carry
@@ -31,6 +36,81 @@ DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sun
 def git(repo, *args):
     r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, errors="replace")
     return r.stdout if r.returncode == 0 else ""
+
+
+def gh(path):
+    """One GitHub REST call through the gh CLI the person is already signed in to. Returns parsed JSON, or None on any failure."""
+    try:
+        r = subprocess.run(["gh", "api", path], capture_output=True, text=True, errors="replace")
+    except FileNotFoundError:
+        sys.exit("wrapped: --github needs the GitHub CLI (gh) installed and signed in (gh auth login). Without it, count local clones instead.")
+    if r.returncode != 0:
+        gh.last = (r.stderr.strip().splitlines() or ["no reason given"])[-1][:160]
+        return None
+    try: return json.loads(r.stdout)
+    except ValueError: return None
+
+
+gh.last = ""
+
+
+def gh_pages(path):
+    """Every page of a list endpoint, 100 at a time, until a short page."""
+    sep = "&" if "?" in path else "?"
+    for page in range(1, 400):
+        got = gh(f"{path}{sep}per_page=100&page={page}")
+        if not isinstance(got, list):
+            print(f"wrapped: gh could not read {path.split('?')[0]} ({gh.last}), skipped", file=sys.stderr); return
+        yield from got
+        if len(got) < 100: return
+
+
+def gh_me():
+    me = gh("user")
+    if not isinstance(me, dict) or not me.get("login"):
+        sys.exit("wrapped: gh is not signed in to GitHub, or cannot reach it. Run gh auth login, or count local clones instead.")
+    return me
+
+
+def find_github(targets, year):
+    """--github values to a list of 'gh:owner/name'. A bare owner (or nothing: the signed-in account) means its own repositories,
+    forks left out, that were pushed to in or after the year."""
+    out, notes = [], []
+    for t in targets:
+        if "/" in t:
+            out.append("gh:" + t.strip("/")); continue
+        if t == "@me":
+            listing, who = "user/repos?affiliation=owner", gh_me()["login"]
+        else:
+            kind = (gh(f"users/{t}") or {}).get("type")
+            if not kind: notes.append(f"{t}: no such GitHub account, or gh cannot see it ({gh.last})"); continue
+            listing, who = (f"orgs/{t}/repos?type=all" if kind == "Organization" else f"users/{t}/repos?type=owner"), t
+        k = forks = old = 0
+        if not isinstance(gh(listing + "&per_page=1"), list):
+            notes.append(f"{who}: gh could not list the repositories ({gh.last}). Name them one by one as --github OWNER/REPO."); continue
+        for r in gh_pages(listing):
+            if r.get("fork"): forks += 1; continue
+            if (r.get("pushed_at") or "")[:4] < str(year): old += 1; continue
+            out.append("gh:" + r["full_name"]); k += 1
+        notes.append(f"{who}: {k} repositories pushed to since {year}" + (f", {forks} forks left out" if forks else "") + (f", {old} untouched since before {year} left out" if old else ""))
+    seen, uniq = set(), []
+    for r in out:
+        if r.lower() not in seen: seen.add(r.lower()); uniq.append(r)
+    return uniq, notes
+
+
+def gh_commits(repo, year):
+    """The default branch of one GitHub repository. The API gives author dates in UTC, so days are UTC days and the
+    hours are not the author's clock."""
+    path = f"repos/{repo[3:]}/commits?since={year}-01-01T00:00:00Z&until={year + 1}-03-01T00:00:00Z"
+    for c in gh_pages(path):
+        a = (c.get("commit") or {}).get("author") or {}
+        d = a.get("date") or ""
+        if len(c.get("parents") or []) > 1 or not d.startswith(str(year)):
+            continue
+        co = "\x1e".join(m.group(1).strip() for m in re.finditer(r"(?im)^co-authored-by:(.*)$", (c.get("commit") or {}).get("message") or ""))
+        yield {"sha": c.get("sha", ""), "name": a.get("name") or "", "email": a.get("email") or "", "date": d[:10], "hour": int(d[11:13] or 0), "utc": True,
+               "co": co, "login": ((c.get("author") or {}).get("login") or "")}
 
 
 def agent_of(text):
@@ -61,6 +141,8 @@ def find_repos(paths, scan):
 
 
 def commits(repo, year):
+    if repo.startswith("gh:"):
+        yield from gh_commits(repo, year); return
     fmt = "%H%x1f%an%x1f%ae%x1f%ad%x1f%(trailers:key=Co-authored-by,valueonly,separator=%x1e)%x1d"
     raw = git(repo, "log", "--no-merges", f"--format={fmt}", "--date=format:%Y-%m-%dT%H%z")
     for rec in raw.split("\x1d"):
@@ -71,18 +153,24 @@ def commits(repo, year):
 
 
 def collect_git(repos, year, patterns, everyone, include_agents):
-    seen, rows, shallow = set(), [], []
+    seen, rows, shallow, me = set(), [], [], None
     for repo in repos:
-        if git(repo, "rev-parse", "--is-shallow-repository").strip() == "true":
+        remote = repo.startswith("gh:")
+        if not remote and git(repo, "rev-parse", "--is-shallow-repository").strip() == "true":
             shallow.append(os.path.basename(repo))
-        mine = patterns or [re.escape(x) for x in (git(repo, "config", "user.email").strip(), git(repo, "config", "user.name").strip()) if x]
+        if remote:  # the signed-in account stands in for the repository's git identity
+            me = me or gh_me()
+            mine = patterns or [re.escape(x) for x in (me.get("email"), me.get("name"), f"+{me['login']}@users.noreply.github.com") if x]
+        else:
+            mine = patterns or [re.escape(x) for x in (git(repo, "config", "user.email").strip(), git(repo, "config", "user.name").strip()) if x]
         rx = re.compile("|".join(mine), re.I) if mine else None
         for c in commits(repo, year):
             who = f"{c['name']} <{c['email']}>"
             if c["sha"] in seen or BOT.search(c["name"]):
                 continue
             by_agent = agent_of(who)
-            if not everyone and not (rx and rx.search(who)) and not (include_agents and by_agent):
+            own = (rx and rx.search(who)) or (remote and not patterns and c.get("login") and c["login"].lower() == me["login"].lower())
+            if not everyone and not own and not (include_agents and by_agent):
                 continue
             seen.add(c["sha"])
             c["repo"] = os.path.basename(repo)
@@ -600,6 +688,7 @@ def use_backgrounds(T, src, out, dim):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repos", nargs="*"); ap.add_argument("--scan", action="append", default=[])
+    ap.add_argument("--github", action="append", nargs="?", const="@me", default=[])
     ap.add_argument("--year", type=int, default=datetime.date.today().year)
     ap.add_argument("--list-authors", action="store_true"); ap.add_argument("--author", action="append", default=[])
     ap.add_argument("--all-authors", action="store_true"); ap.add_argument("--include-agents", action="store_true")
@@ -622,11 +711,16 @@ def main():
     theme = load_theme(a.theme, a.accent)
     if a.background_prompts:
         print(json.dumps(background_prompts(theme), indent=1)); return
-    repos = find_repos(a.repos, a.scan)
+    remote, notes = find_github(a.github, a.year) if a.github else ([], [])
+    repos = (find_repos(a.repos, a.scan) if a.repos or a.scan or not a.github else []) + remote
+    for line in notes: print(f"GitHub: {line}")
+    if a.github and not remote and not repos:
+        sys.exit("wrapped: --github found no repository to count. Name one as owner/name, or check gh auth status.")
     if a.list_authors:
         for repo in repos:
             cnt = collections.Counter(f"{c['name']} <{c['email']}>" for c in commits(repo, a.year))
-            print(f"{os.path.basename(repo)} ({sum(cnt.values())} commits in {a.year}; you are: {git(repo, 'config', 'user.email').strip() or 'not set'})")
+            you = f"@{gh_me()['login']} on GitHub" if repo.startswith("gh:") else git(repo, "config", "user.email").strip() or "not set"
+            print(f"{repo[3:] if repo.startswith('gh:') else os.path.basename(repo)} ({sum(cnt.values())} commits in {a.year}; you are: {you})")
             for who, k in cnt.most_common(15):
                 tag = " [bot, never counted]" if BOT.search(who.split(" <")[0]) else f" [agent: {agent_of(who)}]" if agent_of(who) else ""
                 print(f"  {k:>6}  {who}{tag}")
@@ -635,7 +729,7 @@ def main():
     S = {"year": a.year, "title": a.title or f"My {a.year}, wrapped", "name": a.name, "label": a.label, "theme": theme,
          "subtitle": "Counted from what was actually committed and run, not from memory.",
          "shipped": [tuple((x.split("|", 1) + [""])[:2]) for x in a.shipped],
-         "git": git_stats(rows, a.year, a.hide_repo_names, a.no_hours),
+         "git": git_stats(rows, a.year, a.hide_repo_names, a.no_hours or (bool(remote) and len(remote) == len(repos))),
          "claude": None if a.no_claude_history else claude_stats(a.claude_history, a.year)}
     if not S["git"] and not S["claude"]:
         sys.exit(f"wrapped: nothing to count for {a.year}. No commits matched the author filter in {len(repos)} repositories (run --list-authors to see who committed) and no Claude Code transcripts were found.")
@@ -655,7 +749,11 @@ def main():
               + ". wrapped.html now needs that folder beside it. Look at every clip for stray letters or digits before sharing.")
     if shallow:
         print(f"\nWARNING: shallow clone, history is cut short, so the counts are too low: {', '.join(shallow)}. Run `git fetch --unshallow` there and rerun.")
-    if S["git"] and S["git"]["utc_share"] >= 50 and not a.no_hours:
+    if remote:
+        print(f"\nGitHub: {len(remote)} repositor{'y was' if len(remote) == 1 else 'ies were'} counted through the GitHub API with the gh CLI: default branch only, days are UTC days"
+              + (", and the hour-based figures are left out because GitHub reports times in UTC." if len(remote) == len(repos) else ".")
+              + " Work on other branches that was never merged is not counted. For exact local days and hours, count local clones instead.")
+    if S["git"] and S["git"]["utc_share"] >= 50 and not S["git"]["no_hours"]:
         print(f"\nWARNING: {S['git']['utc_share']}% of the commits carry a UTC offset, as commits made in a cloud session or on a server do, so the hours are not the author's own clock. "
               "The busiest hour and any hour-based closing label may be wrong for them: rerun with --no-hours unless the author works in UTC.")
     if S["git"] and not a.all_authors and not a.include_agents:
