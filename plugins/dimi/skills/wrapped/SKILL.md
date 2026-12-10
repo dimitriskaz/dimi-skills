@@ -10,7 +10,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py *) Bash(nod
 
 A recap works when it is about the person and when it is true. This skill counts the year from what was committed and run, never from memory, and puts it on slides someone taps through in under a minute. The counting, the slides and the card are done by `${CLAUDE_PLUGIN_ROOT}/scripts/wrapped.py` (Python standard library, no network); your part is choosing what to count, checking the numbers and adding the few lines only the author knows.
 
-`$ARGUMENTS` are passed to the script: repository paths, or `--scan <folder>` for every repository directly inside a folder; `--year` (default: this year). With no path, the current repository is counted.
+From `$ARGUMENTS`, the script takes repository paths, or `--scan <folder>` for every repository directly inside a folder, and `--year` (default: this year). With no path, the current repository is counted. `--video` and `--design-system <path>` are words for you, not flags of the script: take them out before running it (section 5 and "In the author's own design system").
 
 ## 1. Decide what is counted
 
@@ -27,6 +27,8 @@ Then pick the filter from what it shows, and say which one you picked:
 | Only the author and agents committing for them (solo repositories) | `--all-authors` |
 | The author, plus an agent that commits under its own name on their behalf | `--include-agents` (the author's commits and every agent-authored commit) |
 | Teammates too | the default (git `user.email` and `user.name` of each repository), or `--author <regex>` once per identity the author uses (work and personal emails) |
+
+The list's `you are:` line is the git identity set in that repository. When it is an agent's address (a cloud session often commits as the agent), the default filter would count the agent and not the author: use one of the first two rows, or `--author` with the author's own identities.
 
 If the list shows two names that may be the same person, or agent commits in a shared repository that may belong to someone else, ask once (AskUserQuestion) rather than guess. Bots are never counted.
 
@@ -68,11 +70,12 @@ The closing label ("The weekend builder", "The night owl", "The early bird", "Th
 
 ## 4. Check every number
 
-A wrong number on a slide someone shares is worse than a missing slide. The script prints one line per figure with how it was counted. Before handing over:
+A wrong number on a slide someone shares is worse than a missing slide. The script prints one line per figure on the slides with how it was counted, the closing label and its rule included. Before handing over:
 
 1. Re-count at least the total and the busiest month independently with `git log` on one repository, and compare.
 2. Read the caveats aloud to the author, in plain words: dates are the commit author dates in the timezone each commit was made in; merges and bots are out; "written with an AI agent" is the commit author or a `Co-authored-by` line naming one, so agent work committed under the author's own name with no trailer is not counted; Claude Code numbers cover only the transcripts still on disk (the slide says since when), so they are a floor.
 3. Check that no slide shows a name that should not leave the machine.
+4. If the script warns that most commits carry a UTC offset, the hours are a server's clock, not the author's. Rebuild with `--no-hours`, which drops the busiest hour and keeps the closing label off the hour rules, unless the author says they work in UTC.
 
 Never adjust a number by hand in the HTML. If one is wrong, fix the filter and rebuild.
 
@@ -84,15 +87,15 @@ Only after the numbers are checked, because a video cannot be corrected by hand:
 node ${CLAUDE_PLUGIN_ROOT}/scripts/wrapped-video.js <folder>/wrapped.html
 ```
 
-It writes `wrapped.mp4` beside the page: 1080x1920, H.264, 30 frames a second, no sound, every slide in order with its transition (a circle opening, a slide up, a diagonal wipe), the entrances, the count-ups and the growing bars, then the card. Each frame is rendered at its exact time, so nothing stutters, and that is why it takes minutes, not seconds: say so before starting it, and run it in the background. `--seconds <n>` sets how long each slide stays (default 4.5; the cover is shorter and the card longer), `--width 720` renders a quicker draft to check the pacing (share the 1080 one), and `--fps`, `--workers` and `--out` do what they say. On a machine without a graphics card expect ten minutes or more at full size.
+It writes `wrapped.mp4` beside the page: 1080x1920, H.264, 30 frames a second, no sound, every slide in order with its transition (a circle opening, a slide up, a diagonal wipe), the entrances, the count-ups and the growing bars, then the card. Each frame is rendered at its exact time, so nothing stutters, and that is why it takes minutes, not seconds: say so before starting it, and run it in the background. `--seconds <n>` sets how long each slide stays (default 4.5; the cover is shorter and the card longer), `--width 720` or `--width 540` renders a quicker draft to check the pacing (share the 1080 one; even a draft takes a few minutes, so it also runs in the background), and `--fps`, `--workers` and `--out` do what they say. On a machine without a graphics card expect ten minutes or more at full size.
 
-It needs node with Playwright and `ffmpeg`. When one is missing it says which and writes nothing: pass that on, and offer the fallback (open the page and record the screen). Watch the video once, or read back three frames from it, before handing it over. Music is the author's to add in the app they post from; never add a track.
+It needs node with Playwright and its Chromium, and `ffmpeg`; set `CHROME_PATH` to use another Chrome or Chromium binary. When one is missing it says which and writes nothing: pass that on, and offer the fallback (open the page and record the screen). Watch the video once, or read back three frames from it, before handing it over. Music is the author's to add in the app they post from; never add a track.
 
 ## 6. Hand over
 
 - Open `wrapped.html` (or give its path) and name the three numbers that stand out, with no adjectives.
 - For a slide deck or a PDF, print the page from the browser: each slide prints as one page. For a video, section 5.
-- Say where the folder is and that `stats.json` holds repository names and counts, so it is the author's call whether it is committed anywhere.
+- Say where the folder is and that `stats.json` holds repository names (or "Project 1", "Project 2" with `--hide-repo-names`) and counts, so it is the author's call whether it is committed anywhere.
 
 ## Not this skill
 
