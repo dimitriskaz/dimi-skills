@@ -3,6 +3,8 @@
 // bar lands exactly where the page puts it: no screen recording, no dropped frames.
 //   node wrapped-video.js <wrapped.html> [--out file.mp4] [--seconds 4.5] [--fps 30] [--width 1080] [--workers 4]
 // --width 720 (or 540) renders a faster draft; 1080 is the one to share.
+// A page built with --backgrounds plays its clips here too: each clip is cut into stills with ffmpeg and shown
+// frame by frame under the slide, forward then backward, so a short clip never jumps at its loop point.
 // Needs node with playwright (and its Chromium) and ffmpeg on PATH; CHROME_PATH points it at another Chrome or
 // Chromium binary. When a dependency is missing it says which and exits 0 with nothing written; a wrong page
 // path exits 2. Frames go to a temporary folder that is removed at the end.
@@ -43,12 +45,25 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wrapped-video-"));
   const dur = Array.from({ length: n }, (_, k) => (k === 0 ? 3000 : k === n - 1 ? 5000 : secs * 1000));
   const frames = [];
   dur.forEach((D, k) => { for (let f = 0; f < Math.round((D / 1000) * fps); f++) frames.push([k, (f * 1000) / fps, D, k ? dur[k - 1] : 0]); });
+  // Background clips: one folder of stills per distinct clip, at the output frame rate.
+  const bgs = (await first.evaluate(() => window.wrappedBackgrounds || [])) || [], stills = {};
+  for (const rel of new Set(bgs.filter(Boolean))) {
+    const clip = path.resolve(path.dirname(src), rel), dir = path.join(tmp, "bg" + Object.keys(stills).length);
+    fs.mkdirSync(dir);
+    const r = fs.existsSync(clip) ? spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", clip, "-vf", `fps=${fps},scale=${width}:-2`, "-q:v", "3", path.join(dir, "%05d.jpg")]) : { status: 1 };
+    const got = r.status === 0 ? fs.readdirSync(dir).sort().map((f) => "file://" + path.join(dir, f)) : [];
+    if (!got.length) console.log(`wrapped-video: could not read the background clip ${rel}; that slide is rendered without it.`);
+    stills[rel] = got.concat(got.slice(1, -1).reverse());
+  }
+  const still = (k, ms) => { const a = stills[bgs[k]] || []; return a.length ? a[Math.floor((ms / 1000) * fps) % a.length] : null; };
   const pages = [first];
   while (pages.length < workers) pages.push(await open());
   let done = 0;
   await Promise.all(pages.map(async (page, w) => {
     for (let i = w; i < frames.length; i += pages.length) {
       const [k, t, D, P] = frames[i];
+      const u = still(k, t), pu = k > 0 && t < 750 ? still(k - 1, P + t) : null;
+      if (u || pu) await page.evaluate(([k, u, pu]) => Promise.all([window.wrappedBackground(k, u), window.wrappedBackground(k - 1, pu)]), [k, u, pu]);
       await page.evaluate(([k, t, D, P]) => window.wrappedSeek(k, t, D, P), [k, t, D, P]);
       await page.screenshot({ path: path.join(tmp, String(i).padStart(6, "0") + ".jpg"), type: "jpeg", quality: 92 });
       if (++done % 150 === 0) console.log(`wrapped-video: ${done} of ${frames.length} frames`);

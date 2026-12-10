@@ -7,12 +7,18 @@ share card, plus the numbers behind it as JSON.
   wrapped.py [repo ...] [--scan DIR] [--year Y] [--author REGEX]... [--all-authors] [--include-agents]
              [--name NAME] [--label TEXT] [--shipped "Title|Detail"]... [--hide-repo-names]
              [--no-claude-history | --claude-history DIR] [--no-hours] [--theme FILE.json] [--accent HEX] [--out DIR]
+             [--backgrounds DIR [--background-dim 0-90]]
   wrapped.py --print-theme                                          the default look as JSON, the starting point for a theme file
+  wrapped.py --background-prompts [--theme FILE.json]               one prompt per palette for a text-free moving background (JSON)
 
 Counts come from `git log` (author date, in the timezone each commit was made in; merges and bots left out)
 and, when present, from the Claude Code transcripts on this machine (numbers only, no prompt or file content
-is read into the output). Standard library only; no network; nothing is written outside --out."""
-import argparse, collections, datetime, html, json, os, re, subprocess, sys
+is read into the output). Standard library only; no network; nothing is written outside --out.
+
+--backgrounds DIR is optional: a folder of short video clips named palette-1.mp4, palette-2.mp4, ... (made by any
+video generator from the --background-prompts text) plays behind the slides that use that palette. The clips carry
+no text; every word and number is still drawn by this script. Slides whose palette has no clip keep the built-in look."""
+import argparse, collections, colorsys, datetime, html, json, os, re, shutil, subprocess, sys
 
 AGENTS = [("Claude", r"claude|anthropic"), ("Copilot", r"copilot"), ("Cursor", r"cursor"), ("Codex", r"codex|openai"),
           ("Devin", r"devin"), ("Aider", r"aider"), ("Gemini", r"gemini|jules"), ("Amazon Q", r"amazon q|amazonq"),
@@ -303,8 +309,8 @@ def hbars(rows):
         for i, (k, v) in enumerate(rows)) + "</div>"
 
 
-def backdrop(i, T):
-    rnd = random.Random(i * 7919 + 13); E = T["effects"]
+def backdrop(i, T, p=0):
+    rnd = random.Random(i * 7919 + 13); E = T["effects"]; clip = T.get("_bg", {}).get(p)
     def spot():  # the side margins and the top strip, so a sparkle never sits on a word or a number
         k = rnd.random()
         if k < .4: return rnd.uniform(.5, 4.5), rnd.uniform(6, 94)
@@ -314,16 +320,20 @@ def backdrop(i, T):
     stars = "".join(
         f'<svg class="st" viewBox="0 0 24 24" style="left:{x:.1f}%;top:{y:.1f}%;width:{rnd.choice([1.4, 1.8, 2.4, 3, 3.8])}cqh;--d:{rnd.uniform(0, 3):.2f}s;--t:{rnd.uniform(2.2, 4.5):.2f}s"><path d="{STAR}"/></svg>'
         for x, y in spots)
-    return ('<div class="bg">' + ('<i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>' if E["shapes"] else "")
-            + ('<i class="ring"></i><i class="ring r2"></i>' if E["rings"] else "") + "</div>"
+    if clip:  # a moving clip behind this slide: the video for the page, a still per frame for the export, a tint so text stays readable
+        back = f'<div class="bg"><video class="bgv" src="{e(clip)}" muted loop playsinline preload="auto"></video><i class="bgf"></i><i class="bgd"></i></div>'
+    else:
+        back = ('<div class="bg">' + ('<i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>' if E["shapes"] else "")
+                + ('<i class="ring"></i><i class="ring r2"></i>' if E["rings"] else "") + "</div>")
+    return (back
             + ('<div class="grain"></div>' if E["grain"] else "") + (f'<div class="sp">{stars}</div>' if E["sparkles"] else ""))
 
 
 def slide(kicker, body, i, T, cls="", palette=None):
-    P = T["palettes"][(i if palette is None else palette) % len(T["palettes"])]
+    p = (i if palette is None else palette) % len(T["palettes"]); P = T["palettes"][p]
     sh = (P["shapes"] or [P["ground"]]) * 3
     kick = f'<div class="k r"><svg viewBox="0 0 24 24"><path d="{STAR}"/></svg>{e(kicker)}</div>' if kicker else ""
-    return (f'<section class="s {cls}" style="--b:{P["ground"]};--c1:{sh[0]};--c2:{sh[1]};--c3:{sh[2]};--a:{P["accent"]};--ink:{P["ink"]};--ona:{P["on_accent"]}">{backdrop(i, T)}'
+    return (f'<section class="s {cls}" style="--b:{P["ground"]};--c1:{sh[0]};--c2:{sh[1]};--c3:{sh[2]};--a:{P["accent"]};--ink:{P["ink"]};--ona:{P["on_accent"]}">{backdrop(i, T, p)}'
             f'<div class="in">{kick}{body}</div></section>')
 
 
@@ -429,6 +439,7 @@ CSS = """*{box-sizing:border-box;margin:0}html,body{height:100%;background:var(-
 .s.out{display:block;z-index:1;animation:out .75s cubic-bezier(.7,0,.2,1) both}.s.trcircle{animation:trC .75s cubic-bezier(.7,0,.2,1) both}.s.trup{animation:trU .75s cubic-bezier(.7,0,.2,1) both}.s.trwipe{animation:trD .75s cubic-bezier(.7,0,.2,1) both}.s.trfade{animation:trF .75s ease both}
 .in{position:absolute;inset:0;padding:11cqh 7.5cqw 7cqh;display:flex;flex-direction:column;z-index:2}.cover .in,.persona .in,.card .in{justify-content:center}
 .bg,.grain,.sp{position:absolute;inset:0;pointer-events:none}
+.bgv,.bgf,.bgd{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.bgf{display:none;background-size:cover;background-position:center}.cap .bgv{display:none}.cap .bgf{display:block}.bgd{background:color-mix(in srgb,var(--b) var(--dim,55%),transparent)}
 .blob{position:absolute;width:95cqw;aspect-ratio:1;border-radius:50%;filter:blur(9cqh);opacity:.85;animation:drift 14s ease-in-out infinite alternate}
 .b1{background:var(--c1);left:-35cqw;top:-12cqh}.b2{background:var(--c2);right:-45cqw;top:28cqh;animation-duration:18s;animation-direction:alternate-reverse}.b3{background:var(--c3);left:-20cqw;bottom:-22cqh;width:80cqw;opacity:.6;animation-duration:22s}
 .ring{position:absolute;right:-22cqw;bottom:14cqh;width:70cqw;aspect-ratio:1;border-radius:50%;border:.35cqh solid color-mix(in srgb,var(--ink) 16%,transparent);animation:spin 40s linear infinite}
@@ -476,12 +487,16 @@ function rnd(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15
 function counts(s,p){var q=1-Math.pow(1-Math.max(0,Math.min(1,p)),4);[].forEach.call(s.querySelectorAll('.cnt'),function(el){el.textContent=Math.round(+el.dataset.v*q).toLocaleString('en-US')+(el.dataset.s||'')})}
 function party(s){return s==S[S.length-1]||s.classList.contains('persona')}
 function confetti(s,k){[].forEach.call(s.querySelectorAll('.cf'),function(x){x.remove()});if(!CONF.length)return;var R=rnd(k*977+5),c=CONF;for(var n=0;n<70;n++){var d=document.createElement('i');d.className='cf';d.style.cssText='left:'+R()*100+'%;background:'+c[n%c.length]+';--x:'+(R()*40-20)+'cqw;--rot:'+(R()*1400-700)+'deg;--t:'+(2.2+R()*2.4)+'s;--d:'+(.5+R()*1.2)+'s';s.appendChild(d)}}
-function show(k,from,trans){S.forEach(function(s,j){s.classList.remove('out','trup','trwipe','trcircle','trfade','trnone');s.classList.toggle('on',j==k)});B.style.setProperty('--bar',getComputedStyle(S[k]).getPropertyValue('--ink'));var tr=TRS[k%TRS.length];if(trans&&from>=0&&from!=k&&tr!='none'){S[from].classList.add('out');S[k].classList.add('tr'+tr)}}
+function show(k,from,trans){S.forEach(function(s,j){s.classList.remove('out','trup','trwipe','trcircle','trfade','trnone');s.classList.toggle('on',j==k);var v=s.querySelector('.bgv');if(v&&!st.classList.contains('cap')){if(j==k&&auto){var q=v.play();if(q&&q.catch)q.catch(function(){})}else v.pause()}});B.style.setProperty('--bar',getComputedStyle(S[k]).getPropertyValue('--ink'));var tr=TRS[k%TRS.length];if(trans&&from>=0&&from!=k&&tr!='none'){S[from].classList.add('out');S[k].classList.add('tr'+tr)}}
 function go(k){k=Math.max(0,Math.min(S.length-1,k));if(k==i)return;var from=i,s=S[k];i=k;clearTimeout(timer);show(k,from,auto);timer=setTimeout(function(){S.forEach(function(x){x.classList.remove('out')})},TR);
 [].forEach.call(B.children,function(b,j){b.className='';void b.offsetWidth;b.className=j<i?'d':(j==i&&auto&&i>0&&i<S.length-1?'c':(j==i?'d':''))});
 if(auto){var t0=performance.now()+450;counts(s,0);(function f(t){if(S[i]!==s)return;var p=(t-t0)/1300;counts(s,p);if(p<1)requestAnimationFrame(f)})(t0);if(party(s))confetti(s,k)}}
 /* Frame-exact rendering for the video export: slide k at t ms into it, D its length, P the length of the one before. */
-window.wrappedSlides=S.length;window.wrappedSeek=function(k,t,D,P){st.classList.add('cap');show(k,k-1,t<TR);
+window.wrappedSlides=S.length;
+/* Background clips, for the export: the clip each slide plays (or null), and a way to show one frame of it as a still. */
+window.wrappedBackgrounds=S.map(function(s){var v=s.querySelector('.bgv');return v?v.getAttribute('src'):null});
+window.wrappedBackground=function(k,url){var f=S[k]&&S[k].querySelector('.bgf');if(!f||!url)return Promise.resolve();return new Promise(function(ok){var im=new Image();im.onload=im.onerror=function(){f.style.backgroundImage='url("'+url+'")';ok()};im.src=url})};
+window.wrappedSeek=function(k,t,D,P){st.classList.add('cap');show(k,k-1,t<TR);
 [].forEach.call(B.children,function(b,j){b.className=j<k?'d':(j==k?'m':'');b.style.setProperty('--p',j==k?Math.min(1,t/D):0)});
 var s=S[k];if(party(s)&&!s.querySelector('.cf'))confetti(s,k);counts(s,(t-450)/1300);if(k>0)counts(S[k-1],1);void st.offsetWidth;
 var prev=k>0&&t<TR?S[k-1]:null;document.getAnimations().forEach(function(a){var el=a.effect&&a.effect.target;a.pause();a.currentTime=prev&&el&&prev!==el&&prev.contains(el)?P+t:t})};
@@ -503,7 +518,7 @@ def render(S):
     faces, fd, fb = font_faces(T)
     first = T["palettes"][0]
     root = (f':root{{--page:{T["backdrop"]};--fd:{fd}"Inter Display",Inter,{SYSTEM_FONT};--fb:{fb}"Inter Display",Inter,{SYSTEM_FONT};--fw:{T["fonts"]["display_weight"]};'
-            f'--rad:{T["radius"]}cqh;--bar:{first["ink"]};' + (f'--panel:{T["panel"]};' if T["panel"] else "") + "}")
+            f'--rad:{T["radius"]}cqh;--bar:{first["ink"]};--dim:{T.get("_dim", 55)}%;' + (f'--panel:{T["panel"]};' if T["panel"] else "") + "}")
     cls = " ".join(c for c, on in (("noglass", not E["glass"]), ("noglow", not E["glow"]), ("plain", not T["uppercase_labels"])) if on)
     conf = json.dumps(T["confetti"] if E["confetti"] else [])
     return (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{e(S["title"])}</title>'
@@ -536,6 +551,52 @@ def checks(S):
     return out
 
 
+MOTIFS = [  # one per palette, in rotation; {0} {1} {2} are the palette's shape colours
+    "Large concentric rings centred in the frame, alternating {0} and {1} with one thin {2} ring, slowly pulsing outward and gently rotating.",
+    "One thick wavy ribbon in {0} sweeps slowly across the lower half, with a thinner {1} ribbon behind it and a thin {2} line following.",
+    "Stacked arches and concentric half rings in {0}, {1} and {2} rise slowly from the bottom edge and gently pulse.",
+    "Three large overlapping circles in {0}, {1} and {2}, semi-transparent where they overlap, drift slowly around the lower third of the frame.",
+    "A sunburst of wide rays in {0} and {1} radiates from the centre and rotates very slowly, with small {2} four-point sparkle stars near the edges.",
+    "Large quarter circles and half circles in {0} and {1} slide slowly in from the corners and rotate, with one thin {2} arc.",
+]
+
+
+def colour_name(hx):
+    r, g, b = (int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5)); h, l, sat = colorsys.rgb_to_hls(r, g, b); h *= 360
+    if sat < .12: base = "white" if l > .9 else "black" if l < .1 else "grey"
+    else: base = next(nm for top, nm in ((15, "red"), (40, "orange"), (65, "yellow"), (95, "lime green"), (150, "green"), (172, "emerald green"), (200, "teal"),
+                                          (250, "blue"), (285, "purple"), (348, "magenta pink"), (361, "red")) if h < top)
+    tone = "very dark " if l < .16 else "deep " if l < .32 else "pale " if l > .82 else "bright " if sat > .7 and l > .5 else ""
+    return f"{tone}{base}"  # a name, never the hex code: a video model draws a code it is given as text on the picture
+
+
+def background_prompts(T):
+    """One prompt per palette. Only colours and shapes go into a prompt: no numbers, names or words from the recap."""
+    out = []
+    for i, P in enumerate(T["palettes"]):
+        sh = [colour_name(c) for c in ((P["shapes"] or [P["accent"]]) * 3)[:3]]
+        out.append({"palette": i + 1, "file": f"palette-{i + 1}.mp4", "aspect_ratio": "9:16", "seconds": 5, "audio": False, "prompt": (
+            f"Vertical flat 2D motion graphics background, bold shapes, crisp edges, strictly no 3D, no glass, no bubbles. The picture fills the whole frame edge to edge, no borders, no bars, no frame. The whole ground is {colour_name(P['ground'])}. "
+            + MOTIFS[i % len(MOTIFS)].format(*sh) + " The middle of the frame stays calm and uncluttered. Only these colours, nothing else. "
+            "Absolutely no text, no letters, no numbers, no logos, no people. Static camera, slow smooth continuous motion.")})
+    return out
+
+
+def use_backgrounds(T, src, out, dim):
+    """Copy palette-N.mp4 clips next to the page and remember which palette has one."""
+    if not os.path.isdir(src): sys.exit(f"wrapped: --backgrounds {src} is not a folder")
+    found = {}
+    for i in range(len(T["palettes"])):
+        f = next((os.path.join(src, f"palette-{i + 1}{x}") for x in (".mp4", ".webm", ".mov") if os.path.isfile(os.path.join(src, f"palette-{i + 1}{x}"))), None)
+        if f: found[i] = f
+    if not found: sys.exit(f"wrapped: no clips named palette-1.mp4 ... palette-{len(T['palettes'])}.mp4 in {src}. Run --background-prompts to see the names expected.")
+    dst = os.path.join(out, "backgrounds"); os.makedirs(dst, exist_ok=True); T["_bg"] = {}; T["_dim"] = dim
+    for i, f in found.items():
+        if os.path.abspath(os.path.dirname(f)) != os.path.abspath(dst): shutil.copyfile(f, os.path.join(dst, os.path.basename(f)))
+        T["_bg"][i] = "backgrounds/" + os.path.basename(f)
+    return found
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repos", nargs="*"); ap.add_argument("--scan", action="append", default=[])
@@ -547,6 +608,8 @@ def main():
     ap.add_argument("--no-claude-history", action="store_true"); ap.add_argument("--claude-history", default=os.path.expanduser("~/.claude/projects"))
     ap.add_argument("--accent", default=""); ap.add_argument("--out", default=""); ap.add_argument("--no-hours", action="store_true")
     ap.add_argument("--theme", default=""); ap.add_argument("--print-theme", action="store_true")
+    ap.add_argument("--background-prompts", action="store_true"); ap.add_argument("--backgrounds", default="")
+    ap.add_argument("--background-dim", type=int, default=55)
     a = ap.parse_args()
     if a.print_theme:
         print(json.dumps(DEFAULT_THEME, indent=2)); return
@@ -555,7 +618,10 @@ def main():
     for pat in a.author:
         try: re.compile(pat)
         except re.error as err: sys.exit(f"wrapped: --author {pat!r} is not a valid regular expression ({err})")
+    if not 0 <= a.background_dim <= 90: sys.exit("wrapped: --background-dim must be between 0 and 90 (how strongly the slide colour tints the clip)")
     theme = load_theme(a.theme, a.accent)
+    if a.background_prompts:
+        print(json.dumps(background_prompts(theme), indent=1)); return
     repos = find_repos(a.repos, a.scan)
     if a.list_authors:
         for repo in repos:
@@ -575,11 +641,18 @@ def main():
         sys.exit(f"wrapped: nothing to count for {a.year}. No commits matched the author filter in {len(repos)} repositories (run --list-authors to see who committed) and no Claude Code transcripts were found.")
     out = os.path.abspath(a.out or f"wrapped-{a.year}")
     os.makedirs(out, exist_ok=True)
+    clips = use_backgrounds(theme, a.backgrounds, out, a.background_dim) if a.backgrounds else {}
     open(os.path.join(out, "wrapped.html"), "w", encoding="utf-8").write(render(S))
     open(os.path.join(out, "card.svg"), "w", encoding="utf-8").write(card_svg(S))
+    theme.pop("_bg", None); theme.pop("_dim", None)
     json.dump({k: v for k, v in S.items() if k != "theme"}, open(os.path.join(out, "stats.json"), "w", encoding="utf-8"), indent=1)
     print(f"Wrote {out}/wrapped.html, card.svg and stats.json\n\nCheck these numbers before sharing:")
     print("\n".join("  " + l for l in checks(S)))
+    if clips:
+        miss = [str(i + 1) for i in range(len(theme["palettes"])) if i not in clips]
+        print(f"\nBackground clips: palette{'s' if len(clips) > 1 else ''} {', '.join(str(i + 1) for i in sorted(clips))} play{'' if len(clips) > 1 else 's'} a clip from {out}/backgrounds/"
+              + (f"; palette{'s' if len(miss) > 1 else ''} {', '.join(miss)} {'have' if len(miss) > 1 else 'has'} none and keep{'' if len(miss) > 1 else 's'} the built-in look" if miss else "")
+              + ". wrapped.html now needs that folder beside it. Look at every clip for stray letters or digits before sharing.")
     if shallow:
         print(f"\nWARNING: shallow clone, history is cut short, so the counts are too low: {', '.join(shallow)}. Run `git fetch --unshallow` there and rerun.")
     if S["git"] and S["git"]["utc_share"] >= 50 and not a.no_hours:

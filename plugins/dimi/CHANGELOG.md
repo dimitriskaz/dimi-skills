@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0 - 2026-12-10
+
+- `wrapped`: generated moving backgrounds, opt-in. `scripts/wrapped.py --background-prompts [--theme]` prints one prompt per palette for a text-free five-second vertical clip (flat shapes in that palette's colours, named in words because a colour code in a prompt comes back printed on the picture; no number, name or word from the recap goes into a prompt), and `--backgrounds <folder>` plays `palette-N.mp4` clips behind the slides of that palette, tinted with the slide's ground colour (`--background-dim`). Every word and number is still drawn by the script: a video model asked to write the slide text misspelled it in both trials. Palettes without a clip keep the built-in look. `scripts/wrapped-video.js` cuts each clip into stills and plays it under the slide frame by frame, forward then backward. The skill runs this only when the author asks and a video generator is connected (built against Higgsfield's connector): it quotes the cost and waits for a yes, checks every clip for stray letters, digits or bars before using it, and says that the page then needs its `backgrounds` folder beside it.
+
 ## 1.13.0 - 2026-12-09
 
 - New skill `wrapped` (`/dimi:wrapped [repos or --scan <folder>] [--year YYYY]`): a year, a quarter or a project as a recap people tap through. It picks the author filter from the real author list (`--all-authors` for solo repositories, `--include-agents` when an agent commits under its own name, the repository's own git identity or `--author` patterns in shared ones), asks once for what a script cannot know (name and label for the card, two to four things that shipped, whether repository names must stay off the slides, whether Claude Code usage is included), builds, then checks every number against `git log` and reads out the caveats before anything is shared.
