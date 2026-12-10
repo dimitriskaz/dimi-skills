@@ -5,13 +5,14 @@
 // --width 720 (or 540) renders a faster draft; 1080 is the one to share.
 // A page built with --backgrounds plays its clips here too: each clip is cut into stills with ffmpeg and shown
 // frame by frame under the slide, forward then backward, so a short clip never jumps at its loop point.
-// Needs node with playwright (and its Chromium) and ffmpeg on PATH. When one is missing it says which and
-// exits 0 with nothing written. Frames go to a temporary folder that is removed at the end.
+// Needs node with playwright (and its Chromium) and ffmpeg on PATH; CHROME_PATH points it at another Chrome or
+// Chromium binary. When a dependency is missing it says which and exits 0 with nothing written; a wrong page
+// path exits 2. Frames go to a temporary folder that is removed at the end.
 const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf("--" + k); return i < 0 ? d : args[i + 1]; };
 const src = args.find((a, i) => !a.startsWith("--") && !(args[i - 1] || "").startsWith("--"));
-if (!src || !fs.existsSync(src)) { console.log("wrapped-video: give the path of a wrapped.html built by wrapped.py"); process.exit(0); }
+if (!src || !fs.existsSync(src)) { console.log("wrapped-video: give the path of a wrapped.html built by wrapped.py"); process.exit(2); }
 let chromium;
 for (const from of [__filename, path.join(process.cwd(), "x.js")]) {
   try { chromium = require("module").createRequire(from)("playwright").chromium; break; } catch (e) { /* try the next place */ }

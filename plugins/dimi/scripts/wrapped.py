@@ -6,7 +6,7 @@ share card, plus the numbers behind it as JSON.
   wrapped.py --list-authors [repo ...] [--scan DIR] [--year Y]     who committed, so the author filter can be chosen
   wrapped.py [repo ...] [--scan DIR] [--year Y] [--author REGEX]... [--all-authors] [--include-agents]
              [--name NAME] [--label TEXT] [--shipped "Title|Detail"]... [--hide-repo-names]
-             [--no-claude-history | --claude-history DIR] [--theme FILE.json] [--accent HEX] [--out DIR]
+             [--no-claude-history | --claude-history DIR] [--no-hours] [--theme FILE.json] [--accent HEX] [--out DIR]
              [--backgrounds DIR [--background-dim 0-90]]
   wrapped.py --print-theme                                          the default look as JSON, the starting point for a theme file
   wrapped.py --background-prompts [--theme FILE.json]               one prompt per palette for a text-free moving background (JSON)
@@ -62,12 +62,12 @@ def find_repos(paths, scan):
 
 def commits(repo, year):
     fmt = "%H%x1f%an%x1f%ae%x1f%ad%x1f%(trailers:key=Co-authored-by,valueonly,separator=%x1e)%x1d"
-    raw = git(repo, "log", "--no-merges", f"--format={fmt}", "--date=format:%Y-%m-%dT%H")
+    raw = git(repo, "log", "--no-merges", f"--format={fmt}", "--date=format:%Y-%m-%dT%H%z")
     for rec in raw.split("\x1d"):
         f = rec.strip("\n").split("\x1f")
         if len(f) < 5 or not f[3].startswith(str(year)):
             continue
-        yield {"sha": f[0], "name": f[1], "email": f[2], "date": f[3][:10], "hour": int(f[3][11:13]), "co": f[4]}
+        yield {"sha": f[0], "name": f[1], "email": f[2], "date": f[3][:10], "hour": int(f[3][11:13]), "utc": f[3][13:] in ("+0000", "-0000", ""), "co": f[4]}
 
 
 def collect_git(repos, year, patterns, everyone, include_agents):
@@ -99,7 +99,7 @@ def streak(dates):
     return best
 
 
-def git_stats(rows, year, hide):
+def git_stats(rows, year, hide, no_hours=False):
     if not rows:
         return None
     days = collections.Counter(r["date"] for r in rows)
@@ -115,7 +115,8 @@ def git_stats(rows, year, hide):
     return {"total": len(rows), "repos": len(repos), "active_days": len(days), "longest_streak": streak(days),
             "months": months, "weekdays": wd, "hours": hours, "by_repo": repos,
             "top_day": {"date": top[0], "commits": top[1]}, "with_agent": sum(n for _, n in agents), "agents": agents,
-            "first": min(days), "last": max(days)}
+            "first": min(days), "last": max(days),
+            "utc_share": round(100 * sum(1 for r in rows if r["utc"]) / len(rows)), "no_hours": no_hours}
 
 
 def claude_stats(root, year):
@@ -287,6 +288,7 @@ def persona(g):
     late = round(100 * (sum(g["hours"][21:]) + sum(g["hours"][:5])) / g["total"])
     early = round(100 * sum(g["hours"][5:9]) / g["total"])
     if weekend >= 40: return "The weekend builder", f"{weekend}% of the commits landed on a Saturday or a Sunday."
+    if g.get("no_hours"): late = early = 0  # the hours are not the author's own clock, so no label is drawn from them
     if late >= 35: return "The night owl", f"{late}% of the commits were made between 21:00 and 05:00."
     if early >= 25: return "The early bird", f"{early}% of the commits were made between 05:00 and 09:00."
     if g["longest_streak"] >= 14: return "The streak keeper", f"{g['longest_streak']} days in a row with a commit."
@@ -350,7 +352,7 @@ def build_slides(S):
         add("The year in one number", f'<div class="big r">{cnt(g["total"])}</div><h2 class="r">commits across {n(g["repos"])} {"repository" if g["repos"] == 1 else "repositories"}, on <em>{g["active_days"]}</em> different days.</h2>' + note(f'Counted from {nice(g["first"])} to {nice(g["last"])} {year}. Merge commits and bots are left out.'))
         add("Your busiest month", f'<h2 class="r">It was <em class="xl">{MONTHS[bm]}</em></h2><h3 class="r">{n(g["months"][bm])} commits in one month.</h3>{vbars(g["months"], [m[0] for m in MONTHS], bm)}' + note(f'The busiest single day was {nice(g["top_day"]["date"])}, with {g["top_day"]["commits"]} commits.'))
         weekend = round(100 * (g["weekdays"][5] + g["weekdays"][6]) / g["total"])
-        add("The day it happens", f'<h2 class="r">You are a <em class="xl">{DAYS[bd]}</em> person.</h2><h3 class="r">{n(g["weekdays"][bd])} commits on {DAYS[bd]}s.</h3>{vbars(g["weekdays"], [d[:3] for d in DAYS], bd)}' + note(f'Saturdays and Sundays together hold {weekend}% of the year. The busiest hour starts at {hour_label(bh)}.'))
+        add("The day it happens", f'<h2 class="r">You are a <em class="xl">{DAYS[bd]}</em> person.</h2><h3 class="r">{n(g["weekdays"][bd])} commits on {DAYS[bd]}s.</h3>{vbars(g["weekdays"], [d[:3] for d in DAYS], bd)}' + note(f'Saturdays and Sundays together hold {weekend}% of the year.' + ("" if g.get("no_hours") else f' The busiest hour starts at {hour_label(bh)}.')))
         if g["longest_streak"] > 1:
             add("Longest streak", f'<div class="big r">{cnt(g["longest_streak"])}</div><h2 class="r">days in a row with at least one commit.</h2>')
         if g["repos"] > 1:
@@ -536,6 +538,12 @@ def checks(S):
                 f"busiest month      {MONTHS[max(range(12), key=lambda i: g['months'][i])]:>9} {max(g['months'])}",
                 f"busiest day        {g['top_day']['date']:>10} {g['top_day']['commits']}",
                 f"with an AI agent   {g['with_agent']:>7}   author or Co-authored-by matches: " + (", ".join(f"{k} {v}" for k, v in g["agents"]) or "none")]
+        bd = max(range(7), key=lambda i: g["weekdays"][i]); title, why = persona(g)
+        out += [f"busiest weekday    {DAYS[bd]:>9} {g['weekdays'][bd]}   weekday of the author date",
+                f"on a weekend       {round(100 * (g['weekdays'][5] + g['weekdays'][6]) / g['total']):>6}%   Saturday {g['weekdays'][5]} + Sunday {g['weekdays'][6]} of {g['total']}",
+                f"closing label      {title}: {why}"]
+        if not g.get("no_hours"):
+            out.append(f"busiest hour       {hour_label(max(range(24), key=lambda i: g['hours'][i])):>7}   hour of the author date, in the timezone each commit was made in")
     if c:
         out += [f"Claude Code prompts{c['prompts']:>7}   user turns that are not tool results, main thread only, since {c['first']}",
                 f"sessions           {c['sessions']:>7}   distinct session ids in {c['projects']} project folders",
@@ -598,7 +606,7 @@ def main():
     ap.add_argument("--name", default=""); ap.add_argument("--label", default=""); ap.add_argument("--title", default="")
     ap.add_argument("--shipped", action="append", default=[]); ap.add_argument("--hide-repo-names", action="store_true")
     ap.add_argument("--no-claude-history", action="store_true"); ap.add_argument("--claude-history", default=os.path.expanduser("~/.claude/projects"))
-    ap.add_argument("--accent", default=""); ap.add_argument("--out", default="")
+    ap.add_argument("--accent", default=""); ap.add_argument("--out", default=""); ap.add_argument("--no-hours", action="store_true")
     ap.add_argument("--theme", default=""); ap.add_argument("--print-theme", action="store_true")
     ap.add_argument("--background-prompts", action="store_true"); ap.add_argument("--backgrounds", default="")
     ap.add_argument("--background-dim", type=int, default=55)
@@ -627,7 +635,7 @@ def main():
     S = {"year": a.year, "title": a.title or f"My {a.year}, wrapped", "name": a.name, "label": a.label, "theme": theme,
          "subtitle": "Counted from what was actually committed and run, not from memory.",
          "shipped": [tuple((x.split("|", 1) + [""])[:2]) for x in a.shipped],
-         "git": git_stats(rows, a.year, a.hide_repo_names),
+         "git": git_stats(rows, a.year, a.hide_repo_names, a.no_hours),
          "claude": None if a.no_claude_history else claude_stats(a.claude_history, a.year)}
     if not S["git"] and not S["claude"]:
         sys.exit(f"wrapped: nothing to count for {a.year}. No commits matched the author filter in {len(repos)} repositories (run --list-authors to see who committed) and no Claude Code transcripts were found.")
@@ -647,6 +655,9 @@ def main():
               + ". wrapped.html now needs that folder beside it. Look at every clip for stray letters or digits before sharing.")
     if shallow:
         print(f"\nWARNING: shallow clone, history is cut short, so the counts are too low: {', '.join(shallow)}. Run `git fetch --unshallow` there and rerun.")
+    if S["git"] and S["git"]["utc_share"] >= 50 and not a.no_hours:
+        print(f"\nWARNING: {S['git']['utc_share']}% of the commits carry a UTC offset, as commits made in a cloud session or on a server do, so the hours are not the author's own clock. "
+              "The busiest hour and any hour-based closing label may be wrong for them: rerun with --no-hours unless the author works in UTC.")
     if S["git"] and not a.all_authors and not a.include_agents:
         print("\nNote: only commits whose author matches the filter were counted. If an agent commits under its own name in these repositories, rerun with --include-agents.")
     if S["git"] and not a.hide_repo_names:
