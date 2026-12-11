@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.0 - 2026-12-11
+
+- `wrapped`: the cover no longer carries the fixed tagline "Counted from what was actually committed and run, not from memory." It shows the title alone; `--subtitle` adds a line the author chooses.
+
 ## 1.16.0 - 2026-12-10
 
 Fixes from a cold run of the skill by a fresh session, which reported where it had to work around the scripts.
