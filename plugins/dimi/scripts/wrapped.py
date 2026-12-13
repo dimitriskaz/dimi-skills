@@ -491,7 +491,7 @@ def build_slides(S):
     def add(kicker, body, cls=""): parts.append((kicker, body, cls))
     band = " ".join([f"{year} <b>wrapped</b> &#10022;"] * 8)
     who = " · ".join(x for x in (S["name"], S["label"]) if x)
-    add("", (f'<div class="band"><span>{band}</span></div>' if T["effects"]["ribbon"] else "") + f'<h1 class="r">{e(S["title"])}</h1><p class="sub r">{e(S["subtitle"])}</p>' + (f'<p class="who glass r">{e(who)}</p>' if who else "") + '<p class="hint r">Tap to start</p>', "cover")
+    add("", (f'<div class="band"><span>{band}</span></div>' if T["effects"]["ribbon"] else "") + f'<h1 class="r">{e(S["title"])}</h1>' + (f'<p class="sub r">{e(S["subtitle"])}</p>' if S["subtitle"] else "") + (f'<p class="who glass r">{e(who)}</p>' if who else "") + '<p class="hint r">Tap to start</p>', "cover")
     if g:
         bm = max(range(12), key=lambda i: g["months"][i]); bd = max(range(7), key=lambda i: g["weekdays"][i]); bh = max(range(24), key=lambda i: g["hours"][i])
         add("The year in one number", f'<div class="big r">{cnt(g["total"])}</div><h2 class="r">commits across {n(g["repos"])} {"repository" if g["repos"] == 1 else "repositories"}, on <em>{g["active_days"]}</em> different days.</h2>' + note(f'Counted from {nice(g["first"])} to {nice(g["last"])} {year}. Merge commits and bots are left out.'))
@@ -749,7 +749,7 @@ def main():
     ap.add_argument("--year", type=int, default=datetime.date.today().year)
     ap.add_argument("--list-authors", action="store_true"); ap.add_argument("--author", action="append", default=[])
     ap.add_argument("--all-authors", action="store_true"); ap.add_argument("--include-agents", action="store_true")
-    ap.add_argument("--name", default=""); ap.add_argument("--label", default=""); ap.add_argument("--title", default="")
+    ap.add_argument("--name", default=""); ap.add_argument("--label", default=""); ap.add_argument("--title", default=""); ap.add_argument("--subtitle", default="")
     ap.add_argument("--shipped", action="append", default=[]); ap.add_argument("--hide-repo-names", action="store_true")
     ap.add_argument("--no-claude-history", action="store_true"); ap.add_argument("--claude-history", default=os.path.expanduser("~/.claude/projects"))
     ap.add_argument("--accent", default=""); ap.add_argument("--out", default=""); ap.add_argument("--no-hours", action="store_true")
@@ -796,7 +796,7 @@ def main():
         order = [k for k, _ in collections.Counter(r["repo"] for r in rows).most_common() if k in desc]
         shipped = [(k, desc[k]) for k in order[:4]]
     S = {"year": a.year, "title": a.title or f"My {a.year}, wrapped", "name": a.name, "label": a.label, "theme": theme,
-         "subtitle": "Counted from what was actually committed and run, not from memory.",
+         "subtitle": a.subtitle,
          "shipped": shipped,
          "git": git_stats(rows, a.year, a.hide_repo_names, a.no_hours or (bool(remote) and len(remote) == len(repos)), hidden),
          "claude": None if a.no_claude_history else claude_stats(a.claude_history, a.year)}
