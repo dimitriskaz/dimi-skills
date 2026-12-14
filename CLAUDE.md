@@ -27,7 +27,7 @@ This repository is a Claude Code plugin marketplace. Follow these conventions wh
 ## Hooks and agents
 
 - Hook scripts read `CLAUDE_PLUGIN_OPTION_<KEY>` first, env vars second, defaults last; never hard-code a repo value.
-- Every hook must exit 0 fast when nothing changed, and must never block more than once per turn (`stop_hook_active`). Dry-run each script against a scratch git repo before release; a broken Stop hook blocks every turn for every user.
+- Every hook must exit 0 fast when nothing changed, and must never block more than once per turn (`stop_hook_active`). `bash tools/test-hooks.sh` runs the Stop gate and the Bash guard against scratch git repos; a change to either script comes with a case there. A broken Stop hook blocks every turn for every user.
 - Hooks are registered in `hooks/hooks.json` only. The per-repo template must not repeat them, or they run twice.
 - Agents that review the working tree must not use `isolation: worktree` (a worktree branches from the default branch and cannot see uncommitted work). Only `implementer` is isolated.
 
@@ -38,6 +38,6 @@ This repository is a Claude Code plugin marketplace. Follow these conventions wh
 
 ## Releasing
 
-1. Validate: `python3 tools/repo-lint.py`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`.
+1. Validate: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`. The `checks` workflow runs all four on every pull request; a red check is not merged.
 2. Add a `plugins/dimi/CHANGELOG.md` entry and bump `version` in `plugins/dimi/.claude-plugin/plugin.json` (patch for fact updates, minor for new or changed skills or checks, major for breaking changes).
 3. Merge through a pull request. Tag the release `v<version>` (one plugin, one version) so users can pin the marketplace to it.

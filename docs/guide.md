@@ -293,7 +293,7 @@ Then look at the session: `/context` shows how full the window is (full = slow a
 
 ## Testing the hooks before a release
 
-A broken Stop hook blocks every turn for every user, so every change to `scripts/` is dry-run against a scratch repository before it is merged:
+A broken Stop hook blocks every turn for every user. `bash tools/test-hooks.sh` covers the Stop gate and the Bash guard (exit status per case, once per JSON reader and once with none), and the `checks` workflow runs it on Linux and macOS for every pull request; add a case there with any change to either script. For the other scripts, and for a look at the actual output, dry-run against a scratch repository:
 
 ```bash
 T=$(mktemp -d); cd "$T"; git init -q -b main; git commit -q --allow-empty -m 'chore(PROJ-1): init'; git remote add origin "$T"; git fetch -q origin; git checkout -qb feat/PROJ-2
