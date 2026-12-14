@@ -1,0 +1,39 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 40   # repo-lint reads the last 30 commit messages
+      - name: Repository lint
+        run: python3 tools/repo-lint.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Plugin validation
+        run: |
+          npm install --global @anthropic-ai/claude-code
+          claude plugin validate ./
+          claude plugin validate ./plugins/dimi --strict
+
+  hooks:
+    # macOS as well: the hook scripts promise to run without GNU timeout, sha1sum and xargs -d.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hook tests
+        run: bash tools/test-hooks.sh
