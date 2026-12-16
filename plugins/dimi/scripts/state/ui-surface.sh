@@ -32,7 +32,7 @@ echo "- UI files: $N_UI$([ "$N_UI" -gt 3000 ] && echo ' (the counts below read t
 echo "- Framework: $(match_deps '(^|[^a-z0-9-])(react|next|remix|@remix-run/react|vue|nuxt|svelte|@sveltejs/kit|@angular/core|solid-js|astro|preact|lit|htmx\.org|django|flask|rails|laravel/framework)([^a-z0-9-]|$)')"
 echo "- Component libraries and styling: $(match_deps "$UI_LIB_RE")"
 echo "- Icon libraries: $(match_deps '(^|[^a-z0-9-])(lucide-react|lucide-vue-next|lucide|@heroicons/[a-z]+|@tabler/icons[a-z-]*|react-icons|@phosphor-icons/[a-z]+|@fortawesome/[a-z-]+|@mui/icons-material|@radix-ui/react-icons|@iconify/[a-z]+|@carbon/icons-react|feather-icons|@ant-design/icons)([^a-z0-9-]|$)')"
-echo "- Motion libraries: $(match_deps '(^|[^a-z0-9-])(framer-motion|motion|gsap|@react-spring/[a-z]+|react-spring|@formkit/auto-animate|animejs|lottie-web|lottie-react|tailwindcss-animate)([^a-z0-9-]|$)')"
+echo "- Motion, 3D and shader libraries: $(match_deps '(^|[^a-z0-9-])(framer-motion|motion|gsap|@react-spring/[a-z]+|react-spring|@formkit/auto-animate|animejs|lottie-web|lottie-react|@lottiefiles/[a-z-]+|@rive-app/[a-z0-9-]+|three|@react-three/[a-z]+|ogl|pixi\.js|@paper-design/shaders[a-z-]*|tailwindcss-animate)([^a-z0-9-]|$)')"
 echo "- Font packages: $(match_deps '(^|[^a-z0-9-])(@fontsource(-variable)?/[a-z0-9-]+|geist|@next/font|typeface-[a-z0-9-]+)([^a-z0-9-]|$)')"
 block "Font files in the repo" "$(printf '%s\n' "$FILES" | grep -iE '\.(woff2?|ttf|otf)$' | cap 8)"
 block "Font families declared (most used first)" \
@@ -43,7 +43,7 @@ block "Raw colour literals outside token files (lines per file; each is a candid
   "$(UI_READ=$(printf '%s\n' "$UI_READ" | grep -viE -- "$TOKEN_FILE_RE") top_files '#[0-9a-fA-F]{3,8}([^0-9a-zA-Z_-]|$)|(rgba?|hsla?)\([0-9]')"
 echo "- Distinct font sizes in px/rem: $(printf '%s\n' "$UI_READ" | grep . | tr '\n' '\0' | xargs -0 -r grep -ohE -- 'font-size:[[:space:]]*[0-9.]+(px|rem)' -- 2>/dev/null | tr -d ' ' | sort -u | grep -c .) · distinct border radii: $(printf '%s\n' "$UI_READ" | grep . | tr '\n' '\0' | xargs -0 -r grep -ohE -- 'border-radius:[[:space:]]*[0-9.]+(px|rem)' -- 2>/dev/null | tr -d ' ' | sort -u | grep -c .) (many values means no scale is enforced)"
 echo "- Dark mode: files with prefers-color-scheme, color-scheme, light-dark(), a data-theme selector or dark: utilities: $(count_files 'prefers-color-scheme|color-scheme[[:space:]]*:|light-dark\(|\[data-theme|(^|[" ])dark:[a-z]')"
-echo "- Reduced motion: files with prefers-reduced-motion or motion-reduce: $(count_files 'prefers-reduced-motion|motion-(reduce|safe):') · files that animate (transition, animation, @keyframes): $(count_files '(^|[^a-z-])(transition|animation)[[:space:]]*:|@keyframes')"
+echo "- Reduced motion: files with prefers-reduced-motion, motion-reduce or a reducedMotion setting: $(count_files 'prefers-reduced-motion|motion-(reduce|safe):|[rR]educedMotion') · files that animate (CSS, Tailwind classes, Motion, GSAP, autoplay): $(count_files "$MOTION_RE")"
 block "Shared components (the blocks to reuse before writing a new one)" \
   "$(printf '%s\n' "$SRC" | grep -iE '(^|/)(components?/ui|ui|design-system|packages/ui[^/]*|shared/components?|common/components?)/([^/]+/)?[^/]+\.(tsx|jsx|vue|svelte)$' | grep -viE '\.(test|spec|stories)\.' | cap 30)"
 echo "- Stories: $(printf '%s\n' "$FILES" | grep -cE '\.stories\.(tsx|jsx|ts|js|mdx|svelte|vue)$') · Storybook config: $(printf '%s\n' "$FILES" | grep -E '(^|/)\.storybook/main\.[a-z]+$' | head -1 | grep . || echo none)"

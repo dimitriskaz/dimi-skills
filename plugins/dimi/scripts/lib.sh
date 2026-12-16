@@ -239,6 +239,12 @@ dep_names() {
 match_deps() { local m; m=$(printf '%s\n' "$DEPS" | grep -oiE -- "$1" | tr 'A-Z' 'a-z' | sed -E 's/^[^a-z@]+//; s/[^a-z0-9.-]+$//' | sort -u | tr '\n' ' '); printf '%s' "${m:-none found}"; }
 # Shared by the state scripts that report the repository's UI stack.
 UI_LIB_RE='(^|[^a-z0-9-])(@mui/material|@mantine/core|@chakra-ui/react|antd|@radix-ui/[a-z-]+|@headlessui/react|@shadcn/ui|shadcn|tailwindcss|styled-components|@emotion/react|@vanilla-extract/css|@stitches/react|bootstrap|primereact|@fluentui/react|@carbon/react)([^a-z0-9-]|$)'
+# MOTION_RE: a line that makes something move: CSS, Tailwind classes, Motion (Framer Motion), GSAP, the Web Animations
+# API, autoplay. Read by grep -E and by awk, so bracket expressions stand in for backslash escapes.
+MOTION_RE="(^|[^a-zA-Z-]|-webkit-)(transition|animation)[[:space:]]*:|@keyframes"
+MOTION_RE="$MOTION_RE|(^|[\"'\`: ])(animate-([a-mo-z[]|n[a-np-z])|transition-(all|colors|opacity|shadow|transform|[[])|transition duration-)"
+MOTION_RE="$MOTION_RE|<motion[.][a-zA-Z]|gsap[.](to|from|fromTo|timeline)[(]|[.]animate[(]|useSpring[(]"
+MOTION_RE="$MOTION_RE|<video[^>]*[[:space:]]auto[pP]lay|^[+]?[[:space:]]*auto[pP]lay([[:space:]=>/]|\$)"
 TOKEN_FILE_RE='(^|/)[^/]*(tokens?|theme|palette|colou?rs?)[^/]*\.(ts|tsx|js|css|scss|json)$|tailwind\.config\.[a-z]+$'
 
 # NOTE_RE: session narrative and working notes that do not belong in code comments (tidy, commit-push-pr).

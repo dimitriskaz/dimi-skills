@@ -58,7 +58,7 @@ It is a default, not a brand. One product-specific decision (§9) still has to b
 
 Each of these read as current a few years ago and reads as dated or generated today. Avoid them unless the product chose them:
 
-- Purple or indigo gradients on cards and headers; glass blur panels; neon glows.
+- Purple or indigo gradients on cards and headers; glass blur on cards and content panels; neon glows. A see-through floating navigation bar is fine where the platform uses one, if its text keeps its contrast over the lightest and darkest content that passes behind it.
 - Heavy drop shadows on every card; large radii (16 px and up) on everything.
 - Rows of large summary tiles above the actual work.
 - Everything centred; a hero section on an internal tool.

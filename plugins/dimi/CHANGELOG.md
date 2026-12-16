@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.18.0 - 2026-12-17
+
+- `ui-lint.sh`: new review rule `translucent-surface` for `backdrop-filter` and `backdrop-blur`: contrast over the lightest and darkest content that can pass behind the surface, and a solid fallback. Once per file; `none` is ignored.
+- `ui-lint.sh`: new review rule `canvas` for canvas and WebGL rendering, which the `motion` rule cannot see: a still version under reduced motion, paused off screen, nothing essential only in the canvas. Once per file, in UI files only (not plain `.js` or `.ts`).
+- `ui-surface.sh`: the motion line now also reports Rive, LottieFiles, Three.js, React Three Fiber, OGL, PixiJS and Paper shader packages, and is labelled "Motion, 3D and shader libraries".
+- `ui-lint.sh`: the `motion` rule also sees Tailwind classes, Motion (Framer Motion), GSAP, the Web Animations API and autoplay, and asks for a way to pause what runs by itself for more than five seconds. The pattern is `MOTION_RE` in `lib.sh`, shared with `ui-surface.sh`, whose count of files that animate had the same gap.
+- `ui-design`: the default direction still calls glass blur on cards and panels dated, and now allows a see-through floating navigation bar where the platform uses one.
+- Repository tooling: `tools/test-ui-lint.sh` tests every `ui-lint.sh` rule with lines that must and must not trigger it; the `checks` workflow runs it on Linux and macOS.
+
 ## 1.17.0 - 2026-12-11
 
 - `wrapped`: the cover no longer carries the fixed tagline "Counted from what was actually committed and run, not from memory." It shows the title alone; `--subtitle` adds a line the author chooses.

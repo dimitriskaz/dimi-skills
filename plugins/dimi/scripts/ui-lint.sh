@@ -25,8 +25,8 @@ fi
 [ -n "$DIFF" ] || { echo "ui-lint: no changes to check"; exit 0; }
 
 # The pattern goes through the environment, not -v: -v would process its backslashes as escape sequences.
-printf '%s\n' "$DIFF" | TOKEN_RE="$TOKEN_FILE_RE" awk '
-BEGIN { token_re = ENVIRON["TOKEN_RE"] }
+printf '%s\n' "$DIFF" | TOKEN_RE="$TOKEN_FILE_RE" MOTION_RE="$MOTION_RE" awk '
+BEGIN { token_re = ENVIRON["TOKEN_RE"]; motion_re = ENVIRON["MOTION_RE"] }
 function hit(level, rule, msg) { printf "%s %s %s:%d  %s\n", level, rule, path, line, msg; if (level == "error") errors++; else reviews++ }
 /^\+\+\+ / { path = $0; sub(/^\+\+\+ (b\/)?/, "", path); sub(/\t.*$/, "", path)
   ui = (path ~ /\.(css|scss|sass|less|tsx|jsx|vue|svelte|astro|html|erb|hbs|twig)$/) && (path !~ /(^|\/)(tests?|__tests__|e2e|fixtures?|stories)\/|\.(test|spec|stories)\./)
@@ -58,8 +58,12 @@ function hit(level, rule, msg) { printf "%s %s %s:%d  %s\n", level, rule, path, 
     hit("review", "aria-role", "An ARIA role: a native element is better; if the role stays, its keyboard model and state must come with it.")
   if (s ~ /(aria-hidden="true"|[ \t]inert[ \t>=])/)
     hit("review", "hidden-from-at", "Hidden from assistive technology: nothing focusable may be inside.")
-  if (s ~ /(transition|animation)[ \t]*:|@keyframes/ && !motion[path]++)
-    hit("review", "motion", "Motion added in this file: durations from the scale, and a reduced-motion path.")
+  if (s ~ motion_re && !motion[path]++)
+    hit("review", "motion", "Motion added in this file: durations from the scale, and a reduced-motion path. Anything that starts by itself and runs longer than five seconds needs a way to pause it.")
+  if (s ~ /<[cC]anvas([ \t>\/]|$)|getContext\(["'"'"'](experimental-)?webgl|WebGLRenderer|["'"'"'](three|ogl|pixi\.js|@react-three\/fiber|@paper-design\/shaders-react|@rive-app\/[a-z0-9-]+)["'"'"']/ && !canvas[path]++)
+    hit("review", "canvas", "Canvas or WebGL rendering added in this file. If it animates: a still version under reduced motion, and paused when off screen. Either way: nothing essential exists only in the canvas, because assistive technology cannot read it.")
+  if (s ~ /backdrop-filter[ \t]*:|[bB]ackdropFilter["'"'"']?[ \t]*:|backdrop-blur/ && s !~ /[fF]ilter["'"'"']?[ \t]*:[ \t]*["'"'"']?none|backdrop-blur-none/ && !translucent[path]++)
+    hit("review", "translucent-surface", "A see-through surface: check the contrast of its text and icons over the lightest and the darkest content that can pass behind it, and give it a solid background where the effect is unsupported or reduced transparency is requested.")
   if (s ~ /(margin|padding|gap|top|left|right|bottom|width|height)[^;:]*:[ \t]*([^;]*[^0-9.a-z-])?(1|3|5|7|9|11|13|15|17|19)px/ && !tokens)
     hit("review", "off-scale-spacing", "A pixel value that is not on a 4 px scale. Use a spacing token.")
   next }
