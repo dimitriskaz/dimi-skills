@@ -73,7 +73,8 @@ plugins/dimi/
 
 ## Maintaining
 
-- Validate before merging: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`. The `checks` workflow (`.github/workflows/checks.yml`) runs them on every pull request, the hook tests on Linux and macOS.
+- Validate before merging: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `bash tools/test-ui-lint.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`. The `checks` workflow (`.github/workflows/checks.yml`) runs them on every pull request, the hook and UI lint tests on Linux and macOS.
+- `tools/test-ui-lint.sh` checks every `ui-lint.sh` rule against lines that must and must not trigger it.
 - `tools/test-hooks.sh` runs the Stop gate and the Bash guard against scratch git repositories, once per JSON reader (jq, python3, node) and once with none. The other hook scripts are still dry-run by hand (see the guide's "Testing the hooks"); a broken Stop hook blocks every turn for every user.
 - Refresh dated facts monthly (the first working day): `/dimi:refresh-harness` from a clean checkout of this repository.
 - One plugin, one version: every release bumps `plugins/dimi/.claude-plugin/plugin.json`, adds a `CHANGELOG.md` entry and is tagged `v<version>`.
