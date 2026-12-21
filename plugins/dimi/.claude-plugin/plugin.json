@@ -98,7 +98,7 @@
     "eslint_fix_on_edit": {
       "type": "string",
       "title": "Run eslint --fix on each edit",
-      "description": "1 (or true) runs eslint --fix on the edited TS/JS file; 0 (or false) skips it (type-aware eslint configs can take seconds per file).",
+      "description": "1 (or true) runs eslint --fix on the edited TS/JS file and shows Claude the errors that remain; 0 (or false) skips it (type-aware eslint configs can take seconds per file).",
       "default": "1"
     },
     "guard_working_tree": {

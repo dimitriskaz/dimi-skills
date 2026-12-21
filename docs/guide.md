@@ -34,6 +34,8 @@ templates/project-claude/        (copied into each repo; about that repo)
   .claude/hooks/on-stop.sh       — that hook: runs scripts/check.sh in a cloud session, exits at once anywhere else
   scripts/check.sh               — the checks that must pass before a pull request (cloud Stop hook, CI, you)
   REVIEW.md · .github/CODEOWNERS — what a reviewing agent treats as failure; who approves changes to the checks
+  .github/workflows/checks.yml   — runs scripts/check.sh on every pull request
+  prompt.txt                     — the shape of a task for an unattended cloud session
   .claude/rules/                 — 4 starter files of path-scoped judgement; grows via /dimi:compound
   CLAUDE.md.snippet              — lines to paste into the repo's CLAUDE.md
 ```
@@ -201,7 +203,7 @@ All five read JSON with `jq`, falling back to `python3` and then `node` (with no
 
 ### `format-file.sh` — runs after every file edit
 **Moment:** `PostToolUse` on `Edit|Write`.
-**Does:** prettier on the touched file (TS/JS/JSON/CSS/MD/YAML) when the repo has a prettier config or local install, `eslint --fix` on TS/JS (option `eslint_fix_on_edit`), `ruff format` + `ruff check --fix` on Python when a `ruff.toml`, `.ruff.toml` or `pyproject.toml` with `[tool.ruff]` covers the file. Always exits 0 — it never blocks and swallows tool errors.
+**Does:** prettier on the touched file (TS/JS/JSON/CSS/MD/YAML) when the repo has a prettier config or local install, `eslint --fix` on TS/JS (option `eslint_fix_on_edit`), `ruff format` + `ruff check --fix` on Python when a `ruff.toml`, `.ruff.toml` or `pyproject.toml` with `[tool.ruff]` covers the file. It never blocks, since the edit has already happened, and it swallows tool errors. One case speaks up: when ESLint still reports errors in the file after `--fix`, it exits 2, which shows those errors to Claude while it is still on that file (a broken ESLint config or a timeout stays silent). JavaScript lint is not part of the Stop gate, so this is where it is enforced.
 **Why:** formatting and auto-fixable lint should never be what turns CI red.
 **Tune:** set the plugin option `eslint_fix_on_edit` to `0` if your eslint is slow (env `HOOK_ESLINT_FIX=0` outside a plugin install).
 
@@ -209,7 +211,7 @@ All five read JSON with `jq`, falling back to `python3` and then `node` (with no
 **Moment:** `Stop` (every time Claude ends a turn).
 **Does:** if anything changed vs `main`: greps the lines the branch added for debug leftovers (`.only(`, `fit(`, `debugger`, `breakpoint()`, `DBG-` probe lines); runs the `typecheck` script **only for the packages whose `.ts` files changed, one at a time, under a time budget** (default 150 s — past it, it asks Claude once to run it scoped and then skips that package for the rest of the branch); runs your Python lint if any `.py` changed. On failure it exits 2 with the reason — Claude is **not allowed to stop** and must fix it. On pass it caches a signature of the tree so it doesn't re-run until something changes.
 **Why:** this is the deterministic floor under "the fix loop". The failure arrives while Claude still has the context to fix it, not after push.
-**Safety:** after it blocks once in a turn (`stop_hook_active`) it lets Claude stop, so it cannot loop forever.
+**Safety:** it blocks once in a turn. At the next stop (`stop_hook_active`) it runs the checks once more and lets Claude stop either way, so it cannot loop forever; if something still fails, you get a line naming it ("still failing after one retry") instead of silence. When it blocks it also prints one line on stdout: with stdout empty and stderr saying "No such file", which compilers and linters print, Claude Code takes the hook to be missing and lets Claude stop.
 **Options:** typecheck script name, whole-repo fallback (ideally incremental `tsc -b`), budget seconds, Python lint command and path regex, default branch.
 
 ### `guard-bash.sh` — runs before every shell command

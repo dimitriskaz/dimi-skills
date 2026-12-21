@@ -28,7 +28,7 @@ This repository is a Claude Code plugin marketplace. Follow these conventions wh
 ## Hooks and agents
 
 - Hook scripts read `CLAUDE_PLUGIN_OPTION_<KEY>` first, env vars second, defaults last; never hard-code a repo value.
-- Every hook must exit 0 fast when nothing changed, and must never block more than once per turn (`stop_hook_active`). `bash tools/test-hooks.sh` runs the Stop gate and the Bash guard against scratch git repos; a change to either script comes with a case there. A broken Stop hook blocks every turn for every user.
+- Every hook must exit 0 fast when nothing changed, and must never block more than once per turn (`stop_hook_active`). A hook that exits 2 also prints one line on stdout: with stdout empty and stderr saying "No such file", Claude Code takes the script to be missing and lets the action through. `bash tools/test-hooks.sh` runs the Stop gate, the Bash guard and the format hook against scratch git repos; a change to any of them comes with a case there. A broken Stop hook blocks every turn for every user.
 - The plugin's hooks are registered in `hooks/hooks.json` only. The per-repo template must not repeat them, or they run twice. Its one hook is the Stop hook for cloud sessions (`.claude/hooks/on-stop.sh`), where the plugin is not loaded; it exits 0 anywhere else, and `tools/test-hooks.sh` covers it.
 - Agents that review the working tree must not use `isolation: worktree` (a worktree branches from the default branch and cannot see uncommitted work). Only `implementer` is isolated.
 

@@ -8,7 +8,8 @@
 # Exit 2 with the reason on stderr => Claude keeps working and fixes it. Exit 0 => Claude may stop.
 #
 # Cheap by design: Stop fires on EVERY response, so this script
-#   (a) exits immediately if it already blocked once this turn (stop_hook_active),
+#   (a) never blocks twice in a turn: after one block (stop_hook_active) it checks once more and lets Claude stop,
+#       telling the user what still fails,
 #   (b) exits if nothing changed vs the default branch,
 #   (c) caches a signature of the working tree and skips when the last passing check covered it.
 # Never blocks on missing tooling: a package manager or linter that is not installed, a package whose
@@ -51,9 +52,10 @@ OK_FILE="$STATE_DIR/$PROJ_KEY.ok"
 LAST_LINE=$(printf '%s' "$INPUT" | json_get last_assistant_message | head -n 1 | head -c 200)
 [ -n "$LAST_LINE" ] && printf '%s' "$LAST_LINE" > "$STATE_DIR/$PROJ_KEY.last" 2>/dev/null
 
-if [ "$(printf '%s' "$INPUT" | json_get stop_hook_active)" = "true" ]; then
-  exit 0
-fi
+# The gate blocks once per turn. When it has already blocked (stop_hook_active), the checks run once more and
+# Claude may stop either way; what still fails is shown to the user instead of being dropped.
+RELEASE=0
+[ "$(printf '%s' "$INPUT" | json_get stop_hook_active)" = "true" ] && RELEASE=1
 
 # ------------------------------------------------------------- configuration ----
 # Set these in the plugin's options (/plugin -> dimi -> Configure options); they arrive as
@@ -105,8 +107,8 @@ timed_out() {
   else TIMED_OUT="$TIMED_OUT $1"; mark_timed_out "$1"; fi
 }
 
-REASONS=""; HARD_FAIL=0; SKIPPED=""
-add_reason() { REASONS="${REASONS}
+REASONS=""; HARD_FAIL=0; SKIPPED=""; TITLES=""
+add_reason() { TITLES="${TITLES}${TITLES:+; }${1%%:*}"; REASONS="${REASONS}
 == $1 ==
 $2
 "; }
@@ -259,7 +261,14 @@ if [ -n "$TIMED_OUT" ]; then
   [ $HARD_FAIL -eq 0 ] && printf '%s' "$SIG" > "$OK_FILE"
 fi
 
+if [ -n "$REASONS" ] && [ "$RELEASE" -eq 1 ]; then
+  json_message "dimi stop-check: still failing after one retry, so Claude was allowed to stop: $TITLES. Run the checks before you merge."
+  exit 0
+fi
 if [ -n "$REASONS" ]; then
+  # One line on stdout as well: with stdout empty and stderr saying "No such file", which a compiler or a linter
+  # can print, Claude Code takes the hook script itself to be missing and lets Claude stop.
+  echo "Stop gate failed"
   printf 'Stop gate failed. Fix these before finishing (do not suppress errors or add escape hatches):%s\n' "$REASONS" >&2
   [ -n "$SKIPPED" ] && printf 'Skipped (tool missing or timed out earlier): %s\n' "$SKIPPED" >&2
   exit 2

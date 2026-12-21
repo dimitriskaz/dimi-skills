@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests for the two hooks that run on every turn: scripts/stop-check.sh (Stop) and scripts/guard-bash.sh (PreToolUse),
+# Tests for the hooks that run on every turn or edit: scripts/stop-check.sh (Stop), scripts/guard-bash.sh (PreToolUse)
+# and scripts/format-file.sh (PostToolUse),
 # and for the Stop hook the per-repo template adds for cloud sessions.
 #
 #     bash tools/test-hooks.sh
@@ -51,6 +52,14 @@ cloud_stop() {
   local out rc
   out=$(CLAUDE_CODE_REMOTE="$3" bash "$ROOT/templates/project-claude/.claude/hooks/on-stop.sh" 2>&1 </dev/null); rc=$?
   check "cloud stop: $1" "$2" "$rc" "$out" "${4:-}"
+}
+
+# fmt <name> <expected status> <file> [<text the output must contain>]: the format hook after an edit of <file>.
+fmt() {
+  local json out rc
+  json=$(python3 -c 'import json, sys; print(json.dumps({"tool_input": {"file_path": sys.argv[1]}}))' "$REPO/$3")
+  out=$(printf '%s' "$json" | bash "$SCRIPTS/format-file.sh" 2>&1); rc=$?
+  check "format: $1" "$2" "$rc" "$out" "${4:-}"
 }
 
 # guard <expected status> <command>: the command is passed as JSON, from the scratch repository.
@@ -161,6 +170,31 @@ run_cases() {
   for c in 'git push' 'git push origin' 'git push origin HEAD' 'git push -u origin'; do guard 2 "$c"; done
   git checkout -q feat/PROJ-2
   CLAUDE_PLUGIN_OPTION_DEMO_BRANCH=demo guard 2 'git rebase demo'
+
+  # ---------------------------------------------------------------- Stop gate: what Claude Code reads ----
+  new_repo; cd "$REPO" || exit 1
+  printf 'debugger\n' > a.ts
+  RAN=$((RAN + 1)); [ "$(printf '{"stop_hook_active":false}' | bash "$SCRIPTS/stop-check.sh" 2>/dev/null)" = "Stop gate failed" ] \
+    || { FAILS=$((FAILS + 1)); echo "FAIL [$READER] stop: a block must print one line on stdout, or stderr that says 'No such file' reads as a missing script"; }
+  stop "second stop in the turn with the leftover still there: released, and said so" 0 "still failing after one retry" true
+  rm a.ts
+  RAN=$((RAN + 1)); [ -z "$(printf '{"stop_hook_active":true}' | bash "$SCRIPTS/stop-check.sh" 2>&1)" ] \
+    || { FAILS=$((FAILS + 1)); echo "FAIL [$READER] stop: a second stop with nothing failing must say nothing"; }
+
+  # ---------------------------------------------------------------- Format hook ----
+  # A stand-in eslint in node_modules/.bin: its exit status is what the hook acts on.
+  new_repo; cd "$REPO" || exit 1
+  mkdir -p node_modules/.bin; echo 'const a = 1' > a.ts; echo x > notes.txt
+  eslint_stub() { printf '#!/bin/sh\n%s\n' "$1" > node_modules/.bin/eslint; chmod +x node_modules/.bin/eslint; }
+  eslint_stub 'echo "a.ts 1:7 error no-unused-vars"; exit 1'
+  fmt "errors left after --fix are shown to Claude" 2 a.ts "no-unused-vars"
+  fmt "a file eslint does not cover" 0 notes.txt
+  CLAUDE_PLUGIN_OPTION_ESLINT_FIX_ON_EDIT=0 fmt "eslint turned off" 0 a.ts
+  eslint_stub 'exit 0'
+  fmt "clean after --fix" 0 a.ts
+  eslint_stub 'echo "Oops! Something went wrong"; exit 2'
+  fmt "a broken eslint config never blocks" 0 a.ts
+  fmt "a file that is gone" 0 gone.ts
 
   # Input that is not what the hook expects must never block.
   RAN=$((RAN + 2))

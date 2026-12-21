@@ -69,7 +69,8 @@ case "${CLAUDE_PLUGIN_OPTION_GUARD_WORKING_TREE:-${GUARD_WORKING_TREE:-1}}" in 0
 STAGE_BLOCK_RE='(^|/)\.env(\.|$)|(^|/)\.(npmrc|netrc|pypirc|pgpass)$|(^|/)id_(rsa|dsa|ecdsa|ed25519)(\.pub)?$|(^|/)credentials(\.json|\.ya?ml|\.toml|\.ini|\.txt)?$|\.(pem|key|p12|pfx|jks|keystore|kdbx|tfstate|sqlite|sqlite3|db|dump|bak)$|\.tfstate\.backup$|storageState|(^|/)\.auth/|^\.claude/(\.cache|worktrees)/'
 STAGE_ALLOW_RE='(^|/)\.env\.(example|sample|template|dist)$'
 
-block() { printf 'Blocked by dimi guard-bash: %s\n' "$1" >&2; exit 2; }
+# stdout gets a line too: a block whose stderr says "No such file" with stdout empty reads as a missing hook script.
+block() { echo 'Blocked by dimi guard-bash'; printf 'Blocked by dimi guard-bash: %s\n' "$1" >&2; exit 2; }
 # SWITCHED: the branch an earlier `git checkout`/`git switch` in the same command moves to (`git checkout main && git push`).
 SWITCHED=""
 # CWD: where the current segment runs — the project dir, moved by a literal `cd <dir>` earlier in the command;
