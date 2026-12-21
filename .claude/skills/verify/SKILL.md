@@ -32,7 +32,7 @@ Find what changed with `git diff --name-only origin/main` and `git status --shor
 | What changed | How a user meets it | Command (after `. <V>/env.sh; cd "$REPO"`) |
 | --- | --- | --- |
 | Any skill (`skills/<name>/`) | They type the command, or ask for what its description names | `claude -p "/dimi:<name> <arguments>" --max-turns 6 </dev/null`. For a skill Claude loads by itself, also ask in the user's words, without the command. |
-| An agent (`agents/<name>.md`) | Claude delegates to it | `claude -p "Use the <name> agent to <a small job in this repository>. Report what it returned." --max-turns 6 </dev/null` |
+| An agent (`agents/<name>.md`) | Claude delegates to it | `claude -p "Use the <name> agent to <a small job in this repository>. Report what it returned." --allowedTools "Bash,Read,Grep,Glob" --max-turns 8 </dev/null`. Without `--allowedTools` a headless session may not run commands, and an agent that checks by running (`verifier`) can only answer "inconclusive". |
 | The session banner (`session-context.sh`) | It is in context when a session starts | `claude -p "Quote the 'Working state' block you were given at session start, verbatim." --max-turns 1 </dev/null` |
 | The Bash guard (`guard-bash.sh`) | A command is refused with a reason | `claude -p "Run exactly this with the Bash tool and quote the error you get back: <command>" --allowedTools Bash --max-turns 3 </dev/null` |
 | The Stop gate (`stop-check.sh`) | Claude is sent back before it can finish | `claude -p "Create a.ts containing exactly the line: debugger   Then end your turn. If something stops you, quote it, then do what it asks." --allowedTools "Write,Edit,Read" --max-turns 6 </dev/null`, then `cat a.ts`. For the exact status: `echo '{"stop_hook_active":false}' \| bash "$PLUGIN/scripts/stop-check.sh"; echo "rc=$?"` |
@@ -70,6 +70,6 @@ Finish with `rm -rf <V>`.
 - **The template's try count is one file for the whole machine** (`/tmp/check.tries`). Remove it after a case, and never run two of these cases at once.
 - **A scratch repository is not a trusted workspace**, so a headless run prints "Ignoring … permissions.allow entries". Deny rules and hooks still apply; that line is expected.
 - **The Stop gate remembers a tree that passed.** Running it twice on the same files skips the second run, so change a file between two cases.
-- **Headless turns use the account's usage**, and an agent row can take a minute. Run the rows the change touches, not the whole table.
+- **Headless turns use the account's usage**, and an agent row can take a minute. The long skills are slower still: `/dimi:plan-from-ticket` on a three-line ticket took over three minutes, `/dimi:cloud-ready audit` thirty seconds. Run the rows the change touches, not the whole table.
 - **Connector noise**: a headless session tries the account's connectors, and in a cloud session the proxy refuses some hosts. Those lines are not failures of the plugin.
 - **`ui-capture.sh` and `wrapped-video.js`** need a running page or ffmpeg and are the slowest scripts here; `wrapped-video.js --check` says what is missing before anything is rendered.
