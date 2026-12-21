@@ -102,6 +102,30 @@ for f in (PLUGIN / "agents").glob("*.md"):
     if fm.get("isolation") == "worktree" and f.stem != "implementer":
         fail("agent-isolation", f, "Only `implementer` is isolated: a worktree branches from the default branch and cannot see uncommitted work.")
 
+# Instructions a model reads are plain sentences. Emphasis in capitals is applied too widely by current models, and
+# an effort phrase is ordinary text: the effort level is a setting. Code spans and fenced blocks are not checked.
+EMPHASIS = re.compile(r"(?<![A-Za-z_-])(IMPORTANT|CRITICAL|MUST|NEVER|ALWAYS)(?![A-Za-z_-])")
+NUDGE = re.compile(r"think (hard|harder|step by step)|be thorough|ultrathink|don[\u2019']t be lazy", re.I)
+instructions = [d / "SKILL.md" for d in skills] + sorted((PLUGIN / "agents").glob("*.md")) + [PLUGIN / "AGENTS.md"]
+instructions += sorted((ROOT / ".claude" / "skills").glob("*/SKILL.md")) + sorted((ROOT / "templates").rglob("CLAUDE.md.snippet"))
+for f in instructions:
+    if not f.is_file():
+        continue
+    fenced = False
+    for n, raw in enumerate(f.read_text().splitlines(), 1):
+        if raw.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        line = re.sub(r"`[^`]*`", "", raw)
+        m = EMPHASIS.search(line)
+        if m:
+            fail("emphasis", f, f"`{m.group(1)}` in capitals. Write it as a plain sentence with the reason; a rule that cannot be broken is a hook, a deny rule or a check.", n)
+        m = NUDGE.search(line)
+        if m:
+            fail("effort-nudge", f, f"\"{m.group(0)}\" is ordinary text to the model. Effort is a setting; say what done looks like.", n)
+
 manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
 changelog = (PLUGIN / "CHANGELOG.md").read_text()
 if f"## {manifest['version']} " not in changelog:
@@ -128,9 +152,16 @@ for label, n in (("skills", n_skills), ("agents", n_agents)):
     if m and int(m.group(1)) != n:
         fail("count-drift", ROOT / "docs" / "guide.md", f"The folder layout says {m.group(1)} {label}; there are {n}.")
 
-for f in (ROOT / "templates").rglob("*"):
-    if f.is_file() and f.suffix == ".json" and '"hooks"' in f.read_text():
-        fail("template-hooks", f, "The per-repo template must not register hooks; they live in hooks/hooks.json or they run twice.")
+# The template may register one hook: a Stop hook that runs its own on-stop.sh, which does nothing outside a
+# cloud session. Anything else would run beside the plugin's hooks on every local turn.
+for f in (ROOT / "templates").rglob("*.json"):
+    hooks = json.loads(f.read_text()).get("hooks", {})
+    cmds = [" ".join([h.get("command", "")] + h.get("args", [])) for groups in hooks.values() for g in groups for h in g.get("hooks", [])]
+    if set(hooks) - {"Stop"} or any(".claude/hooks/on-stop.sh" not in c for c in cmds):
+        fail("template-hooks", f, "The per-repo template may register only a Stop hook that runs .claude/hooks/on-stop.sh; the plugin's hooks live in hooks/hooks.json or they run twice.")
+    script = f.parent / "hooks" / "on-stop.sh"
+    if hooks and not (script.is_file() and '[ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0' in script.read_text()):
+        fail("template-hooks", script, "The template's Stop hook must exit 0 outside a cloud session: keep the CLAUDE_CODE_REMOTE line, or it runs beside the plugin's Stop gate.")
 
 log = subprocess.run(["git", "-C", str(ROOT), "log", "-30", "--format=%H%n%B"], capture_output=True, text=True).stdout
 if re.search(r"Claude-Session:|claude\.ai/code/session_", log):

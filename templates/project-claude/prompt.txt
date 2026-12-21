@@ -1,0 +1,7 @@
+[The task, the reason for it, and what is out of scope.]
+
+Done means scripts/check.sh passes, including the tests in [folder]. Those tests check the work: solve the problem itself, not only the cases they cover.
+
+Nobody is watching this run. Make the small decisions yourself and commit as you go. If something you need is out of reach or a test looks wrong, push what you have and say what blocks you.
+
+Finish with a pull request that says how you tested it (with the output), which decisions you made, what the risk is and how to revert. The merge is mine.

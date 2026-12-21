@@ -36,6 +36,7 @@ If an argument was given, answer it: name the one or two skills that fit and the
 | compound | `/dimi:compound [#pr]` | **yes** | Turn review findings and corrections into `.claude/rules/`, hooks or skills |
 | debug | `/dimi:debug <symptom>` | no | Find a bug's root cause: failing test first, a done check, one hypothesis at a time; a perf number is vetted before it is reported |
 | decision-log | `/dimi:decision-log start\|add\|read\|commit` | no | Append-only log of decisions with evidence for long or unattended runs, with the done check and escape hatch up front, and a morning read that leads with what needs attention |
+| cloud-ready | `/dimi:cloud-ready [audit\|fix]` | **yes** | Check a repository against ten points for long, unattended sessions (instructions, deny rules, Stop hook, CI, code owners, review file) and close the gaps, riskiest first |
 | walkthrough | `/dimi:walkthrough <module or flow>` | no | Explain part of the system end to end with code references and a diagram |
 | model-routing | (automatic) | n/a | How a workflow spends effort: do less first (skip, reuse, let a check decide), then the right model tier per step, verification as the main spend, visible fallback when a model is missing; background knowledge, not a command |
 | prose | (automatic) | n/a | House rules for PR bodies, release notes, reports and replies; background knowledge, not a command |

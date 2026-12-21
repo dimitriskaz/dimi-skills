@@ -1,0 +1,9 @@
+# Every file that decides what passes, and the risky paths. Replace the owner, then require a
+# code owner review in the default branch's rules: without that rule this file blocks nothing.
+/.github/            @your-org/your-team
+/.claude/            @your-org/your-team
+/scripts/check.sh    @your-org/your-team
+/tests/acceptance/   @your-org/your-team
+/REVIEW.md           @your-org/your-team
+/package.json        @your-org/your-team
+/tsconfig.json       @your-org/your-team

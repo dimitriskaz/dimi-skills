@@ -23,27 +23,7 @@
       "Bash(gh pr view*)",
       "Bash(gh pr checks*)",
       "Bash(gh pr diff*)",
-      "Bash(gh run view*)",
-      "Bash(pnpm lint)",
-      "Bash(pnpm lint *)",
-      "Bash(pnpm typecheck)",
-      "Bash(pnpm typecheck *)",
-      "Bash(pnpm test)",
-      "Bash(pnpm test *)",
-      "Bash(pnpm exec tsc*)",
-      "Bash(pnpm exec eslint*)",
-      "Bash(pnpm exec prettier --check*)",
-      "Bash(pnpm exec playwright test*)",
-      "Bash(ruff check)",
-      "Bash(ruff check *)",
-      "Bash(ruff format --check*)",
-      "Bash(mypy *)",
-      "Bash(pytest *)",
-      "Bash(python -m pytest*)",
-      "Read(**)",
-      "Edit(apps/**)",
-      "Edit(services/**)",
-      "Edit(packages/**)"
+      "Bash(gh run view*)"
     ],
     "deny": [
       "Agent(fork)",
@@ -56,6 +36,16 @@
       "Bash(git commit * --no-verify*)",
       "Bash(git push --no-verify*)",
       "Bash(git push * --no-verify*)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git clean *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *merge*)",
+      "Bash(npm publish*)",
+      "Bash(pnpm publish*)",
       "Read(.env*)",
       "Read(**/.env*)",
       "Read(**/*.pem)",
@@ -81,7 +71,26 @@
       "Bash(git fetch * +*)",
       "Bash(git fetch*--force*)",
       "Bash(git fetch * -f)",
-      "Bash(git fetch * -f *)"
+      "Bash(git fetch * -f *)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/scripts/check.sh)",
+      "Edit(/tests/acceptance/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"
+            ]
+          }
+        ]
+      }
     ]
   }
 }

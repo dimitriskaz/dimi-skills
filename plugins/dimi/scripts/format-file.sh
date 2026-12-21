@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # PostToolUse (Edit|Write): format and auto-fix the one file Claude just touched.
-# Fast and never blocking: this hook always exits 0. Heavier checks live in stop-check.sh.
+# Fast and never blocking: the edit has already happened. It exits 0, except when ESLint still reports errors in the
+# file after --fix: then it exits 2, which shows them to Claude while it is still on that file. Heavier checks live in stop-check.sh.
 #
 # Toggle: plugin option eslint_fix_on_edit=0 (or env HOOK_ESLINT_FIX=0) skips eslint --fix on edits (type-aware eslint configs can be slow).
 # Prettier and ruff run only when the repo has adopted them (a local install or a config),
@@ -73,8 +74,16 @@ case "$FILE" in
       0|false|no|off|False|FALSE|No|NO|Off|OFF) ;;                 # anything else (1, true, yes, on) runs eslint --fix
       *) if E=$(bin eslint); then
            # --no-warn-ignored exists only in flat-config ESLint (9+, or 8 with flat config); eslintrc-mode 8 rejects it and fixes nothing.
-           OUT=$(with_timeout 25 "$E" --fix --no-warn-ignored "$FILE" 2>&1)
-           case "$OUT" in *"Invalid option"*warn-ignored*|*"warn-ignored"*"flat config"*) with_timeout 25 "$E" --fix "$FILE" >/dev/null 2>&1 || true ;; esac
+           OUT=$(with_timeout 25 "$E" --fix --no-warn-ignored "$FILE" 2>&1); RC=$?
+           case "$OUT" in *"Invalid option"*warn-ignored*|*"warn-ignored"*"flat config"*) OUT=$(with_timeout 25 "$E" --fix "$FILE" 2>&1); RC=$? ;; esac
+           # ESLint exits 1 when errors remain after --fix (2 is a broken config, 124 a timeout: neither is the
+           # edit's fault). Exit 2 from a PostToolUse hook does not undo the edit; it shows stderr to Claude.
+           if [ "$RC" -eq 1 ]; then
+             echo "ESLint errors remain"   # stdout too: see the same line in stop-check.sh
+             { echo "ESLint still reports errors in $FILE after --fix. Fix the ones on lines you changed; leave errors that were already there and mention them."
+               printf '%s\n' "$OUT" | head -30; } >&2
+             exit 2
+           fi
          fi ;;
     esac
     ;;

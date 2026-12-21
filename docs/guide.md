@@ -24,13 +24,18 @@ Rule of thumb from the official docs: **if Claude ignores an instruction twice, 
 
 ```
 plugins/dimi/            (installed as a plugin; same for every repo)
-  skills/        37 skills       — development loop, agent building and agent engineering
+  skills/        38 skills       — development loop, agent building and agent engineering
   agents/        7 agents        — delegates for search, review, design review, verification, specs, parallel work, debugging
   hooks/hooks.json               — registers the 5 hooks
   scripts/                       — 5 hook scripts (gates, context, session notes; configured via plugin options),
                                    review helpers (review.sh: build, gates, notes, record, worklist, latest, sizes), decision-log.sh, report-init.sh, wrapped.py (a year of work as slides and a share card, from local clones or GitHub), wrapped-video.js (those slides as a vertical video, frame by frame, with a preflight and a contact sheet), ui-capture.sh (screen captures and their comparison), ui-lint.sh (deterministic checks on added UI lines), shared lib.sh, state/ (skills' pre-computed state)
 templates/project-claude/        (copied into each repo; about that repo)
-  .claude/settings.json          — permission allow/deny, enabledPlugins; no hooks block
+  .claude/settings.json          — permission allow/deny, enabledPlugins, one Stop hook for cloud sessions
+  .claude/hooks/on-stop.sh       — that hook: runs scripts/check.sh in a cloud session, exits at once anywhere else
+  scripts/check.sh               — the checks that must pass before a pull request (cloud Stop hook, CI, you)
+  REVIEW.md · .github/CODEOWNERS — what a reviewing agent treats as failure; who approves changes to the checks
+  .github/workflows/checks.yml   — runs scripts/check.sh on every pull request
+  prompt.txt                     — the shape of a task for an unattended cloud session
   .claude/rules/                 — 4 starter files of path-scoped judgement; grows via /dimi:compound
   CLAUDE.md.snippet              — lines to paste into the repo's CLAUDE.md
 ```
@@ -38,6 +43,8 @@ templates/project-claude/        (copied into each repo; about that repo)
 ---
 
 ## Skills (`plugins/dimi/skills/<name>/SKILL.md`)
+
+One plugin on purpose. The review skills call the agent-engineering ones (`pr-self-review` runs `review-agent` and `harden-mcp` when a diff touches agent or MCP code), most skills share `scripts/`, and one version means one thing to pin. Splitting it into several plugins would turn those calls into optional ones across plugins, which this repository's lint forbids.
 
 Invoke with `/dimi:<name>`. Each is one file.
 
@@ -166,6 +173,9 @@ All seeded from the review's recurring findings. Every `.md` in the directory is
 ### `decision-log` — a trail for runs nobody watches
 **Purpose:** make a cloud session, a `/loop` or an overnight run auditable from its evidence rather than its transcript. **What it does:** before the run, a contract at the top of the log (the goal; a done check that can pass or fail, never a duration, and never relaxed to declare victory; the permissions already answered; the escape hatch); during the run, `scripts/decision-log.sh add` appends one TSV row per fork, verified unit, pivot, revert, blocker or fixed gate (time, phase, decision, why, an evidence pointer, result), tabs and formulas neutralised, append-only with superseding rows for corrections; after it, `read` checks every row against what happened and summarises leading with what needs the person's attention, then the done check. The file lives under `.claude/.cache/decisions/` at the repository top and the session banner names it; `commit` copies it into the repo only when a reviewer needs the trail. `debug`, `port` and the `implementer` agent now write a done check up front for the same reason. **Why:** the session-end note is one line; a long run needs a trail a person can spot-check in five minutes.
 
+### `cloud-ready` — is this repository set up for sessions nobody watches
+**Purpose:** before a task is handed to a cloud session or a Project thread, find what would let a wrong command or a bad change through while nobody looks. **What it does:** `scripts/state/cloud-ready.sh` reports, read-only, what the repository has for ten points (rules counted, never printed; ignored files named, never opened; from your own settings only whether a key exists); the skill judges what a script cannot (does each instruction say something the code cannot show, which commands here cannot be undone, do the checks run from a fresh clone), asks what it cannot find, and names the three riskiest gaps. `fix` mode works on a new branch, one change at a time with its reason and diff, copying missing starters from `templates/project-claude/` and adding deny rules last. It ends with what only you can do: GitHub branch rules, your own settings, the cloud environment. Setting names live in a dated reference file. **Manual-only.**
+
 ### `agent-evals` — make prompt changes measurable
 **Purpose:** golden tasks with expected tool sequences and outcomes; deterministic assertions first, a calibrated rubric judge only for what cannot be asserted; 3–5 trials with a tolerance (expressed in trials) against a committed baseline; replay mode (recorded fixtures and transcripts, no model call) as the CI regression gate, semi-live mode by hand, live mode behind a flag and a spend budget; injection fixtures paired with a non-injected twin. **Why:** `review-agent`'s rubric demands evals; nothing else in the toolkit built them.
 
@@ -198,7 +208,7 @@ All five read JSON with `jq`, falling back to `python3` and then `node` (with no
 
 ### `format-file.sh` — runs after every file edit
 **Moment:** `PostToolUse` on `Edit|Write`.
-**Does:** prettier on the touched file (TS/JS/JSON/CSS/MD/YAML) when the repo has a prettier config or local install, `eslint --fix` on TS/JS (option `eslint_fix_on_edit`), `ruff format` + `ruff check --fix` on Python when a `ruff.toml`, `.ruff.toml` or `pyproject.toml` with `[tool.ruff]` covers the file. Always exits 0 — it never blocks and swallows tool errors.
+**Does:** prettier on the touched file (TS/JS/JSON/CSS/MD/YAML) when the repo has a prettier config or local install, `eslint --fix` on TS/JS (option `eslint_fix_on_edit`), `ruff format` + `ruff check --fix` on Python when a `ruff.toml`, `.ruff.toml` or `pyproject.toml` with `[tool.ruff]` covers the file. It never blocks, since the edit has already happened, and it swallows tool errors. One case speaks up: when ESLint still reports errors in the file after `--fix`, it exits 2, which shows those errors to Claude while it is still on that file (a broken ESLint config or a timeout stays silent). JavaScript lint is not part of the Stop gate, so this is where it is enforced.
 **Why:** formatting and auto-fixable lint should never be what turns CI red.
 **Tune:** set the plugin option `eslint_fix_on_edit` to `0` if your eslint is slow (env `HOOK_ESLINT_FIX=0` outside a plugin install).
 
@@ -206,7 +216,7 @@ All five read JSON with `jq`, falling back to `python3` and then `node` (with no
 **Moment:** `Stop` (every time Claude ends a turn).
 **Does:** if anything changed vs `main`: greps the lines the branch added for debug leftovers (`.only(`, `fit(`, `debugger`, `breakpoint()`, `DBG-` probe lines); runs the `typecheck` script **only for the packages whose `.ts` files changed, one at a time, under a time budget** (default 150 s — past it, it asks Claude once to run it scoped and then skips that package for the rest of the branch); runs your Python lint if any `.py` changed. On failure it exits 2 with the reason — Claude is **not allowed to stop** and must fix it. On pass it caches a signature of the tree so it doesn't re-run until something changes.
 **Why:** this is the deterministic floor under "the fix loop". The failure arrives while Claude still has the context to fix it, not after push.
-**Safety:** after it blocks once in a turn (`stop_hook_active`) it lets Claude stop, so it cannot loop forever.
+**Safety:** it blocks once in a turn. At the next stop (`stop_hook_active`) it runs the checks once more and lets Claude stop either way, so it cannot loop forever; if something still fails, you get a line naming it ("still failing after one retry") instead of silence. When it blocks it also prints one line on stdout: with stdout empty and stderr saying "No such file", which compilers and linters print, Claude Code takes the hook to be missing and lets Claude stop.
 **Options:** typecheck script name, whole-repo fallback (ideally incremental `tsc -b`), budget seconds, Python lint command and path regex, default branch.
 
 ### `guard-bash.sh` — runs before every shell command
@@ -234,10 +244,10 @@ Each is a Markdown file: frontmatter (name, model, tools, isolation…) plus a s
 
 | Agent | Model | Can edit? | Isolated worktree? | Use it when |
 |---|---|---|---|---|
-| **`explore`** | haiku (cheap, fast) | No | No | Anything that would dump many files into your conversation: "where is X handled", "trace callers of Y". Returns conclusions with `path:line`, not file contents. |
+| **`explore`** | haiku (cheap, fast) | No | No | A broad search across many files, or several lookups at once: "where is X handled", "trace callers of Y". Returns conclusions with `path:line`. For one file or one symbol, reading it directly is quicker. |
 | **`reviewer`** | opus, high effort | No | No | "Review my changes." Fresh context — it hasn't seen the reasoning that produced the code, which is why it catches things. Preloads the two review checklist skills and returns findings in the `pr-self-review` format. |
 | **`design-reviewer`** | opus, high effort | No | No | "Review this screen as someone who did not build it." Opens the captures, drives the states the repo's e2e setup can reach, reads the code behind what it sees and applies the four design skills; in verification mode answers per finding (fixed, not fixed, partly, made worse) and lists regressions from the before and after comparison. `design-pass` uses two separate instances: one to review, one to verify. |
-| **`verifier`** | sonnet | No | No | "Prove it works." Runs lint/typecheck/tests/relevant specs for what changed and returns a table of commands, exit codes and evidence. Never fixes — it is the independent check, and the thing to put behind a `/goal`. |
+| **`verifier`** | sonnet | No | No | "Prove it works." Follows the repository's recorded `verify` recipe when there is one, runs lint/typecheck/tests/relevant specs for what changed, restates each claim so it can fail and compares base and change for a claimed fix. Returns a table of commands, exit codes and evidence and one verdict: ready, not ready or inconclusive. Never fixes — it is the independent check, and the thing to put behind a `/goal`. |
 | **`spec-writer`** | sonnet | Only e2e + evidence dirs | No | A UI change needs its Playwright spec. Reads two existing specs first and matches their conventions; prioritises the risky states (failed read, 403, partial success). |
 | **`implementer`** | opus | Yes | **Yes** — branches from `main` | One *independent* unit of work, start to commit, in parallel with others. Not for splitting a ticket you're mid-way through: its worktree can't see your uncommitted changes. |
 | **`debugger`** | sonnet | Yes | No | A long or noisy debugging hunt. Runs the `debug` loop (preloaded) in its own context and returns root cause, fix, regression test and what was ruled out. Stage/commit nothing. |
@@ -248,26 +258,28 @@ Why "No" on worktree isolation for most of them: they need to see *your current 
 
 ## `settings.json` (per repo, from the template)
 
-**`enabledPlugins`** — `dimi@dimi-skills: true`, so collaborators get the plugin; each still runs `claude plugin install dimi@dimi-skills --scope project` once. No `hooks` block: the plugin registers the hooks, and declaring them here too would run them twice.
+**`enabledPlugins`** — `dimi@dimi-skills: true`, so collaborators get the plugin; each still runs `claude plugin install dimi@dimi-skills --scope project` once.
+
+**`hooks`** — one entry: a Stop hook that runs `.claude/hooks/on-stop.sh`. The plugin registers every other hook, and declaring those here too would run them twice. This one exists because a cloud session does not load the plugin: there it runs `scripts/check.sh`, sends Claude back with the output while it fails, and lets Claude stop after three tries so a check that can never pass does not hold a session for hours. On your own machine it exits on its first line, because hooks run outside the sandbox and the plugin's Stop gate already covers local turns.
 
 **`permissions`** —
-- `allow`: commands Claude may run without asking: read-only git (`status`, `diff`, `log`…), `gh pr view/checks`, your lint/typecheck/test scripts, `ruff check`/`ruff format --check`/`pytest`, `prettier --check`, reading any file, editing under `apps/`, `services/`, `packages/`. This is what makes fix loops fast — Claude doesn't stop to ask before running `tsc`. A `*` in a rule matches any text, spaces included, so a wildcard in the middle (`pnpm --filter * test*`) would also allow `pnpm --filter x exec <anything> test`; the starter therefore ends every allow rule with its wildcard (or has none), denies, per subcommand, the options that turn an allowed git command into a write, a command run or a secret read (`--output`, `--ext-diff` and any `.env` path on `diff`/`log`/`show`; `--no-index` on `diff`; `--upload-pack`, `--exec` on `fetch`/`pull`/`clone`/`ls-remote`; `+refspec`, `--force`, `-f` on `fetch`), and filtered per-package runs ask once (allow them for a named package, e.g. `Bash(pnpm --filter ./apps/web typecheck)`). Allows match by prefix, so a writing flag after the allowed one still matches: `ruff check --fix` and `prettier --check . --write` run without asking.
-- `deny`: `Agent(fork)` (stops Claude spawning copies of itself on its own — fork mode is on by default since v2.1.302 and is the usual reason for "several shells working at once"; your named agents are unaffected), force pushes, `--no-verify`, reading `.env*` (at the root and in any folder; this also blocks reading `.env.example`, while writing it is unaffected) and key files. These are coarse prefix matches on the command text — a reordered flag or a `+refspec` push slips past them — so the real backstop is the plugin's Bash guard hook, which parses the command; the deny list only catches the obvious forms early.
+- `allow`: read-only git (`status`, `diff`, `log`…) and `gh pr view/checks/diff`, nothing else. Auto mode is the default permission mode and approves a repository's own lint, typecheck and test commands by itself; a specific allow rule skips its classifier, so a rule for a test runner lets whatever that command starts run unchecked. In manual mode, add the commands you approve often to your own `.claude/settings.local.json`. A `*` in a rule matches any text, spaces included, so every allow rule ends with its wildcard (or has none), and the deny list names, per subcommand, the options that turn an allowed git command into a write, a command run or a secret read (`--output`, `--ext-diff` and any `.env` path on `diff`/`log`/`show`; `--no-index` on `diff`; `--upload-pack`, `--exec` on `fetch`/`pull`/`clone`/`ls-remote`; `+refspec`, `--force`, `-f` on `fetch`).
+- `deny`: what cannot be taken back, plus the files that decide what passes. `Agent(fork)` (stops Claude spawning copies of itself on its own — fork mode is on by default since v2.1.302 and is the usual reason for "several shells working at once"; your named agents are unaffected); force pushes and `--no-verify`; commands that throw away uncommitted work (`reset --hard`, `checkout --`, `restore`, `clean`, `stash drop/clear`); `gh pr merge` and merges through `gh api`; `npm publish`/`pnpm publish`; reading `.env*` (at the root and in any folder; this also blocks reading `.env.example`, while writing it is unaffected) and key files; and edits to `.claude/hooks/`, `.claude/settings*.json`, `scripts/check.sh` and `tests/acceptance/`, so a check cannot be edited until it passes. Add the repository's own publish, deploy and delete commands. Bash rules are coarse matches on the command text — a reordered flag, `git checkout .` or `sh -c '…'` slips past them — so the backstops are the plugin's Bash guard hook, which parses the command, and the sandbox, which limits what a running command can reach.
 
-The judgment call: `Edit(apps/**)` etc. means Claude edits those trees without asking. Remove those three lines if your team prefers approving edits.
+Deny rules hold in every permission mode and are checked before the auto mode classifier. They and the hook come along to a cloud session with one repository; a Project thread in the cloud reads `CLAUDE.md` but not this file, so there the pull request's CI, `CODEOWNERS` and review are what stop a bad change.
 
 ---
 
 ## `CLAUDE.md.snippet`
 
-Lines to merge into your `CLAUDE.md`: the commands, a **Speed** section (narrowest check, heavy commands one at a time, no agents or forks for checks, one task per session), the workflow (which skill when), the "after two failed corrections, `/clear`" habit, what to preserve when compacting, and three repo gotchas drawn from the review. Keep the whole `CLAUDE.md` under ~200 lines — the official guidance is that long files get ignored. Run `/doctor` after merging; it proposes cuts.
+Lines to merge into your `CLAUDE.md`: the commands, a **Speed** section (narrowest check, heavy commands one at a time, no agents or forks for checks, one task per session), the core loop (the full list is `/dimi:help`), what done means and which files are off limits (the lines a Project thread reads, since it does not load the settings file), the "after two failed corrections, `/clear`" habit, and three repo gotchas drawn from the review. Keep the whole `CLAUDE.md` under ~200 lines — the official guidance is that long files get ignored. Run `/doctor` after merging; it proposes cuts.
 
 ---
 
 ## How a ticket flows through all of this
 
 1. `/dimi:plan-from-ticket PROJ-1234` → two-page plan with a test list and commit steps.
-2. Implement. `format-file.sh` tidies every edit; `guard-bash.sh` stops the dangerous commands; `explore` keeps searches out of your context.
+2. Implement. `format-file.sh` tidies every edit; `guard-bash.sh` stops the dangerous commands; `explore` takes the broad searches.
 3. Claude says "done" → `stop-check.sh` runs typecheck/lint/leftovers; if red, Claude keeps going.
 4. UI involved → `/dimi:ui-design` while building a new screen; `/dimi:ui-states-review` before committing; a chat or agent screen → `/dimi:agent-ui-review` as well; `/dimi:ui-critique`, `/dimi:ux-copy` and `/dimi:accessibility-audit` when the screen needs a design, copy or accessibility pass, or `/dimi:design-pass` to review and fix it in one bounded run; missing specs → `spec-writer`.
 4b. `/dimi:tidy` → working notes out, why-comments kept, diff proven comment-only.
@@ -289,7 +301,7 @@ Three usual causes, in order of likelihood, and what the plugin does about each:
 2. **Parallel heavy commands**: typecheck in one shell, tests in another, lint in a third — Node processes fighting for CPU, each slower than alone. The `CLAUDE.md` snippet's **Speed** section, the `verifier` and `implementer` agents and `pr-self-review` all say: heavy checks one at a time, scoped to the touched package.
 3. **Whole-repo checks on every turn**: the Stop hook typechecks **only the packages whose `.ts` files changed**, one at a time, under a time budget (option `typecheck_budget_s`, default 150 s). Past the budget it asks Claude once to run it scoped and then skips that package for the rest of the branch. If your packages have no `typecheck` script, set the whole-repo fallback option to something incremental (`pnpm exec tsc -b`), or the gate silently does nothing.
 
-Then look at the session: `/context` shows how full the window is (full = slow and forgetful → `/clear`); `/effort` may be higher than the task needs; `/model` may be on Opus for a Sonnet-shaped task (`opusplan`). After two failed corrections on one issue, `/clear` and restate.
+Then look at the session: `/usage` shows where the time and tokens went, by skill, plugin and subagent; `/context` shows what is loaded (a very long session on several unrelated tasks → `/clear`); `/effort` may be higher than the task needs; `/model` may be on Opus for a Sonnet-shaped task (`opusplan`). After two failed corrections on one issue, `/clear` and restate.
 
 ## Testing the hooks before a release
 
@@ -314,7 +326,7 @@ Run it twice: once with GNU tools on PATH and once with a PATH that lacks `timeo
 
 ## Beyond the plugin: habits and personal settings worth adopting
 
-Nothing below lives in the repo. These are things you type, or set once on your machine. They are drawn from Anthropic's best-practices guide, the Claude Code team's own power-user tips, and current practitioner write-ups (Oct 2026). Grouped by the moment you'd use them.
+Nothing below lives in the repo. These are things you type, or set once on your machine. They are drawn from Anthropic's best-practices guide, the Claude Code team's own power-user tips and current practitioner write-ups, as of 21 December 2026. Grouped by the moment you'd use them.
 
 ### Starting work
 
@@ -330,10 +342,10 @@ Nothing below lives in the repo. These are things you type, or set once on your 
 | Habit | How | Why |
 |---|---|---|
 | **Ask for fixes as a goal, not a prompt** | `/goal pnpm typecheck exits 0 and the touched tests pass; stop after 20 turns` | A separate evaluator re-checks after each turn; Claude iterates without you re-prompting. The Stop hook is the floor; `/goal` is the ceiling. |
-| **Delegate anything that dumps text** | *"use the explore subagent to find…"*, or append **"use subagents"** to a request to apply more compute. | Keeps file dumps and logs out of your main context — the scarce resource. |
+| **Delegate for a reason** | *"use the explore subagent to find…"* for a broad search, parallel independent work, or a review by an agent that has not seen the reasoning. | A subagent is not a smarter answer: it runs the same model or a smaller one, starts cold and spends tokens from the same usage. It pays when the work is parallel, the output is noisy, or independence is the point. |
 | **Side questions without polluting context** | `/btw <question>` | Answered from current context, never enters history. |
 | **Correct early; after two failed corrections, stop** | `Esc` to interrupt. `Esc Esc` / `/rewind` to restore code and conversation to a checkpoint. After two failed corrections: `/clear`, then one better prompt incorporating what you learned. | Failed attempts stay in context and skew later reasoning. A clean session with a better prompt almost always beats a long session with accumulated corrections. |
-| **Compact deliberately** | `/compact focus on <X>`; or `/rewind` → *Summarize from here / up to here*. Or have Claude write `HANDOFF.md` and start fresh from it. | Auto-compaction fires when the session is least sharp. Choosing what survives beats letting it choose. |
+| **Clear between unrelated tasks** | `/clear` (or `/clear <name>` so `/resume` finds it). `/compact focus on <X>` when one long task must go on. | Current models hold a large window and compact by themselves, so context no longer needs managing turn by turn. An unrelated task still rides along on every request and blurs the session; a rule said only in conversation can be lost at a compaction, so a rule that matters lives in a deny rule or a hook. |
 | **Re-plan instead of patching** | When a session goes sideways, go back to plan mode rather than correcting mid-stream. | The Claude Code team's rule. |
 | **Have Claude show evidence, not claims** | *"Run the tests and show me the output"*; *"diff behaviour between main and this branch"*; *"take a screenshot and compare to the design, list the differences, fix them"*. Or *"use the verifier subagent"*. | Reviewing evidence is faster than re-running checks yourself, and it works for sessions you weren't watching. |
 | **Don't accept the first answer** | *"Validate your understanding before opening a PR"*; after a weak attempt: *"discard this and implement the elegant solution"*; `/simplify` after a change. | The first draft is rarely the one you'd merge. |
@@ -353,8 +365,8 @@ Nothing below lives in the repo. These are things you type, or set once on your 
 
 | Setting | How | Why |
 |---|---|---|
-| **Opus for everything, by default** | `/model`. The team's reasoning: it needs less steering and handles tools better, so it's faster *overall* despite slower tokens. | Fewer corrections beats faster tokens. |
-| **Effort by task** | `/effort xhigh` for complex agentic coding; `max` for hard debugging or architecture, per session only (it burns usage fast). `/effort auto` lets Claude choose. | Spend thinking where it pays. |
+| **Leave the default model** | `/model` only when a task calls for it: a stronger model for a hard problem, a smaller one for routine work or simple subagents. | The default handles most coding. Fewer corrections beats faster tokens, and cheaper tokens beat an oversized model on a rename. |
+| **Effort is the control** | Default (medium) for most work. `/effort high` or `xhigh` for a subtle case (a bug in unfamiliar code, a flaky test, a schema change with many readers); `low` for quick back-and-forth; `max` for hard problems run without you, per session only. | "Think hard" and "be thorough" in a prompt are ordinary text; the effort level is what changes the thinking. Higher levels overthink ordinary tasks and burn usage. |
 | **`opusplan`** | `/model opusplan` — Opus plans, Sonnet executes. | Cheaper middle of a ticket. |
 | **Fast mode for tight loops** | `/fast` on Opus — up to 2.5× faster at a higher per-token price. | Interactive debugging, not long runs. |
 | **Switch per task, not per message** | Changing model, effort or fast mode invalidates the prompt cache. | Caching is where speed and cost come from. |
@@ -364,15 +376,29 @@ Nothing below lives in the repo. These are things you type, or set once on your 
 
 | Setting | How | Why |
 |---|---|---|
-| **Pre-approve safe commands instead of skipping permissions** | `/permissions` — allowlist with wildcards (`Bash(pnpm test *)`), checked into `.claude/settings.json` (the per-repo template does this). `/sandbox` for OS-level isolation with fewer prompts. Auto mode is now the default: a classifier approves routine actions and flags risky ones. | Fewer prompts with an auditable list, not `--dangerously-skip-permissions`. |
+| **Let auto mode approve; deny what cannot be undone** | Auto mode is the default: a classifier approves routine actions and blocks risky ones, so an allowlist is rarely needed; a specific allow rule skips the classifier, so prune old ones in `/permissions`. Put what cannot be undone in deny rules (the per-repo template does this), `/auto-mode-setup` to say which repositories and hosts you trust, `/sandbox` to limit what a running command can reach. | Fewer prompts without `--dangerously-skip-permissions`, and the rules that matter do not depend on a model. |
 | **Chrome extension** | `claude --chrome`, `/chrome` for status. Desktop app has a built-in browser. | The team uses it on every web task to look at the UI and console after a change. Keep Playwright as the repeatable suite. |
 | **Code-intelligence plugin for TypeScript** | `/plugin` → code intelligence. | Symbol navigation and error detection right after edits. |
 | **GitHub app + Code Review** | `/install-github-app`; add a `REVIEW.md` mirroring the `pr-self-review` policy block. Then `@claude fix the failing check` on PRs. | Automatic first-pass review post-push — the safety net behind your pre-push gate. |
 | **Auto-memory and `CLAUDE.md` as a learning log** | End corrections with *"update CLAUDE.md so this doesn't happen again"*. `/memory` to see what Claude saved. `/doctor` proposes cuts when `CLAUDE.md` grows. | The team calls this "compounding engineering": the error rate falls over months. |
-| **Status line and notifications** | `/statusline` (shows context usage — the resource you're managing), `/color` to tell sessions apart, terminal notifications on. | You can't manage context you can't see. |
+| **Status line and notifications** | `/statusline`, `/color` to tell sessions apart, terminal notifications on. `/usage` shows where usage went, by skill, plugin and subagent. | With several sessions running, the question is which one needs you and which one is spending. |
 | **Output styles when learning a codebase** | `/config` → *Explanatory* (shows reasoning) or *Learning*. | Useful in unfamiliar code; turn off for speed. |
 | **Routines and loops** | `/loop 10m check CI on this PR and fix failures` (local, session-scoped). `/schedule` for cloud jobs that run with the laptop closed (nightly triage, docs from yesterday's PRs). | Babysitting is a machine's job. |
 | **Remote control** | `claude remote-control` / the mobile app's Code tab; `--teleport` to move a cloud session to your machine. | Nudge a long run from your phone. |
+
+### What you can stop doing
+
+| Old habit | Why it is no longer needed | What does the job now |
+|---|---|---|
+| Managing the context window turn by turn | Large windows and automatic compaction | `/clear` between unrelated tasks |
+| `IMPORTANT`, `NEVER`, all caps in `CLAUDE.md` or a skill | Current models apply emphasis too widely and go off track | A plain sentence with the reason; a rule with no exceptions is a deny rule, a hook or a CI check |
+| "Think hard", "be thorough", "keep going" | Ordinary text to the model | The effort level; `/goal` or a Stop hook for unattended runs |
+| Delegating to a subagent for a better answer | Same model, cold start, more tokens | Delegate for parallel work, noisy output or an independent review |
+| Describing the architecture and folders in `CLAUDE.md` | Claude reads the code, and the description goes stale | Only what the code cannot show: commands, decisions, traps |
+| Approving every command, or skipping permissions | Auto mode's classifier approves routine actions | Deny rules for what cannot be undone, the sandbox, a cloud session for long runs |
+| A long allow list | A specific allow rule skips the classifier | Prune it in `/permissions` |
+
+This repository's own lint (`tools/repo-lint.py`, rules `emphasis` and `effort-nudge`) keeps the second and third rows out of the skills. Run `/doctor prompt-audit` on a repository's `CLAUDE.md` and skills whenever the model changes: that is when instructions go stale.
 
 ### Three failure patterns to recognise (official list)
 

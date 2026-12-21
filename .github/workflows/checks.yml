@@ -39,3 +39,5 @@ jobs:
         run: bash tools/test-hooks.sh
       - name: UI lint tests
         run: bash tools/test-ui-lint.sh
+      - name: Script tests
+        run: bash tools/test-scripts.sh

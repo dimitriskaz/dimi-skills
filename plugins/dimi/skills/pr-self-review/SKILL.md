@@ -201,6 +201,8 @@ Then record it as the newest report, wherever `Out` is: `bash ${CLAUDE_PLUGIN_RO
 
 Offer to fix. Severity order; one finding per commit with the ticket key; Minors never mixed into behaviour commits. Ask the author to run `/dimi:tidy`, or follow `${CLAUDE_PLUGIN_ROOT}/skills/tidy/SKILL.md` §1–4 inline, before the commits so working notes never reach the reviewer. After fixing, re-run the gate (including local checks) and update the report in re-run mode. Commit or push only when the author says so.
 
+**Bounded.** Blockers and Should-fix findings are fixed; Minors are listed and fixed only when the author picks them, because a reviewer always finds something and fixing all of it adds commits and abstraction nobody asked for. The reviewers report five Minors at most. A re-run looks at what the fixes changed and at the open ids, not at the whole diff again. After two fix rounds, stop and give the author what is still open with the reason, instead of starting a third.
+
 Then draft, ready to paste, by the rules in `${CLAUDE_PLUGIN_ROOT}/skills/prose/SKILL.md`:
 - **Commit message(s)** in `COMMIT_FORMAT`, one per proposed commit, body listing the files and the why.
 - **PR description**: what changed and why; how it was tested (which local checks ran, which specs, N of M; what CI will add); known limitations and deferred findings with ticket references; product decisions a reviewer should confirm (defaults, visibility choices). Reviewers trust a PR more when the author has already said where the bodies are.

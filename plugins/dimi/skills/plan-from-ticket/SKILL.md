@@ -83,6 +83,13 @@ Answer each heading in writing. "N/A" is a valid answer only with a reason.
 
 **First run the tests.** Before any change, run the suites for the packages you will touch and record the baseline. A failure you did not cause is not yours to chase mid-ticket; note it as a follow-up. Then work red/green where the change is a fix: write the failing test, watch it fail, the author commits it (`test(<KEY>): …`), implement.
 
+**Acceptance tests come first, and the author reads them.** For a change that will be built unattended, or one where several different results would all look reasonable, write the acceptance tests before any code: a small set that checks the result from the outside, the way a user meets it, so any good solution passes. Show which fail today and why, then stop for the author's review; they are far shorter to read than the finished change. Once committed they decide what passes and are off limits to the build (the per-repo template denies edits to `tests/acceptance/`); a test that looks wrong is reported, not changed.
+
+Unit tests can all pass while the feature is broken. Prefer the kinds that are hard to fool:
+- **End-to-end**: goes through a real flow.
+- **Property**: generates many inputs to break something that must always hold.
+- **Differential**: sends the same input to the old code and the new and compares what comes back. The right kind for a migration or a rewrite: record today's outputs for generated inputs before changing anything.
+
 List the tests **that would fail without this change**, grouped:
 - Acceptance: one test per acceptance criterion.
 - Lenses: cap/truncation behaviour; second identical run; retry after partial failure; concurrent run; failed optional read; cross-tenant refusal; gate on the alternate write path; validation rejects malformed settings.
