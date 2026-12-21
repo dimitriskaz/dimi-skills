@@ -13,6 +13,7 @@ Enforcement that travels to cloud sessions, where the plugin is not loaded, and 
 - `reviewer`: reports five Minors at most and gives the rest as a count; given an earlier report, it reviews what changed since and re-checks the open ids.
 - `pr-self-review`: the fix loop is bounded. Minors are listed and fixed only when the author picks them, a re-run looks at what the fixes changed, and after two fix rounds it stops and hands over what is open. `address-review`: a new Minor from the validation run is listed, not fixed, and the round stops after two validation runs.
 - Repository tooling: `tools/repo-lint.py` lets the template register only that Stop hook and requires its cloud-only line; `tools/test-hooks.sh` runs the hook against scratch repositories (local, failing, three tries, passing, missing check script).
+- Repository tooling: a `verify` skill for this repository (`.claude/skills/verify/`, not shipped) that checks a change by running the plugin as a user does. `tools/verify-setup.sh` installs the plugin from the checkout into a throwaway Claude Code configuration and makes a scratch repository with test data; `tools/verify-shot.js` takes a screenshot of a page without a screen.
 - README, template README and guide describe the new files, the allow and deny lists and what reaches a cloud session and a Project thread.
 
 ## 1.18.0 - 2026-12-17
