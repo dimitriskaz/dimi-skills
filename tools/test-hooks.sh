@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests for the two hooks that run on every turn: scripts/stop-check.sh (Stop) and scripts/guard-bash.sh (PreToolUse).
+# Tests for the two hooks that run on every turn: scripts/stop-check.sh (Stop) and scripts/guard-bash.sh (PreToolUse),
+# and for the Stop hook the per-repo template adds for cloud sessions.
 #
 #     bash tools/test-hooks.sh
 #
@@ -43,6 +44,13 @@ stop() {
   local out rc
   out=$(printf '{"stop_hook_active":%s}' "${4:-false}" | bash "$SCRIPTS/stop-check.sh" 2>&1); rc=$?
   check "stop: $1" "$2" "$rc" "$out" "${3:-}"
+}
+
+# cloud_stop <name> <expected status> <CLAUDE_CODE_REMOTE> [<text the output must contain>]: the template's Stop hook.
+cloud_stop() {
+  local out rc
+  out=$(CLAUDE_CODE_REMOTE="$3" bash "$ROOT/templates/project-claude/.claude/hooks/on-stop.sh" 2>&1 </dev/null); rc=$?
+  check "cloud stop: $1" "$2" "$rc" "$out" "${4:-}"
 }
 
 # guard <expected status> <command>: the command is passed as JSON, from the scratch repository.
@@ -168,6 +176,25 @@ for READER in jq python3 node; do
   export _JSON_TOOL="$READER"   # scripts/lib.sh json_tool keeps a reader that is already chosen
   run_cases
 done
+
+# The template's Stop hook for cloud sessions (templates/project-claude/.claude/hooks/on-stop.sh). It reads no JSON.
+# It keeps its try count in /tmp/check.tries, as the script a repository copies does.
+READER=template
+new_repo; cd "$REPO" || exit 1
+mkdir scripts; rm -f /tmp/check.tries
+printf 'echo "boom from the checks"; exit 1\n' > scripts/check.sh
+cloud_stop "a local session never runs the checks" 0 ""
+cloud_stop "failing checks send Claude back" 2 true "boom from the checks"
+cloud_stop "second failure" 2 true "Checks failed"
+cloud_stop "third failure" 2 true
+cloud_stop "after three tries Claude may stop" 0 true "still failing after three tries"
+cloud_stop "the count starts again" 2 true
+printf 'exit 0\n' > scripts/check.sh
+cloud_stop "passing checks let Claude stop" 0 true
+RAN=$((RAN + 1)); [ ! -e /tmp/check.tries ] || { FAILS=$((FAILS + 1)); echo "FAIL [template] cloud stop: a pass must clear the try count"; }
+rm -f scripts/check.sh
+cloud_stop "a missing check script blocks, never reads as a broken hook" 2 true
+rm -f /tmp/check.tries /tmp/check.log
 
 # No JSON reader at all: the gate and the guard are inactive and must say nothing and exit 0.
 READER=none; export _JSON_TOOL=

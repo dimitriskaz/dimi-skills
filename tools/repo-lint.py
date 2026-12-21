@@ -128,9 +128,16 @@ for label, n in (("skills", n_skills), ("agents", n_agents)):
     if m and int(m.group(1)) != n:
         fail("count-drift", ROOT / "docs" / "guide.md", f"The folder layout says {m.group(1)} {label}; there are {n}.")
 
-for f in (ROOT / "templates").rglob("*"):
-    if f.is_file() and f.suffix == ".json" and '"hooks"' in f.read_text():
-        fail("template-hooks", f, "The per-repo template must not register hooks; they live in hooks/hooks.json or they run twice.")
+# The template may register one hook: a Stop hook that runs its own on-stop.sh, which does nothing outside a
+# cloud session. Anything else would run beside the plugin's hooks on every local turn.
+for f in (ROOT / "templates").rglob("*.json"):
+    hooks = json.loads(f.read_text()).get("hooks", {})
+    cmds = [" ".join([h.get("command", "")] + h.get("args", [])) for groups in hooks.values() for g in groups for h in g.get("hooks", [])]
+    if set(hooks) - {"Stop"} or any(".claude/hooks/on-stop.sh" not in c for c in cmds):
+        fail("template-hooks", f, "The per-repo template may register only a Stop hook that runs .claude/hooks/on-stop.sh; the plugin's hooks live in hooks/hooks.json or they run twice.")
+    script = f.parent / "hooks" / "on-stop.sh"
+    if hooks and not (script.is_file() and '[ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0' in script.read_text()):
+        fail("template-hooks", script, "The template's Stop hook must exit 0 outside a cloud session: keep the CLAUDE_CODE_REMOTE line, or it runs beside the plugin's Stop gate.")
 
 log = subprocess.run(["git", "-C", str(ROOT), "log", "-30", "--format=%H%n%B"], capture_output=True, text=True).stdout
 if re.search(r"Claude-Session:|claude\.ai/code/session_", log):
