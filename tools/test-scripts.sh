@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# Tests for the scripts the skills run: review.sh, docs-check.sh, decision-log.sh, wrapped.py and state/cloud-ready.sh.
+#
+#     bash tools/test-scripts.sh
+#
+# Each case runs a script against a scratch git repository and checks its exit status and what it printed; every
+# script has a case it must pass and a case it must refuse. Exit status 1 when any case fails.
+# Repository tooling, not shipped with the plugin.
+set -u
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+SCRIPTS="$ROOT/plugins/dimi/scripts"
+WORK=$(mktemp -d); WORK=$(cd "$WORK" && pwd -P)
+trap 'rm -rf "$WORK"' EXIT
+FAILS=0; RAN=0
+
+for v in $(env | sed -n 's/^\(CLAUDE_PLUGIN_OPTION_[A-Z_]*\|GUARD_[A-Z_]*\|STOP_[A-Z_]*\)=.*/\1/p'); do unset "$v"; done
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+
+# new_repo: one commit on main, an origin that has it, a feature branch checked out. Each sits in its own folder,
+# because review.sh writes beside the checkout.
+new_repo() {
+  local d; d=$(mktemp -d "$WORK/case.XXXXXX"); REPO="$d/app"; mkdir "$REPO"
+  (
+    cd "$REPO" && git init -q -b main && echo base > base.txt && git add base.txt \
+      && git commit -q -m 'chore(PROJ-1): init' && git remote add origin "$REPO" && git fetch -q origin \
+      && git checkout -q -b feat/PROJ-2
+  ) || { echo "could not create a scratch repository"; exit 1; }
+  cd "$REPO" || exit 1
+}
+
+# run <command…>: OUT (stdout and stderr) and RC of the command.
+run() { OUT=$("$@" 2>&1); RC=$?; }
+# rc <name> <expected status>: the last run's status.
+rc() { RAN=$((RAN + 1)); [ "$RC" = "$2" ] || { FAILS=$((FAILS + 1)); echo "FAIL $1: expected exit $2, got $RC | $(printf '%s' "$OUT" | head -3 | tr '\n' ' ')"; }; }
+# has <name> <text> / lacks <name> <text>: the last run's output.
+has() { RAN=$((RAN + 1)); printf '%s' "$OUT" | grep -qF -- "$2" || { FAILS=$((FAILS + 1)); echo "FAIL $1: output lacks '$2' | $(printf '%s' "$OUT" | head -3 | tr '\n' ' ')"; }; }
+lacks() { RAN=$((RAN + 1)); ! printf '%s' "$OUT" | grep -qF -- "$2" || { FAILS=$((FAILS + 1)); echo "FAIL $1: output has '$2'"; }; }
+# file_has <name> <file> <text>
+file_has() { RAN=$((RAN + 1)); grep -qF -- "$3" "$2" 2>/dev/null || { FAILS=$((FAILS + 1)); echo "FAIL $1: $2 lacks '$3'"; }; }
+
+# ---------------------------------------------------------------- review.sh ----
+new_repo; OUTDIR="$(dirname "$REPO")/out"
+echo 'export const a = 1' > tracked.ts; git add tracked.ts; echo 'export const b = 2' > untracked.ts
+run bash "$SCRIPTS/review.sh" build self-review "$OUTDIR" main DEMO-ONLY '' '[A-Z]+-[0-9]+' ''
+rc "review build" 0
+has "review build prints the diff path" "Diff: $OUTDIR/review.diff"
+has "review build prints the report path" "Report: $OUTDIR/self-review-feat%2FPROJ-2.md"
+has "review build counts the untracked file" "1 untracked"
+file_has "review build: a staged file is in the diff" "$OUTDIR/review.diff" "tracked.ts"
+file_has "review build: an untracked file is in the diff" "$OUTDIR/review.diff" "untracked.ts"
+
+run bash "$SCRIPTS/review.sh" gates "$OUTDIR"
+rc "review gates, clean change" 0
+lacks "review gates, clean change: no demo marker" "DEMO-ONLY("
+printf '// DEMO-ONLY(checkout): hard-coded rate\nconst api_key = "sk_live_0123456789abcdefghij";\n' > shortcut.ts
+printf 'TOKEN=x\n' > .env; echo notes > plan.md
+bash "$SCRIPTS/review.sh" build self-review "$OUTDIR" main DEMO-ONLY '' '[A-Z]+-[0-9]+' '' >/dev/null 2>&1
+run bash "$SCRIPTS/review.sh" gates "$OUTDIR"
+rc "review gates, planted problems" 0
+has "review gates report a demo marker" "shortcut.ts:1:// DEMO-ONLY(checkout)"
+has "review gates report a secret-shaped line" "shortcut.ts:2:"
+lacks "review gates mask the secret's value" "sk_live_0123456789abcdefghij"
+has "review gates report an untracked secret file" ".env"
+has "review gates report a working note" "plan.md"
+RAN=$((RAN + 1)); ! grep -q 'TOKEN=x' "$OUTDIR/review.diff" || { FAILS=$((FAILS + 1)); echo "FAIL review build: the content of an untracked .env is in the diff"; }
+
+run bash "$SCRIPTS/review.sh" notes "$OUTDIR" ''
+rc "review notes" 0
+echo '// PROJ-2: as discussed with the customer' > note.ts
+bash "$SCRIPTS/review.sh" build self-review "$OUTDIR" main DEMO-ONLY '' '[A-Z]+-[0-9]+' '' >/dev/null 2>&1
+run bash "$SCRIPTS/review.sh" notes "$OUTDIR" ''
+has "review notes report a ticket key in a comment" "note.ts:1:"
+run bash "$SCRIPTS/review.sh" notes "$OUTDIR" '(unclosed'
+rc "review notes refuse a broken customer-terms regex" 1
+
+awk 'BEGIN { for (i = 0; i < 12; i++) print "line " i }' > long.ts
+run bash "$SCRIPTS/review.sh" sizes "$OUTDIR" 10
+rc "review sizes" 0
+has "review sizes flag a file past the limit" "long.ts  <-- crossed 10 in this change"
+lacks "review sizes leave a short file alone" "tracked.ts  <--"
+
+run bash "$SCRIPTS/review.sh" record "$OUTDIR"
+rc "review record refuses before the report exists" 1
+run bash "$SCRIPTS/review.sh" latest main
+has "review latest, no report yet" "no self-review report for this checkout"
+printf '# Self-review\nBranch: feat/PROJ-2 · HEAD: x · Tree: y\n' > "$OUTDIR/self-review-feat%2FPROJ-2.md"
+run bash "$SCRIPTS/review.sh" record "$OUTDIR"
+rc "review record" 0
+run bash "$SCRIPTS/review.sh" latest main
+has "review latest names the recorded report" "$OUTDIR/self-review-feat%2FPROJ-2.md"
+has "review latest prints its branch line" "Branch: feat/PROJ-2"
+run bash "$SCRIPTS/review.sh" worklist "$OUTDIR"
+rc "review worklist refuses before the worklist exists" 1
+echo rows > "$OUTDIR/review-worklist-feat%2FPROJ-2.md"
+run bash "$SCRIPTS/review.sh" worklist "$OUTDIR"
+rc "review worklist" 0
+has "review worklist is already beside the report" "already beside"
+run bash "$SCRIPTS/review.sh" gates "$WORK/nowhere"
+rc "review gates refuse a folder with no context" 1
+run bash "$SCRIPTS/review.sh" nonsense
+rc "review refuses an unknown step" 2
+
+# ---------------------------------------------------------------- docs-check.sh ----
+D="$WORK/docs"; mkdir -p "$D/img"; printf 'png' > "$D/img/list.png"
+printf -- '---\ntitle: Invoices\ndescription: How to send an invoice.\n---\n\nOpen **Invoices** and choose **New**.\n\n![The invoice list with one draft](img/list.png)\n' > "$D/invoices.md"
+run bash "$SCRIPTS/docs-check.sh" "$D" '[A-Z]+-[0-9]+'
+rc "docs-check, a clean page" 0
+has "docs-check, a clean page: nothing to fix" "docs-check: 0 to fix in 1 pages and 1 images"
+printf -- '---\ntitle: Setup\ndescription: First steps.\n---\n\nSee PROJ-12 and open http://localhost:3000 first.\n\n![](img/missing.png)\n' > "$D/setup.md"
+run bash "$SCRIPTS/docs-check.sh" "$D" '[A-Z]+-[0-9]+'
+rc "docs-check, a page with internal details" 1
+has "docs-check reports the ticket key" "(ticket key)"
+has "docs-check reports the local host" "(local or preview host)"
+has "docs-check reports the missing image" "image img/missing.png does not exist"
+has "docs-check reports the missing alt text" "has no alt text"
+printf 'no front matter here\n' > "$D/setup.md"
+run bash "$SCRIPTS/docs-check.sh" "$D" none
+rc "docs-check, a page without front matter" 1
+has "docs-check reports the missing front matter" "no front matter"
+rm "$D/setup.md"; echo '{}' > "$D/scenes.json"
+run bash "$SCRIPTS/docs-check.sh" "$D" none
+rc "docs-check, an internal file in the published folder" 1
+run bash "$SCRIPTS/docs-check.sh" "$WORK/no-such-folder" none
+rc "docs-check refuses a folder that does not exist" 2
+
+# ---------------------------------------------------------------- decision-log.sh ----
+new_repo
+run bash "$SCRIPTS/decision-log.sh" read
+has "decision-log read before any row" "no decision log for this repository"
+run bash "$SCRIPTS/decision-log.sh" start 'migrate the parser · done: zero callers'
+rc "decision-log start" 0
+LOG="$OUT"
+run bash "$SCRIPTS/decision-log.sh" path
+has "decision-log path matches start" "$LOG"
+run bash "$SCRIPTS/decision-log.sh" add 'step 1' "$(printf 'two\tcells\nand a line')" '=SUM(A1)' 'a.ts:3' green
+rc "decision-log add" 0
+has "decision-log add counts the row" "logged row 2"
+RAN=$((RAN + 1)); [ "$(awk -F'\t' 'NR == 3 { print NF }' "$LOG")" = 6 ] || { FAILS=$((FAILS + 1)); echo "FAIL decision-log add: a tab or newline in a cell must not add columns or rows"; }
+file_has "decision-log add neutralises a formula" "$LOG" "'=SUM(A1)"
+run bash "$SCRIPTS/decision-log.sh" add 'too' 'few'
+rc "decision-log add refuses missing cells" 2
+run bash "$SCRIPTS/decision-log.sh" 'done' 'probably fine' 'x'
+rc "decision-log done refuses a verdict that is not met or not met" 2
+run bash "$SCRIPTS/decision-log.sh" 'done' 'not met: two callers left' 'grep -c oldParser'
+rc "decision-log done" 0
+file_has "decision-log done, not met, stays open" "$LOG" "$(printf 'grep -c oldParser\topen')"
+run bash "$SCRIPTS/decision-log.sh" read
+has "decision-log read shows this run" "migrate the parser"
+run bash "$SCRIPTS/decision-log.sh" read 0
+rc "decision-log read refuses a count of zero" 2
+run bash "$SCRIPTS/decision-log.sh" commit ../outside
+rc "decision-log commit refuses a folder outside the repository" 2
+run bash "$SCRIPTS/decision-log.sh" commit docs/evidence
+rc "decision-log commit" 0
+RAN=$((RAN + 1)); [ -f docs/evidence/decisions-feat%2FPROJ-2.tsv ] || { FAILS=$((FAILS + 1)); echo "FAIL decision-log commit: no copy in docs/evidence"; }
+
+# ---------------------------------------------------------------- wrapped.py ----
+if command -v python3 >/dev/null 2>&1; then
+  new_repo; YEAR=$(date +%Y); W="$WORK/wrapped"
+  echo one > one.txt; git add one.txt; git commit -q -m 'feat(PROJ-2): one'
+  echo two > two.txt; git add two.txt; GIT_AUTHOR_NAME='dependabot[bot]' git commit -q -m 'chore: bump'
+  git checkout -q main; git merge -q --no-ff -m 'Merge feat' feat/PROJ-2
+  cd "$WORK" && mv "$REPO" "$(dirname "$REPO")/zebra-billing" && REPO="$(dirname "$REPO")/zebra-billing"   # a name no other word contains
+  run python3 "$SCRIPTS/wrapped.py" "$REPO" --all-authors --no-claude-history --year "$YEAR" --out "$W"
+  rc "wrapped builds" 0
+  # init and one: two commits. The bot's commit and the merge are not counted.
+  RAN=$((RAN + 1)); T=$(python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); print(d.get("git", d).get("total"))' "$W/stats.json" 2>/dev/null)
+  [ "$T" = 2 ] || { FAILS=$((FAILS + 1)); echo "FAIL wrapped: expected 2 commits (no bot, no merge), stats.json says ${T:-nothing}"; }
+  run cat "$W/wrapped.html" "$W/stats.json"
+  has "wrapped names the repository by default" "zebra-billing"
+  run python3 "$SCRIPTS/wrapped.py" "$REPO" --all-authors --no-claude-history --year "$YEAR" --hide-repo-names --out "$W-hidden"
+  rc "wrapped with hidden names" 0
+  run cat "$W-hidden/wrapped.html" "$W-hidden/card.svg" "$W-hidden/stats.json"
+  lacks "wrapped with hidden names keeps the repository name off the page, the card and the stats" "zebra-billing"
+  has "wrapped with hidden names uses a neutral label" "Project 1"
+  echo '{"no_such_key": 1}' > "$WORK/theme.json"
+  run python3 "$SCRIPTS/wrapped.py" "$REPO" --all-authors --no-claude-history --year "$YEAR" --theme "$WORK/theme.json" --out "$W-theme"
+  rc "wrapped refuses a theme with an unknown key" 1
+  has "wrapped names the unknown key" "unknown key 'no_such_key'"
+  RAN=$((RAN + 1)); [ ! -e "$W-theme/wrapped.html" ] || { FAILS=$((FAILS + 1)); echo "FAIL wrapped: a refused theme must write nothing"; }
+  run python3 "$SCRIPTS/wrapped.py" "$REPO" --all-authors --no-claude-history --year 1999 --out "$W-empty"
+  rc "wrapped refuses a year with no commits" 1
+else
+  echo "test-scripts: python3 is not installed, the wrapped.py cases are skipped"
+fi
+
+cd "$ROOT" || exit 1
+echo "test-scripts: $RAN checks; $FAILS failure(s)"
+[ "$FAILS" -eq 0 ]

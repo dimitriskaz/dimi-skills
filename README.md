@@ -74,8 +74,9 @@ plugins/dimi/
 
 ## Maintaining
 
-- Validate before merging: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `bash tools/test-ui-lint.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`. The `checks` workflow (`.github/workflows/checks.yml`) runs them on every pull request, the hook and UI lint tests on Linux and macOS.
+- Validate before merging: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `bash tools/test-ui-lint.sh`, `bash tools/test-scripts.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`. The `checks` workflow (`.github/workflows/checks.yml`) runs them on every pull request, the three test scripts on Linux and macOS.
 - `tools/test-ui-lint.sh` checks every `ui-lint.sh` rule against lines that must and must not trigger it.
+- `tools/test-scripts.sh` runs the scripts the skills call (`review.sh`, `docs-check.sh`, `decision-log.sh`, `wrapped.py`) against scratch repositories, each with a case it must pass and one it must refuse.
 - `tools/test-hooks.sh` runs the Stop gate and the Bash guard against scratch git repositories, once per JSON reader (jq, python3, node) and once with none. The other hook scripts are still dry-run by hand (see the guide's "Testing the hooks"); a broken Stop hook blocks every turn for every user.
 - Check a change by running it: `/verify` in this repository follows `.claude/skills/verify/SKILL.md`. `bash tools/verify-setup.sh` installs the plugin from the checkout into a throwaway configuration with a scratch repository, and the skill says which headless session or script to run for each kind of change and what must be refused.
 - Refresh dated facts monthly (the first working day): `/dimi:refresh-harness` from a clean checkout of this repository.

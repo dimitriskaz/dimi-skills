@@ -60,7 +60,7 @@ Undo what a case left in `$REPO` (`rm -rf src a.ts b.ts`) before the next one, o
 
 Report the command, its output and its status for the part that changed and for the case that should fail, or the PNG path for a page. Say what you saw, not what you expect. If a row could not be run, say which and why.
 
-Then the repository's own checks, which this skill does not replace: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `bash tools/test-ui-lint.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`.
+Then the repository's own checks, which this skill does not replace: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `bash tools/test-ui-lint.sh`, `bash tools/test-scripts.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`.
 
 Finish with `rm -rf <V>`.
 
