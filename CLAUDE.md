@@ -4,7 +4,7 @@ This repository is a Claude Code plugin marketplace. Follow these conventions wh
 
 ## Checks before rules
 
-- Run `python3 tools/repo-lint.py` before committing. It enforces what a command can check: skill names and length, the description limit, the help catalogue, `!` injections, plugin paths, links, references to other plugins' skills, "as of" notes, agent isolation, the changelog entry, skill and agent counts, every skill and agent named in the READMEs and the help catalogue, the marketplace description matching `plugin.json`, links to other git repositories, session links in commits.
+- Run `python3 tools/repo-lint.py` before committing. It enforces what a command can check: skill names and length, the description limit, the help catalogue, `!` injections, plugin paths, links, references to other plugins' skills, "as of" notes, agent isolation, the changelog entry, skill and agent counts, every skill and agent named in the READMEs and the help catalogue, the marketplace description matching `plugin.json`, links to other git repositories, session links in commits, emphasis in capitals and effort phrases in skills and agents (`emphasis`, `effort-nudge`), the template's one hook.
 - A rule that a command can check goes in `tools/repo-lint.py`, with a message that names the fix. This file keeps only what needs judgement.
 - A new or changed rule in `ui-lint.sh` comes with a case in `tools/test-ui-lint.sh`: one line that must trigger it and one that must not.
 - A change to a script a skill runs (`review.sh`, `docs-check.sh`, `decision-log.sh`, `wrapped.py`, `state/cloud-ready.sh`) comes with a case in `tools/test-scripts.sh`: one it must pass and one it must refuse.

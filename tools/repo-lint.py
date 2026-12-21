@@ -102,6 +102,30 @@ for f in (PLUGIN / "agents").glob("*.md"):
     if fm.get("isolation") == "worktree" and f.stem != "implementer":
         fail("agent-isolation", f, "Only `implementer` is isolated: a worktree branches from the default branch and cannot see uncommitted work.")
 
+# Instructions a model reads are plain sentences. Emphasis in capitals is applied too widely by current models, and
+# an effort phrase is ordinary text: the effort level is a setting. Code spans and fenced blocks are not checked.
+EMPHASIS = re.compile(r"(?<![A-Za-z_-])(IMPORTANT|CRITICAL|MUST|NEVER|ALWAYS)(?![A-Za-z_-])")
+NUDGE = re.compile(r"think (hard|harder|step by step)|be thorough|ultrathink|don[\u2019']t be lazy", re.I)
+instructions = [d / "SKILL.md" for d in skills] + sorted((PLUGIN / "agents").glob("*.md")) + [PLUGIN / "AGENTS.md"]
+instructions += sorted((ROOT / ".claude" / "skills").glob("*/SKILL.md")) + sorted((ROOT / "templates").rglob("CLAUDE.md.snippet"))
+for f in instructions:
+    if not f.is_file():
+        continue
+    fenced = False
+    for n, raw in enumerate(f.read_text().splitlines(), 1):
+        if raw.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        line = re.sub(r"`[^`]*`", "", raw)
+        m = EMPHASIS.search(line)
+        if m:
+            fail("emphasis", f, f"`{m.group(1)}` in capitals. Write it as a plain sentence with the reason; a rule that cannot be broken is a hook, a deny rule or a check.", n)
+        m = NUDGE.search(line)
+        if m:
+            fail("effort-nudge", f, f"\"{m.group(0)}\" is ordinary text to the model. Effort is a setting; say what done looks like.", n)
+
 manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
 changelog = (PLUGIN / "CHANGELOG.md").read_text()
 if f"## {manifest['version']} " not in changelog:
