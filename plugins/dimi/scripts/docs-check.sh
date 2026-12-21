@@ -78,16 +78,17 @@ while IFS= read -r p; do
     elif printf '%s' "$alt" | grep -qiE '^(image|screenshot|img|picture|figure)?[ _-]*[0-9]*$|^[A-Za-z0-9_-]+\.(png|jpe?g|gif|webp|svg)$'; then printf 'REVIEW  %s: image %s: alt "%s" does not describe the picture\n' "$p" "$src" "$alt"; fi
   done
   REFS="$REFS
-$(printf '%s\n' "$PROSE" | grep -oE '!\[[^]]*\]\([^) ]+|<img[^>]*src="[^"]+"' | sed -E 's/.*\(//; s/.*src="//; s/"$//' | while IFS= read -r s; do case "$s" in http*) ;; *) (cd "$DIR" && cd "$(dirname -- "$s")" 2>/dev/null && printf '%s/%s\n' "$(pwd -P)" "$(basename -- "$s")"); esac; done)"
+$(printf '%s\n' "$PROSE" | grep -oE '!\[[^]]*\]\([^) ]+|<img[^>]*src="[^"]+"' | sed -E 's/.*\(//; s/.*src="//; s/"$//' | while IFS= read -r s; do case "$s" in (http*) ;; (*) (cd "$DIR" && cd "$(dirname -- "$s")" 2>/dev/null && printf '%s/%s\n' "$(pwd -P)" "$(basename -- "$s")"); esac; done)"
 done <<EOF2
 $PAGES
 EOF2
 
 # image failures were printed inside a subshell: count them from a second pass
+# (case patterns inside $( ) open with a parenthesis: bash 3.2, the macOS default, reads a bare `pattern)` as the end of the substitution)
 IMGFAIL=$(printf '%s\n' "$PAGES" | grep . | while IFS= read -r p; do DIR=$(dirname -- "$p")
   awk '/^[[:space:]]*(```|~~~)/ { f = !f; next } !f' "$p" | grep -oE '!\[[^]]*\]\([^) ]+' | while IFS= read -r m; do
-    alt=${m#!\[}; alt=${alt%%\]*}; src=${m#*\](}; case "$src" in http://*|https://*) continue ;; esac
-    case "$src" in /*) f=$src ;; *) f=$DIR/$src ;; esac
+    alt=${m#!\[}; alt=${alt%%\]*}; src=${m#*\](}; case "$src" in (http://*|https://*) continue ;; esac
+    case "$src" in (/*) f=$src ;; (*) f=$DIR/$src ;; esac
     { [ -f "$f" ] && [ -n "$alt" ]; } || echo x; done; done | grep -c x)
 FAILS=$((FAILS + IMGFAIL))
 
