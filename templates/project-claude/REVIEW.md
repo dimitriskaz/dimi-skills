@@ -1,9 +1,9 @@
 # Review instructions
 
-Failure in this repo means [the worst thing a bug can cause here, like "someone sees another user's data"]. That's always Important.
+The worst outcome in this repository is [what a bug here can cost, for example "one customer sees another customer's data"]. Anything that could lead to it is Important.
 
-- A claim about behavior needs a file and a line as evidence.
-- If a bug is part of a pattern, say so, so every case gets fixed.
-- When [this part] changes, check [what broke there last time].
-- Skip lockfiles, generated code, and anything CI already checks.
-- Style and naming are a Nit. Report five of those at most.
+- Back every claim about behavior with a file and a line.
+- When a bug is one case of a pattern, name the pattern so every case gets fixed.
+- A change to [this area] needs a check of [what went wrong there before].
+- Leave out lockfiles, generated code and whatever CI already checks.
+- Style and naming are Nits. Report five at most.

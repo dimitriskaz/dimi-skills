@@ -2,8 +2,6 @@
 
 # The ten points, and where each one lives
 
-Taken from the Claude Code team's "Rethinking Claude Code best practices" (December 2026) and checked against the Claude Code documentation on the date above.
-
 | # | Point | Where it lives | What good looks like |
 | --- | --- | --- | --- |
 | 1 | Instructions | `CLAUDE.md`, `.claude/rules/`, skills | Only what the code cannot show, plus the command that runs the tests. No folder tour, no capitals for emphasis, every rule with its reason. A rule that cannot be broken is a deny rule, a hook or a CI check. `/doctor prompt-audit` finds what the current model no longer needs. |

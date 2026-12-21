@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the hooks that run on every turn or edit: scripts/stop-check.sh (Stop), scripts/guard-bash.sh (PreToolUse)
-# and scripts/format-file.sh (PostToolUse),
-# and for the Stop hook the per-repo template adds for cloud sessions.
+# and scripts/format-file.sh (PostToolUse), and for the Stop hook the per-repo template adds for cloud sessions.
 #
 #     bash tools/test-hooks.sh
 #

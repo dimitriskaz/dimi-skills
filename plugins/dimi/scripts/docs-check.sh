@@ -83,10 +83,8 @@ done <<EOF2
 $PAGES
 EOF2
 
-# image failures were printed inside a subshell: count them from a second pass.
-# The loop is a function, not the body of a $( ): bash 3.2, the macOS default, counts every parenthesis it meets inside
-# a command substitution, so a case pattern or the pattern of a parameter expansion there ends the substitution early
-# or never ends it. (Case patterns inside the $( ) further up open with a parenthesis for the same reason.)
+# Image failures were printed inside a subshell: count them from a second pass. A function, not the body of a $( ):
+# bash 3.2 (the macOS default) miscounts the parentheses of a case pattern or a parameter expansion inside one.
 image_failures() {
   printf '%s\n' "$PAGES" | grep . | while IFS= read -r p; do DIR=$(dirname -- "$p")
     awk '/^[[:space:]]*(```|~~~)/ { f = !f; next } !f' "$p" | grep -oE '!\[[^]]*\]\([^) ]+' | while IFS= read -r m; do

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Everything the verify skill needs to run the plugin the way a user does, in one throwaway folder:
-#   - a Claude Code configuration of its own, with the dimi plugin installed from THIS checkout
+#   - a Claude Code configuration of its own, with the dimi plugin installed from this checkout
 #     (your real configuration is not touched; the install reads the checkout, so later edits are live)
 #   - a scratch git repository with test data only: one commit on main, an origin, a feature branch, a fake .env
 #   - env.sh, which every later command sources (each Bash call is a fresh shell)

@@ -326,7 +326,7 @@ Run it twice: once with GNU tools on PATH and once with a PATH that lacks `timeo
 
 ## Beyond the plugin: habits and personal settings worth adopting
 
-Nothing below lives in the repo. These are things you type, or set once on your machine. They are drawn from Anthropic's best-practices guide, the Claude Code team's own power-user tips and current practitioner write-ups, as of 21 December 2026; the last pass followed the Claude Code team's "Rethinking Claude Code best practices" (December 2026), which moved the advice from the prompt to the setup. Grouped by the moment you'd use them.
+Nothing below lives in the repo. These are things you type, or set once on your machine. They are drawn from Anthropic's best-practices guide, the Claude Code team's own power-user tips and current practitioner write-ups, as of 21 December 2026. Grouped by the moment you'd use them.
 
 ### Starting work
 
