@@ -1,7 +1,7 @@
 ---
 name: compound
 description: Turn this change's review findings, corrections and surprises into durable rules in .claude/rules/ (path-scoped where possible), hooks for must-nevers, or skills for procedures — so the same mistake is never made twice. Run after pr-self-review or after a reviewer round, before merging.
-argument-hint: "[pr number or branch]"
+argument-hint: "[pr number or branch | audit | history [n]]"
 disable-model-invocation: true
 allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ---
@@ -45,6 +45,7 @@ Gather, in this order, and list each item in one line:
 | **Cross-cutting judgement** | Applies to every file | `.claude/rules/<topic>.md`, no `paths` (rare; costs context every session) |
 | **Must-never / must-always** | A rule Claude has now broken twice, or the cost of one violation is high | A hook (repo-specific: a `hooks` entry in the repo's `.claude/settings.json`; generic: a change to the dimi plugin's `scripts/`) or `permissions.deny` — propose it; do not write a rule for it |
 | **Procedure** | A multi-step thing you'd want done the same way again | Skill (`.claude/skills/<name>/SKILL.md`) |
+| **Review focus** | Something a reviewing agent should look for in this repository, which no check can catch | One line in the repository's `REVIEW.md` (what failure means here, what to check when an area changes) |
 | **Repo fact** | A command, a path, a convention Claude can't infer | The repo's `CLAUDE.md`/`AGENTS.md` (Commands section, or the *repo* values the Repo policy block in `${CLAUDE_PLUGIN_ROOT}/skills/pr-self-review/references/diff-and-policy.md` §4 is resolved from at run time) or `.claude/rules/`; never edit the plugin's copy |
 | **Engagement constraint** | A client/business rule: approved models, regions, risk tier for an action class, retention | `.claude/fde-client-profile.md` (via `/dimi:client-profile`), never a rule |
 
@@ -90,3 +91,23 @@ If a finding appears in the self-review of two different branches **despite a ru
 - Offer to commit as `chore(<KEY>): compound learnings from <PR or branch>`, staging explicit paths under `.claude/rules/` only — never `.claude/.cache/` (the hooks' cache dir) or anything matching `storageState|\.auth/`.
 
 Two minutes at the end of every PR is the whole investment. Over a quarter it is the difference between a reviewer who keeps finding the same things and one who doesn't.
+
+## Two more modes
+
+Both only list. Nothing is written until the author picks rows and runs the normal flow above on them.
+
+### `audit`: sort the hard rules that already exist
+
+Read the repository's `CLAUDE.md` files, `.claude/rules/`, its own skills and agents, and list every hard rule: a line that says never, always, must or don't. For each one give the destination from the triage table in section 2:
+
+- **Deny rule** when it forbids a tool call that can be matched (a read of a file, a command).
+- **Hook** when it is a step that has to happen, or a refusal that needs the command parsed.
+- **CI check** when it is about the result (a test, a lint rule, a required job).
+- **Stays** when it needs judgement. Then it reads as a plain sentence with its reason, not in capitals.
+
+Say when a rule only counts inside one skill or agent: a deny rule counts all the time, so it may be the wrong home. A rule that moves to a deny rule, a hook or a check keeps one plain sentence in `CLAUDE.md`, because auto mode and cloud threads read that file and may not load the settings. Flag instructions the current model no longer needs (a tour of the folders, a fix for a mistake from months ago) as candidates to delete, and suggest `/doctor prompt-audit` for the full pass.
+
+### `history [n]`: what keeps getting through
+
+Go through the review comments and reverts on the last `n` merged pull requests (default 50) with `gh`, read-only, and find the problems that came up in at least two of them. For each one that CI or `REVIEW.md` does not cover yet, propose a test or a lint rule, or one line for `REVIEW.md` if neither can catch it. Link the pull requests. Run it every few weeks, on a machine where `gh` is signed in.
+

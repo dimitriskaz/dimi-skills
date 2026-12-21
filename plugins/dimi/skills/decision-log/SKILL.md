@@ -14,11 +14,14 @@ A long run is only trustworthy if someone can check it afterwards without readin
 
 ## 1. Before an unattended run: the contract
 
-Do not start a run nobody will watch until these four are written at the top of the log (`start` row):
+Do not start a run nobody will watch until these five are written at the top of the log (`start` row):
 - **Goal** in one sentence.
 - **Done check** that can pass or fail: "zero callers of the old parser", "every fixture passes", "the export has the same row count as the source". A duration is not a done check. A done check never relaxes to declare victory; if it cannot be met, the run stops and says why.
 - **Permissions** already answered: what may be committed, pushed or deleted without asking (the Bash guard still holds).
 - **Escape hatch**: when to stop (two killed hypotheses, as `debug` says; a check that cannot run; N hours), and what to leave behind: a checkpoint commit on the branch (the author pre-approved it in the permissions line) and a final `done` row saying `not met: <why>` and where to resume. The session-end note the banner reads back is written by the hook on its own.
+- **Hand-back**: how the run ends. The small decisions are made and logged, not asked. Blocked (something it cannot reach, a test that looks wrong) means push what exists and say what blocks, never a workaround. Finished means a pull request that states how it was tested with the output, the decisions made, the risk and how to revert it. The merge is the author's.
+
+The same contract as a prompt for a cloud session is the per-repo template's `prompt.txt`.
 
 ## 2. Logging
 

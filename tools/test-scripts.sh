@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the scripts the skills run: review.sh, docs-check.sh, decision-log.sh, wrapped.py and state/cloud-ready.sh.
+# Tests for the scripts the skills run: review.sh, docs-check.sh, decision-log.sh, state/cloud-ready.sh and wrapped.py.
 #
 #     bash tools/test-scripts.sh
 #
@@ -154,6 +154,34 @@ rc "decision-log commit refuses a folder outside the repository" 2
 run bash "$SCRIPTS/decision-log.sh" commit docs/evidence
 rc "decision-log commit" 0
 RAN=$((RAN + 1)); [ -f docs/evidence/decisions-feat%2FPROJ-2.tsv ] || { FAILS=$((FAILS + 1)); echo "FAIL decision-log commit: no copy in docs/evidence"; }
+
+# ---------------------------------------------------------------- state/cloud-ready.sh ----
+new_repo; printf '.env\n' > .gitignore; printf 'SECRET=fake\n' > .env; export CLAUDE_CONFIG_DIR="$WORK/no-config"
+run bash "$SCRIPTS/state/cloud-ready.sh"
+rc "cloud-ready on a bare repository" 0
+has "cloud-ready: no check script" "missing 6. scripts/check.sh"
+has "cloud-ready: no Stop hook" "missing 7. a Stop hook"
+has "cloud-ready: no deny rule for .env" "missing 3. a Read deny rule for .env files"
+has "cloud-ready names an ignored secret file" "ignored files that look like secrets"
+lacks "cloud-ready never prints a secret file's content" "SECRET=fake"
+cp -R "$ROOT/templates/project-claude/." . && cp CLAUDE.md.snippet CLAUDE.md
+mkdir -p "$WORK/config" && echo '{"autoMode": {"allow": ["$defaults", "PRIVATE-TRUST-NOTE"]}, "sandbox": {"enabled": true}}' > "$WORK/config/settings.json"
+CLAUDE_CONFIG_DIR="$WORK/config" run bash "$SCRIPTS/state/cloud-ready.sh"
+rc "cloud-ready with the template copied in" 0
+has "cloud-ready: check script found" "have    6. scripts/check.sh"
+has "cloud-ready: Stop hook found" "have    7. a Stop hook"
+has "cloud-ready: Edit deny rule for the check script found" "have    7. an Edit deny rule for scripts/check.sh"
+has "cloud-ready: workflow found" "have    8. a workflow that runs scripts/check.sh"
+has "cloud-ready: the template's own allow rules are not flagged" "0 of them for shell commands other than read-only git and gh"
+has "cloud-ready: placeholders in REVIEW.md are flagged" "check   9. REVIEW.md still has bracketed placeholders"
+has "cloud-ready: sandbox key seen" "have    4. sandbox enabled"
+lacks "cloud-ready reports a personal key's presence, never its value" "PRIVATE-TRUST-NOTE"
+lacks "cloud-ready: .env is covered once the deny rule exists" "ignored files that look like secrets"
+unset CLAUDE_CONFIG_DIR
+cd "$WORK" || exit 1
+run bash "$SCRIPTS/state/cloud-ready.sh"
+rc "cloud-ready outside a repository" 0
+has "cloud-ready outside a repository says so" "not a git repository"
 
 # ---------------------------------------------------------------- wrapped.py ----
 if command -v python3 >/dev/null 2>&1; then

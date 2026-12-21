@@ -24,7 +24,7 @@ Rule of thumb from the official docs: **if Claude ignores an instruction twice, 
 
 ```
 plugins/dimi/            (installed as a plugin; same for every repo)
-  skills/        37 skills       — development loop, agent building and agent engineering
+  skills/        38 skills       — development loop, agent building and agent engineering
   agents/        7 agents        — delegates for search, review, design review, verification, specs, parallel work, debugging
   hooks/hooks.json               — registers the 5 hooks
   scripts/                       — 5 hook scripts (gates, context, session notes; configured via plugin options),
@@ -43,6 +43,8 @@ templates/project-claude/        (copied into each repo; about that repo)
 ---
 
 ## Skills (`plugins/dimi/skills/<name>/SKILL.md`)
+
+One plugin on purpose. The review skills call the agent-engineering ones (`pr-self-review` runs `review-agent` and `harden-mcp` when a diff touches agent or MCP code), most skills share `scripts/`, and one version means one thing to pin. Splitting it into several plugins would turn those calls into optional ones across plugins, which this repository's lint forbids.
 
 Invoke with `/dimi:<name>`. Each is one file.
 
@@ -170,6 +172,9 @@ All seeded from the review's recurring findings. Every `.md` in the directory is
 
 ### `decision-log` — a trail for runs nobody watches
 **Purpose:** make a cloud session, a `/loop` or an overnight run auditable from its evidence rather than its transcript. **What it does:** before the run, a contract at the top of the log (the goal; a done check that can pass or fail, never a duration, and never relaxed to declare victory; the permissions already answered; the escape hatch); during the run, `scripts/decision-log.sh add` appends one TSV row per fork, verified unit, pivot, revert, blocker or fixed gate (time, phase, decision, why, an evidence pointer, result), tabs and formulas neutralised, append-only with superseding rows for corrections; after it, `read` checks every row against what happened and summarises leading with what needs the person's attention, then the done check. The file lives under `.claude/.cache/decisions/` at the repository top and the session banner names it; `commit` copies it into the repo only when a reviewer needs the trail. `debug`, `port` and the `implementer` agent now write a done check up front for the same reason. **Why:** the session-end note is one line; a long run needs a trail a person can spot-check in five minutes.
+
+### `cloud-ready` — is this repository set up for sessions nobody watches
+**Purpose:** before a task is handed to a cloud session or a Project thread, find what would let a wrong command or a bad change through while nobody looks. **What it does:** `scripts/state/cloud-ready.sh` reports, read-only, what the repository has for ten points (rules counted, never printed; ignored files named, never opened; from your own settings only whether a key exists); the skill judges what a script cannot (does each instruction say something the code cannot show, which commands here cannot be undone, do the checks run from a fresh clone), asks what it cannot find, and names the three riskiest gaps. `fix` mode works on a new branch, one change at a time with its reason and diff, copying missing starters from `templates/project-claude/` and adding deny rules last. It ends with what only you can do: GitHub branch rules, your own settings, the cloud environment. Setting names live in a dated reference file. **Manual-only.**
 
 ### `agent-evals` — make prompt changes measurable
 **Purpose:** golden tasks with expected tool sequences and outcomes; deterministic assertions first, a calibrated rubric judge only for what cannot be asserted; 3–5 trials with a tolerance (expressed in trials) against a committed baseline; replay mode (recorded fixtures and transcripts, no model call) as the CI regression gate, semi-live mode by hand, live mode behind a flag and a spend budget; injection fixtures paired with a non-injected twin. **Why:** `review-agent`'s rubric demands evals; nothing else in the toolkit built them.
