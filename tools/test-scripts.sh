@@ -39,6 +39,15 @@ lacks() { RAN=$((RAN + 1)); ! printf '%s' "$OUT" | grep -qF -- "$2" || { FAILS=$
 # file_has <name> <file> <text>
 file_has() { RAN=$((RAN + 1)); grep -qF -- "$3" "$2" 2>/dev/null || { FAILS=$((FAILS + 1)); echo "FAIL $1: $2 lacks '$3'"; }; }
 
+# ---------------------------------------------------------------- every script parses ----
+# With the shell that runs it. On macOS that is bash 3.2, which reads some valid bash 5 as a syntax error (a case
+# pattern or a parenthesis in a parameter expansion inside a command substitution); a script nothing else here runs
+# would otherwise fail there for the first user.
+for f in "$SCRIPTS"/*.sh "$SCRIPTS"/state/*.sh "$ROOT"/templates/project-claude/.claude/hooks/*.sh "$ROOT"/templates/project-claude/scripts/*.sh "$ROOT"/tools/*.sh; do
+  run bash -n "$f"
+  rc "parses: ${f#"$ROOT"/}" 0
+done
+
 # ---------------------------------------------------------------- review.sh ----
 new_repo; OUTDIR="$(dirname "$REPO")/out"
 echo 'export const a = 1' > tracked.ts; git add tracked.ts; echo 'export const b = 2' > untracked.ts

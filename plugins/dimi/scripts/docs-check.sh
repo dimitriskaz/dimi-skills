@@ -83,13 +83,21 @@ done <<EOF2
 $PAGES
 EOF2
 
-# image failures were printed inside a subshell: count them from a second pass
-# (case patterns inside $( ) open with a parenthesis: bash 3.2, the macOS default, reads a bare `pattern)` as the end of the substitution)
-IMGFAIL=$(printf '%s\n' "$PAGES" | grep . | while IFS= read -r p; do DIR=$(dirname -- "$p")
-  awk '/^[[:space:]]*(```|~~~)/ { f = !f; next } !f' "$p" | grep -oE '!\[[^]]*\]\([^) ]+' | while IFS= read -r m; do
-    alt=${m#!\[}; alt=${alt%%\]*}; src=${m#*\](}; case "$src" in (http://*|https://*) continue ;; esac
-    case "$src" in (/*) f=$src ;; (*) f=$DIR/$src ;; esac
-    { [ -f "$f" ] && [ -n "$alt" ]; } || echo x; done; done | grep -c x)
+# image failures were printed inside a subshell: count them from a second pass.
+# The loop is a function, not the body of a $( ): bash 3.2, the macOS default, counts every parenthesis it meets inside
+# a command substitution, so a case pattern or the pattern of a parameter expansion there ends the substitution early
+# or never ends it. (Case patterns inside the $( ) further up open with a parenthesis for the same reason.)
+image_failures() {
+  printf '%s\n' "$PAGES" | grep . | while IFS= read -r p; do DIR=$(dirname -- "$p")
+    awk '/^[[:space:]]*(```|~~~)/ { f = !f; next } !f' "$p" | grep -oE '!\[[^]]*\]\([^) ]+' | while IFS= read -r m; do
+      alt=${m#!\[}; alt=${alt%%\]*}; src=${m#*\](}
+      case "$src" in http://*|https://*) continue ;; esac
+      case "$src" in /*) f=$src ;; *) f=$DIR/$src ;; esac
+      { [ -f "$f" ] && [ -n "$alt" ]; } || echo x
+    done
+  done
+}
+IMGFAIL=$(image_failures | grep -c x)
 FAILS=$((FAILS + IMGFAIL))
 
 # images no page uses
