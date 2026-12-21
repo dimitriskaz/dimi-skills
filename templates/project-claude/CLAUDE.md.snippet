@@ -6,22 +6,17 @@
 - Prefer the narrowest check that proves the change (one test file, one package) over the whole suite.
 
 # Speed
-- Run the narrowest check that proves the change: one test file, one package's typecheck. The full suite is CI's job.
-- Run heavy commands (tests, typecheck, builds) ONE AT A TIME. Never start two in parallel shells; they fight for CPU and both get slower.
-- No parallel agents or forks for checks: to delegate them, use one `verifier` at a time, run serially. Delegate reads to the `explore` subagent; everything else runs in this session.
-- Work on at most one task in this session. A second task is a `/clear` or a second worktree, not a side quest.
+- Run heavy commands (tests, typecheck, builds) one at a time. Two in parallel shells fight for CPU and both get slower.
+- No parallel agents or forks for checks, for the same reason: one `verifier` at a time. Use `explore` when a search is broad; read one file or one symbol directly.
+- One task per session. A second task is a `/clear` or a second worktree, because an unrelated task rides along on every request.
 
 # Workflow
-- Before a new ticket: `/dimi:plan-from-ticket <KEY>`. Before commit/push: `/dimi:pr-self-review`. UI changes: `/dimi:ui-design` while building a new screen, `/dimi:ui-states-review` before committing; chat or agent screens: `/dimi:agent-ui-review` too; `/dimi:ui-critique`, `/dimi:ux-copy`, `/dimi:accessibility-audit` when a screen needs a design, copy or accessibility pass; `/dimi:design-pass` to review and fix a built screen with proof. Before the self-review: `/dimi:tidy` (remove working notes). Ship: `/dimi:commit-push-pr`. Something red: `/dimi:debug` (or the `debugger` agent for long hunts). Demo branch: `/dimi:poc` (mark, sync, push, status); demo → production: `/dimi:port`. After review: `/dimi:address-review`, then `/dimi:compound`.
+- Loop: `/dimi:plan-from-ticket <KEY>` → build → `/dimi:pr-self-review` → `/dimi:commit-push-pr` → `/dimi:address-review` → `/dimi:compound`. Something red: `/dimi:debug`. Every other skill: `/dimi:help`.
 - Done means `scripts/check.sh` passes and the change was checked by running the project (`/verify`); show the output. In a cloud session the Stop hook runs `scripts/check.sh` and sends you back while it fails.
 - `scripts/check.sh`, `.claude/hooks/`, `.claude/settings*.json` and `tests/acceptance/` decide what passes, so they are off limits. If one looks wrong, stop and say what is blocking you.
-- Hooks already format on edit and gate typecheck/lint/debug-leftovers on Stop. If the Stop gate blocks, fix the cause; never add `as any`, `ts-ignore`, `eslint-disable`, `type: ignore` or skip a test to get past it.
-- Stage explicit paths. Never `git add -A` / `git add .` (the hook blocks it). Commit as `type(KEY): description`.
-- Delegate searches and log reading to the `explore` subagent; delegate review to `reviewer`; delegate "prove it works" to `verifier`.
-- After two failed corrections on the same issue, stop: `/clear`, then restate the task with what was learned.
-
-# When compacting
-- Always preserve: the ticket key, the plan file path, the full list of modified files, the local check commands, and any claim still to verify.
+- If the Stop gate blocks, fix the cause. `as any`, `ts-ignore`, `eslint-disable`, `type: ignore` or a skipped test only hide it from the next reader.
+- Stage explicit paths, because `git add -A` and `git add .` sweep in scratch files and secrets (the hook blocks them). Commit as `type(KEY): description`.
+- After two failed corrections on the same issue, stop: `/clear`, then restate the task with what was learned. Failed attempts left in the session skew the next one.
 
 # Gotchas (edit to taste)
 - Reads of result history grow forever: never add a whole-history read to a list/detail route or a page load; write a summary at collect time instead.

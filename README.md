@@ -28,7 +28,7 @@ claude plugin install dimi@dimi-skills --scope user       # follows you to every
 claude plugin install dimi@dimi-skills --scope project    # team repositories: commit enabledPlugins so collaborators get it (see templates/project-claude)
 ```
 
-Install at **user** scope by default. Use **project** scope in team repositories where everyone should get the same gate — and copy `templates/project-claude/` in too, because a plugin cannot carry permissions or `.claude/rules/`. The repository is public, so no GitHub login is needed to add the marketplace. Cloud sessions do not load plugins; install and use it from the terminal, VS Code or the desktop app. What the template puts in the repository does travel to a cloud session: its deny rules, a Stop hook that runs `scripts/check.sh`, and `REVIEW.md`.
+Install at **user** scope by default. Use **project** scope in team repositories where everyone should get the same gate — and copy `templates/project-claude/` in too, because a plugin cannot carry permissions or `.claude/rules/`. The repository is public, so no GitHub login is needed to add the marketplace. Cloud sessions do not load plugins by themselves; install and use it from the terminal, VS Code or the desktop app (installed by hand in a cloud session it works the same). What the template puts in the repository does travel to a cloud session: its deny rules, a Stop hook that runs `scripts/check.sh`, and `REVIEW.md`.
 
 ### Updates and pinning
 

@@ -1,6 +1,6 @@
 ---
 name: explore
-description: Read-only codebase scout. Use proactively whenever a question needs reading many files, tracing callers/callees, or finding where something lives — so the raw file contents never land in the main conversation.
+description: Read-only codebase scout for a broad search - a question that needs many files read, callers and callees traced across packages, or several lookups run at once. Returns conclusions with path and line. Not for one file or one symbol, which is quicker to read directly.
 tools: Read, Grep, Glob
 model: haiku
 color: cyan

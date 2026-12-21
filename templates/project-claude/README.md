@@ -12,7 +12,7 @@ Everything a plugin cannot carry, because it is about one repository:
 | `REVIEW.md` | What a reviewing agent should treat as a failure here, with style findings capped at five. |
 | `.github/CODEOWNERS` | Who must approve a change to the files that decide what passes. It blocks nothing until the default branch's rules require a code owner review. |
 | `.claude/rules/*.md` | Path-scoped judgement for this repo's folders. `/dimi:compound` writes here. Globs assume `apps/`, `services/`, `packages/`; adjust. |
-| `CLAUDE.md.snippet` | Commands, Speed rules, workflow, what done means, compaction rule, gotchas — merge into the repo's `CLAUDE.md`. Project threads in the cloud read `CLAUDE.md` but not the settings file, so the done and off-limits lines are repeated there in prose. |
+| `CLAUDE.md.snippet` | Commands, Speed rules, the core loop, what done means, gotchas — merge into the repo's `CLAUDE.md`. Project threads in the cloud read `CLAUDE.md` but not the settings file, so the done and off-limits lines are repeated there in prose. |
 
 ## Install into a repo
 
