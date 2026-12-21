@@ -32,7 +32,6 @@ plugins/dimi/            (installed as a plugin; same for every repo)
 templates/project-claude/        (copied into each repo; about that repo)
   .claude/settings.json          — permission allow/deny, enabledPlugins, one Stop hook for cloud sessions
   .claude/hooks/on-stop.sh       — that hook: runs scripts/check.sh in a cloud session, exits at once anywhere else
-  .claude/skills/verify/         — starter: how to check a change by running the project
   scripts/check.sh               — the checks that must pass before a pull request (cloud Stop hook, CI, you)
   REVIEW.md · .github/CODEOWNERS — what a reviewing agent treats as failure; who approves changes to the checks
   .claude/rules/                 — 4 starter files of path-scoped judgement; grows via /dimi:compound

@@ -28,7 +28,7 @@ claude plugin install dimi@dimi-skills --scope user       # follows you to every
 claude plugin install dimi@dimi-skills --scope project    # team repositories: commit enabledPlugins so collaborators get it (see templates/project-claude)
 ```
 
-Install at **user** scope by default. Use **project** scope in team repositories where everyone should get the same gate — and copy `templates/project-claude/` in too, because a plugin cannot carry permissions or `.claude/rules/`. The repository is public, so no GitHub login is needed to add the marketplace. Cloud sessions do not load plugins; install and use it from the terminal, VS Code or the desktop app. What the template puts in the repository does travel to a cloud session: its deny rules, a Stop hook that runs `scripts/check.sh`, the `verify` skill and `REVIEW.md`.
+Install at **user** scope by default. Use **project** scope in team repositories where everyone should get the same gate — and copy `templates/project-claude/` in too, because a plugin cannot carry permissions or `.claude/rules/`. The repository is public, so no GitHub login is needed to add the marketplace. Cloud sessions do not load plugins; install and use it from the terminal, VS Code or the desktop app. What the template puts in the repository does travel to a cloud session: its deny rules, a Stop hook that runs `scripts/check.sh`, and `REVIEW.md`.
 
 ### Updates and pinning
 
@@ -38,7 +38,7 @@ Install at **user** scope by default. Use **project** scope in team repositories
 
 ## Using it on a repository
 
-1. Install at project scope and copy [`templates/project-claude/`](templates/project-claude/README.md) into the repo (permissions, `enabledPlugins`, starter `.claude/rules/`, `CLAUDE.md` snippet, and for cloud sessions a Stop hook with `scripts/check.sh`, a `verify` skill, `REVIEW.md` and `CODEOWNERS`). Set the plugin options: `/plugin` → dimi → **Configure options** (ticket regex, default branch, typecheck script, Python lint command, local checks line).
+1. Install at project scope and copy [`templates/project-claude/`](templates/project-claude/README.md) into the repo (permissions, `enabledPlugins`, starter `.claude/rules/`, `CLAUDE.md` snippet, and for cloud sessions a Stop hook with `scripts/check.sh`, `REVIEW.md` and `CODEOWNERS`). Set the plugin options: `/plugin` → dimi → **Configure options** (ticket regex, default branch, typecheck script, Python lint command, local checks line).
 2. Not sure which skill fits? `/dimi:help [task]` lists them all, including the manual-only ones Claude cannot see on its own.
 3. Per ticket: `/dimi:plan-from-ticket` → `/dimi:grill-me` (optional, pressure-test the plan; it also works on a fresh idea before planning) → build (`/dimi:ui-design` for a new screen) → `/dimi:ui-states-review` (UI; plus `/dimi:agent-ui-review` for chat or agent screens; `/dimi:ui-critique`, `/dimi:ux-copy` and `/dimi:accessibility-audit` when the screen needs a design, copy or accessibility pass; `/dimi:design-pass` to review and fix a built screen in one bounded run) → `/dimi:tidy` → `/dimi:pr-self-review` → `/dimi:commit-push-pr` → paste the review into `/dimi:address-review` → `/dimi:compound`. Something red at any point: `/dimi:debug`.
 4. The hooks run on their own: format on edit, Stop gate, Bash guard, session banner, session-end note. If Claude feels slow or several shells appear, read [docs/guide.md](docs/guide.md) → "If Claude feels slow".
@@ -61,7 +61,7 @@ Keep client-specific skills (deploy steps, runbooks, conventions) in the client 
 .claude-plugin/marketplace.json      marketplace definition (one plugin: dimi)
 docs/guide.md                        what every development-loop file is and why; habits and settings beyond the plugin
 templates/project-claude/            per-repo starter: settings (permissions, enabledPlugins, cloud Stop hook), rules/, scripts/check.sh,
-                                     verify skill, REVIEW.md, CODEOWNERS, CLAUDE.md.snippet
+                                     REVIEW.md, CODEOWNERS, CLAUDE.md.snippet
 plugins/dimi/
   .claude-plugin/plugin.json         manifest with userConfig options; bump version per release
   CHANGELOG.md · README.md

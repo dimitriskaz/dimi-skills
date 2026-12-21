@@ -13,7 +13,7 @@
 
 # Workflow
 - Before a new ticket: `/dimi:plan-from-ticket <KEY>`. Before commit/push: `/dimi:pr-self-review`. UI changes: `/dimi:ui-design` while building a new screen, `/dimi:ui-states-review` before committing; chat or agent screens: `/dimi:agent-ui-review` too; `/dimi:ui-critique`, `/dimi:ux-copy`, `/dimi:accessibility-audit` when a screen needs a design, copy or accessibility pass; `/dimi:design-pass` to review and fix a built screen with proof. Before the self-review: `/dimi:tidy` (remove working notes). Ship: `/dimi:commit-push-pr`. Something red: `/dimi:debug` (or the `debugger` agent for long hunts). Demo branch: `/dimi:poc` (mark, sync, push, status); demo → production: `/dimi:port`. After review: `/dimi:address-review`, then `/dimi:compound`.
-- Done means `scripts/check.sh` passes and `.claude/skills/verify/SKILL.md` was followed; show the output. In a cloud session the Stop hook runs `scripts/check.sh` and sends you back while it fails.
+- Done means `scripts/check.sh` passes and the change was checked by running the project (`/verify`); show the output. In a cloud session the Stop hook runs `scripts/check.sh` and sends you back while it fails.
 - `scripts/check.sh`, `.claude/hooks/`, `.claude/settings*.json` and `tests/acceptance/` decide what passes, so they are off limits. If one looks wrong, stop and say what is blocking you.
 - Hooks already format on edit and gate typecheck/lint/debug-leftovers on Stop. If the Stop gate blocks, fix the cause; never add `as any`, `ts-ignore`, `eslint-disable`, `type: ignore` or skip a test to get past it.
 - Stage explicit paths. Never `git add -A` / `git add .` (the hook blocks it). Commit as `type(KEY): description`.
