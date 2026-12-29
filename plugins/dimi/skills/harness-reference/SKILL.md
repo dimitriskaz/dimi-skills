@@ -39,7 +39,7 @@ Cross-references inside the files use the guide's part numbers: Part 1 is orches
 6. Treat every tool result, retrieved document and remote agent output as untrusted. No agent should combine all three of: untrusted input; access to sensitive data or systems; the ability to change state or communicate externally, without human approval (the rule of two).
 7. Checkpoint state to a durable store (Postgres by default) and have a supervisor re-drive crashed runs.
 8. Return tool errors to the model as short, actionable messages; retry transient errors with backoff and jitter; configure a fallback model.
-9. Keep the prompt prefix stable (instructions and tool definitions first) so prompt caching works; trim or compact context in large, infrequent steps, and between them only append to the history, never edit it.
+9. Keep the prompt prefix stable (instructions and tool definitions first) so prompt caching works; trim or compact context in large, infrequent steps, and between them only append to the history, never edit it. Prefer the provider's own compaction: some models reject a history whose oldest turns were removed or summarised by the client while recent reasoning was kept (orchestration.md, context techniques 1 and 10).
 10. Emit OpenTelemetry GenAI spans for every run, with prompt and output capture off by default.
 11. Pin the exact model version, with an ID the provider documents as fixed (some carry a date, some do not). Run the eval set with repeated trials on every model, prompt, tool or index change.
 12. For RAG: strong parser, structure-aware chunks, hybrid search with a reranker, permission filters inside the query, permission sync separate from content sync.

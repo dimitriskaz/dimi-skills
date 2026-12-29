@@ -50,7 +50,7 @@ Standard rates seen on the date above, in US dollars per million input / output 
 | Builder | Sonnet 5.6: 2 / 10 | GPT-6.2 Sol: 2 / 10 | Helium: 1.50 / 7.50; Neon: 3 / 15 |
 | Runner | Haiku 5.5: 0.10 / 0.50 (0.50 / 2.50 above 100,000 prompt tokens) | GPT-6 Luna: 0.10 / 0.50 | Gemini 3.5 Flash-Lite: 0.30 / 2.50 |
 
-As ratios: a judge costs two to four times the builder, so economising on the judge saves little. A builder costs up to twenty times the runner, so moving searches and logs to the runner is where the saving is. A long prompt can cost more per token (above 272,000 input tokens at OpenAI). Output tokens cost several times input tokens, and reasoning or thinking tokens are billed as output, so a judge step that thinks at length costs more than its visible answer suggests.
+As ratios: a judge costs two to four times the builder. That is a real saving per token, but judge steps are few and a wrong verdict costs the run, so it is not where to economise. A builder costs up to twenty times the runner, so moving searches and logs to the runner is where the saving is. A long prompt can cost more per token (above 272,000 input tokens at OpenAI). Output tokens cost several times input tokens, and reasoning or thinking tokens are billed as output, so a judge step that thinks at length costs more than its visible answer suggests.
 
 ## What a design pass costs, as a shape
 

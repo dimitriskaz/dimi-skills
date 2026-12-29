@@ -410,7 +410,7 @@ This repository's own lint (`tools/repo-lint.py`, rules `emphasis` and `effort-n
 
 Claude Code ships weekly. Once a month: skim the [what's new](https://code.claude.com/docs/en/whats-new) page and the [best practices](https://code.claude.com/docs/en/best-practices) guide, run `/doctor`, and prune `CLAUDE.md`. The Claude Code team's own habits are in their [power user tips](https://support.claude.com/en/articles/14554000-claude-code-power-user-tips).
 
-If you maintain skills of your own, check that they still earn their place: `claude plugin eval` runs a plugin's cases with and without it and reports the difference. This plugin's cases are in `plugins/dimi/evals/`.
+If you maintain skills of your own, check that they still earn their place: `claude plugin eval` runs a plugin's cases with and without it and reports the difference. This plugin's cases are in `plugins/dimi/evals/`: `claude plugin eval ./plugins/dimi --tag smoke` runs the quick ones. The `planted` ones need more flags, given in `.claude/skills/verify/SKILL.md`; without them they run in an empty folder and score zero.
 
 ---
 

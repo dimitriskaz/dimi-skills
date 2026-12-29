@@ -92,7 +92,7 @@ For anything without native support, the open-source OpenInference and OpenLLMet
 | [Datadog LLM Observability](https://docs.datadoghq.com/llm_observability/) | Datadog | Commercial | Fits clients already on Datadog; sensitive-data scanning |
 | [Dynatrace](https://docs.dynatrace.com/docs/observe/dynatrace-for-ai-observability), [New Relic](https://docs.newrelic.com/docs/ai-monitoring/intro-to-ai-monitoring/) | Vendors | Commercial | AI monitoring inside existing APM |
 
-Consolidation is fast: Traceloop went to ServiceNow, Galileo to Cisco, Helicone to Mintlify and then Experiential Labs, and OpenAI announced it is acquiring promptfoo ([Traceloop](https://traceloop.com/blog/traceloop-is-joining-servicenow), [Cisco](https://blogs.cisco.com/news/cisco-announces-the-intent-to-acquire-galileo), [Helicone](https://helicone.ai/blog/joining-mintlify)). That is the strongest argument for instrumenting with OpenTelemetry: you can change backend without re-instrumenting.
+Consolidation is fast: Traceloop went to ServiceNow, Galileo to Cisco, Helicone to Mintlify and then, according to a banner in its own app, to Experiential Labs (it had been in maintenance mode, so check its future before relying on it), and OpenAI announced it is acquiring promptfoo ([Traceloop](https://traceloop.com/blog/traceloop-is-joining-servicenow), [Cisco](https://blogs.cisco.com/news/cisco-announces-the-intent-to-acquire-galileo), [Helicone](https://helicone.ai/blog/joining-mintlify)). That is the strongest argument for instrumenting with OpenTelemetry: you can change backend without re-instrumenting.
 
 **FDE default**: emit OpenTelemetry GenAI spans, send them to the client's existing APM for operations, and to one LLM-focused tool for debugging and evals.
 
@@ -152,8 +152,8 @@ Mixing these conventions double-counts or under-counts cached tokens, which on a
 | Provider | Cache reads | Cache writes | Minimum cacheable prompt |
 | --- | --- | --- | --- |
 | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) | 0.1x base input as standard; 0.05x on Opus and Sonnet 5.5 and 5.6; 0.025x on Fable 5.1 and 5.2 | 1.25x for a 5-minute TTL, 2x for 1 hour | 512 tokens on most 5.x models; 1,024 on Sonnet 5; up to 4,096 on older ones |
-| [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) | On by default; 0.1x on GPT-5.6 and later | 1.25x (30 minutes) or 2.5x (12 hours) on GPT-5.6 and later; no write charge on earlier models | 1,024 tokens |
-| [Google Gemini](https://ai.google.dev/gemini-api/docs/caching) | Implicit caching on by default from Gemini 2.5; for example 10% of base on 3.8 Flash | Explicit caches also pay hourly storage | 2,048 to 4,096 tokens depending on model |
+| [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) | On by default; differs by model: 0.05x on GPT-6.3 Astra and GPT-6.2 Sol, 0.1x on GPT-6 Luna | 1.25x (30 minutes) or 2.5x (12 hours) on GPT-5.6 and later; no write charge on earlier models | 1,024 tokens |
+| [Google Gemini](https://aistudio.google.com/docs/caching) | Implicit caching on by default from Gemini 2.5: 0.05x on Gemini 4 models, 0.1x on Gemini 3 and 2.5 | None for implicit caching. Explicit caches pay hourly storage and exist on Gemini 3 and 2.5 only, not on Gemini 4 | 4,096 tokens on Gemini 4 and 3; 2,048 on 2.5 |
 
 **Worked example (illustrative prices)**
 

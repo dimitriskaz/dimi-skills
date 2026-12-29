@@ -234,7 +234,7 @@ State is everything the harness tracks about a run; context is the slice of it t
 
 **Context engineering techniques**
 
-1. **Trimming**: drop the oldest turns once a window is exceeded. Cheap, but it forgets.
+1. **Trimming**: drop the oldest turns once a window is exceeded. Cheap, but it forgets, and it breaks the history on models that check it (technique 10).
 2. **Compaction**: when near the limit, replace older turns with a model-written summary that keeps decisions, open tasks and key facts.
 3. **Tool-result clearing**: shorten or remove old tool outputs, which are often the bulk of the tokens.
 4. **Offloading**: write large data to a file or store and keep only a pointer in context.
@@ -243,7 +243,7 @@ State is everything the harness tracks about a run; context is the slice of it t
 7. **Sub-agent isolation**: give exploratory work to a sub-agent with a fresh context that returns a short summary.
 8. **Prompt caching**: keep the system prompt and tool definitions stable at the start of the prompt so the provider can cache them, which cuts cost and latency on every call.
 9. **Trim in large, infrequent steps**: every trim, clear or compaction changes the prompt and forces a fresh cache write, so act at a threshold (for example 80% full) rather than every turn, and always keep a tool call together with its result, since providers reject one without the other.
-10. **Append, do not edit**: between those steps the transcript only grows. Rewriting an earlier turn (updating a reminder in place, dropping an old image, changing the system prompt or the tool list) costs the cache, and on current Claude models it is an error: a thinking block is valid only after the exact prefix that produced it, and Claude Opus 5.6, Sonnet 5.6 and Fable 5.2 answer an edited history with a 400 by default. Put new instructions in a new message at the end, store each message exactly as it was sent, and return reasoning blocks unchanged. Prefer the provider's own compaction and tool-result clearing where it has them, since those keep the rest of the history valid.
+10. **Append, do not edit**: between those steps the transcript only grows. Rewriting an earlier turn (updating a reminder in place, dropping an old image, changing the system prompt or the tool list) costs the cache, and on current Claude models it is an error: a thinking block is valid only after the exact prefix that produced it, and Claude Opus 5.6, Sonnet 5.6 and Fable 5.2 answer an edited history with a 400 by default. Put new instructions in a new message at the end, store each message exactly as it was sent, and return reasoning blocks unchanged. The same check catches two common ways to shorten a history yourself, even at a threshold: dropping the oldest turns, and summarising the old turns while keeping the recent ones word for word. In both, the turns that stay carry reasoning produced after the text you removed. On those models use the provider's own compaction or tool-result clearing; or start again from one summary message plus the new turn, with nothing older replayed; or strip the reasoning blocks from the turns you keep.
 
 **Long-term memory options**
 

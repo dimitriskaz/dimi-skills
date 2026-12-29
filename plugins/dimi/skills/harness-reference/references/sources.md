@@ -29,7 +29,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 | Embedding and reranking models | [Cohere changelog](https://docs.cohere.com/changelog), [Voyage embeddings](https://docs.voyageai.com/docs/embeddings), [MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard) |
 | Agent benchmarks | [SWE-bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro), [Terminal-Bench](https://www.tbench.ai/), [τ-bench](https://taubench.com/) |
 | Which model IDs are pinned | [Claude model IDs and versioning](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions) |
-| Prompt caching and pricing | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching), [Gemini](https://ai.google.dev/gemini-api/docs/caching) |
+| Prompt caching and pricing | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching), [Gemini](https://aistudio.google.com/docs/caching) |
 | Security guidance | [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/), [MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices) (confirm URL shape at next refresh: the `/docs/<revision>/tutorials/...` path differs from the `/specification/<revision>/...` pattern of the other spec pages) |
 | EU AI Act | [artificialintelligenceact.eu](https://artificialintelligenceact.eu/) |
 | Independent assessments | [Thoughtworks Technology Radar](https://www.thoughtworks.com/radar/languages-and-frameworks/agent-development-kit-adk) |
@@ -303,7 +303,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 - [Gibson Dunn: EU AI Act omnibus deadlines](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/)
 - [Anthropic prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 - [OpenAI prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)
-- [Gemini context caching](https://ai.google.dev/gemini-api/docs/caching)
+- [Gemini context caching](https://aistudio.google.com/docs/caching)
 
 **Evaluation and benchmarks**
 

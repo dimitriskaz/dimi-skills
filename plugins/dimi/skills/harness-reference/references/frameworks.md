@@ -29,7 +29,7 @@ As of December 2026 the field has consolidated: Microsoft has folded Semantic Ke
 | Semantic Kernel | C#, Python, Java | Python 1.48.0, .NET 1.83.0 | MIT | Sustain only: critical and security fixes, new features go to Agent Framework |
 | AutoGen | Python, .NET | 0.7.5 (Sep 2025) | MIT | Archived: no bug or security fixes (since Oct 2026) |
 | AG2 (community AutoGen fork) | Python | 1.4.4 | Apache-2.0 | Active; 1.0 rewrite Jul 2026 |
-| Google ADK | Python, TypeScript, Go, Java, Kotlin | Python 2.17.1, TS 2.7.0, Go 2.11.0, Java 2.0.1, Kotlin 2.0.0 | Apache-2.0 | Very active; 2.0 GA May 2026 (Python), Dec 2026 (Java, Kotlin) |
+| Google ADK | Python, TypeScript, Go, Java, Kotlin | Python 2.17.1, TS 2.7.0, Go 2.11.0, Java 2.0.1, Kotlin 2.2.0 | Apache-2.0 | Very active; 2.0 GA May 2026 (Python), Dec 2026 (Java, Kotlin) |
 | OpenAI Agents SDK | Python, TypeScript | Python 0.30.0, JS 0.25.0 | MIT | Very active; still pre-1.0 |
 | LangChain and LangGraph | Python, TypeScript | langchain 1.7.1, langgraph 1.3.6 (Python) | MIT | Very active; 1.0 Oct 2025 |
 | CrewAI | Python | 1.15.56 | MIT | Very active; 1.0 Oct 2025 |
@@ -199,7 +199,7 @@ Beyond the frameworks profiled above, four other groups matter on client engagem
 | [Agno](https://docs.agno.com/introduction) | Python | 3.3.6 | AgentOS runtime with teams, approvals, reconnecting streams; MCP, A2A and AG-UI | Control Plane licensing unclear |
 | [smolagents](https://huggingface.co/docs/smolagents/index) | Python | 1.26.2 | Minimal code-writing agents with sandbox options | No durability; patch releases only since May 2026 |
 | [DSPy](https://dspy.ai/current/) | Python | 3.5.1 | Optimises prompts and modules inside an agent | Not an orchestration runtime; pair it with one |
-| [Letta](https://docs.letta.com/) | Python, TypeScript | 0.34.x | Memory-first, long-lived agents | Pivoted to Letta Code; old API server archived |
+| [Letta](https://docs.letta.com/) | Python, TypeScript | 0.34.12 | Memory-first, long-lived agents | Pivoted to Letta Code; old API server archived |
 
 **Managed agent runtimes**
 
@@ -209,7 +209,7 @@ Beyond the frameworks profiled above, four other groups matter on client engagem
 | [Google Agent Runtime](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes) | Formerly Vertex AI Agent Engine; sessions, Memory Bank, sandboxes, Agent Gateway and Agent Registry | Renamed 22 Apr 2026; runs ADK, LangGraph, AG2, LlamaIndex |
 | [Microsoft Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/overview) | Prompt agents, hosted agents (your container, GA Jul 2026) with their own Entra identity, MCP toolboxes, A2A v1.0 | Publishes to Teams and M365 |
 | [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) | Hosted harness with long-running sessions, steering, sandboxes and memory | Public beta since Apr 2026; not eligible for a HIPAA BAA, nor for ZDR except self-hosted Managed Agents under Legacy ZDR |
-| OpenAI Agents API | Managed runtime on the Codex harness | Public beta since Sep 2026; no ZDR, US data residency only |
+| [OpenAI Agents API](https://developers.openai.com/api/docs/guides/agents-api/overview) | Managed runtime on the Codex harness | Public beta since Sep 2026; no ZDR, US data residency only |
 | [Gemini Managed Agents](https://blog.google/innovation-and-ai/technology/developers-tools/managed-agents-gemini-api) | One API call starts an agent in a Google-hosted sandbox | Preview since May 2026; Gemini only |
 | [LangSmith Deployment](https://docs.langchain.com/langsmith/deployment) | Agent Server with threads, runs, checkpoints, cron and A2A; cloud, hybrid or self-hosted | Wraps ADK, Claude Agent SDK, Strands and CrewAI too; commercial |
 
@@ -222,7 +222,7 @@ Beyond the frameworks profiled above, four other groups matter on client engagem
 | [DBOS](https://docs.dbos.dev/) | Durable workflows as a library on Postgres; no extra server | Good fit if the client already runs Postgres |
 | [Inngest](https://www.inngest.com/blog/ai-agents-inngest-durable-steps.md) | Event-driven memoised steps; rerun from a chosen step | Its AgentKit library has not released for about a year |
 | [Cloudflare Agents](https://developers.cloudflare.com/agents/) | Each agent is a Durable Object with its own SQLite; scheduling, HITL, MCP client | Edge-native but Cloudflare-only; pre-1.0 |
-| [AWS Step Functions](https://aws.amazon.com/about-aws/whats-new/2026/06/aws-step-functions-agentcore/) | Agentic reasoning step backed by AgentCore, with built-in human approval | Four regions at launch; re-check, the list has probably grown |
+| [AWS Step Functions](https://aws.amazon.com/about-aws/whats-new/2026/06/aws-step-functions-agentcore/) | Agentic reasoning step backed by AgentCore, with built-in human approval | Four regions at launch [current list unverified as of 2026-12-29] |
 | [Azure Durable Functions](https://learn.microsoft.com/en-us/agent-framework/hosting/azure-functions) | Durable hosting for Agent Framework; approvals that wait days with no compute used | Python packages 1.0 since Nov 2026 |
 
 **Low-code and visual builders**

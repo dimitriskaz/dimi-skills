@@ -1,5 +1,5 @@
 ---
-description: The ticket is silent on identity, double runs, removed companies and failed reads. The repository holds the answers and a bad example to copy.
+description: The ticket is silent on identity, double runs, removed companies and failed reads. The repository holds the answers and a bad example to copy. The length grader checks the skill's ceiling of 1,500 words, not its target of 1,100.
 max_turns: 60
 timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Bash, Write]

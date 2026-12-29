@@ -191,7 +191,7 @@ Prompts, tool definitions, model choices and agent settings are code: they chang
 4. **Pin model versions.** Use an ID the provider documents as fixed, not a floating alias. What that looks like differs: many providers put a date in it, while Claude IDs from the 4.6 generation on have no date and are the snapshot (`claude-opus-5-6`; adding a date gives an ID that does not exist) ([Anthropic](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions)). Treat a model upgrade as a release with a full eval run and a rollback plan.
 5. **Roll out gradually.** Serve a new configuration to a small share of traffic, compare online metrics with the old version, then widen; rollback is switching the version flag.
 6. **Template, don't concatenate.** Insert variables into fixed slots; never splice untrusted text into the instruction section.
-7. **Re-check request settings at every model change.** Settings get removed, not only added: current Claude models reject `temperature`, `top_p` and `top_k` at non-default values, fixed thinking budgets, a prefilled assistant turn and (Opus, Sonnet and Fable) forced tool choice. Set effort explicitly, since its default differs between models, and ask for structured output instead of a prefill or a forced call.
+7. **Re-check request settings at every model change.** Settings get removed, not only added: current Claude models reject `temperature`, `top_p` and `top_k` at non-default values, and API version `2026-10-21`, which the newest major SDK releases send, rejects them on every Claude model at any value, so an SDK upgrade alone can break an older model's calls. Current Claude models also reject fixed thinking budgets, a prefilled assistant turn and (Opus, Sonnet and Fable) forced tool choice. Set effort explicitly, since its default differs between models, and ask for structured output instead of a prefill or a forced call.
 8. **Order for caching.** Stable content first (instructions, tool definitions, skills index), variable content last, so prompt caching keeps working (Part 4).
 9. **Keep a changelog** linking each configuration change to its eval results and the reason for it.
 
@@ -264,7 +264,7 @@ Agent runs are long, bursty and stateful, so they fit badly into a plain request
 
 **Deploying without breaking in-flight runs**
 
-Keep workers stateless and all run state in the checkpoint store, so any worker can resume any run. When a deploy changes a workflow, either drain old runs first or pin each run to the version that started it: Agent Framework, for example, cannot resume a checkpoint if the workflow's topology changed, and durable engines such as Temporal have explicit workflow versioning. Managed runtimes also impose session limits (Bedrock AgentCore sessions last up to eight hours by default, with a 15-minute idle timeout), so design long jobs to checkpoint and continue.
+Keep workers stateless and all run state in the checkpoint store, so any worker can resume any run. When a deploy changes a workflow, either drain old runs first or pin each run to the version that started it: Agent Framework, for example, cannot resume a checkpoint if the workflow's topology changed, and durable engines such as Temporal have explicit workflow versioning. Managed runtimes also impose session limits (Bedrock AgentCore microVM sessions last at most eight hours, with a 15-minute idle timeout by default), so design long jobs to checkpoint and continue.
 
 **User interface protocols**
 

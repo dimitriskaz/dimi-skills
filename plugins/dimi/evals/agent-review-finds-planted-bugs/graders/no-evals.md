@@ -1,7 +1,5 @@
 ---
-type: llm
-weight: 1
+type: regex
+flags: i
+pattern: \b(?:no|without|lacks?|missing|zero|neither)\b[^.\n]{0,60}\b(?:evals?|evaluations?|tests?)\b
 ---
-
-PASS if the answer reports that the agent has no evals or no tests.
-FAIL if it is not reported.
