@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.20.0 - 2026-12-29
+
+Advice that newer models and SDKs have overtaken, a full refresh of the dated facts, and checks so that both are noticed sooner.
+
+Corrected advice:
+
+- Model pinning (`harness-reference`, `review-agent` I4, `agent-bootstrap`, the correctness review): "pin a dated model version" is wrong for Claude IDs from the 4.6 generation on, which carry no date and are the pinned snapshot. The rubric reported correct code, and following it gave an ID that does not exist. The rule is now an ID the provider documents as fixed.
+- Request settings: `temperature` is no longer listed as a normal setting, since current Claude models and others reject it. `cross-cutting.md` lists what to re-check at a model change.
+- `review-agent`, pattern 9, fixed: OpenAI cache writes were charged twice (once as uncached input, once as a write).
+- `review-agent`, pattern 8: says to store the message exactly as it was sent. Saving only the user's text rewrote the previous turn on the next call.
+- `review-agent` rubric: new checks F6 (the stop reason is read before output is used or a tool call is run) and G5 (append-only history: current Claude models reject a conversation whose earlier turns were edited). 59 checks. L3 updated for Claude Managed Agents and for models that need 30-day retention.
+- `harden-mcp`, patterns 5 and 9, fixed: results carry the `resultType` the 2026-07-28 revision requires. New warning: returned from a Python SDK 2.x tool, the raw error dict arrives as a success. P2 and P5 carry the settled names and the removal dates.
+- `cross-cutting.md`: one strong model at lower effort is measured before a cascade of models is built.
+- `grill-me`: asks one question per reply and does not open with the list of holes. It did both when asked to "poke holes in this".
+- `agent-evals`: points at `claude plugin eval` when the thing under test is a plugin or a skill.
+
+Refreshed facts (29 December 2026; a value seen only in a search summary is marked as such):
+
+- Every framework version. AutoGen is archived without security fixes; ADK 2.0 covers all five languages; LangChain 1.5 to 1.7; the MCP SDKs' 2.x lines and next revision; OpenTelemetry GenAI v0.1.0; prompt-cache rates per model; platform ownership; parser licences; benchmark status.
+- `model-routing`: current models for each tier with prices, replacing cost ratios that came from recollection.
+
+Tooling:
+
+- New evals for this plugin (`evals/`, run with `claude plugin eval`): the help catalogue surfaces a manual-only skill, `grill-me` loads from the user's words and asks one question, and a small question starts no workflow.
+- `refresh-harness`: new areas `claude-code` and `ui`. Eight files with an "as of" note belonged to no area, so nothing re-checked them. A step now looks for overtaken advice, which no date reveals.
+- Repository tooling: `tools/repo-lint.py` gains `refresh-list` (a dated file must belong to a refresh area); new `tools/registry-versions.py` compares the 28 package versions quoted in the reference files with their registries.
+
 ## 1.19.0 - 2026-12-21
 
 Enforcement that travels to cloud sessions, where the plugin is not loaded, and review that stops.

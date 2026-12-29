@@ -113,7 +113,7 @@ Invoke with `/dimi:<name>`. Each is one file.
 
 ### Checks the plugin ships (`plugins/dimi/scripts/`)
 **`ui-lint.sh <diff file>` or `--tree`:** deterministic rules on the lines a change adds to user-interface files. Errors (exit 1): a colour literal outside the token files, a removed focus indicator, a click handler on a non-control, a positive tabindex, a message with no content, "click here". Review candidates: images without alt, unnamed confirmations, hand-built plurals, placeholders, ARIA roles, hidden regions, motion, canvas and WebGL rendering, see-through surfaces, off-scale spacing. Each line is `level rule path:line message`, and the message names the fix. The design skills run it instead of carrying lists of greps, and `pr-self-review` runs it in the compliance gate. `tools/test-ui-lint.sh` (this repository only, not shipped) tests every rule; a new or changed rule comes with a case there.
-**`tools/repo-lint.py`** (this repository only, not shipped): enforces the plugin's own conventions, which used to be prose in `CLAUDE.md`: skill names, length and description limit, the help catalogue, injections, paths, links, references to other plugins' skills, "as of" notes, agent isolation, the changelog entry, skill and agent counts, session links.
+**`tools/repo-lint.py`** (this repository only, not shipped): enforces the plugin's own conventions, which used to be prose in `CLAUDE.md`: skill names, length and description limit, the help catalogue, injections, paths, links, references to other plugins' skills, "as of" notes and their refresh area, agent isolation, the changelog entry, skill and agent counts, session links.
 **`plugins/dimi/AGENTS.md`:** the principles in compact form for tools that read a rules file instead of loading skills.
 
 ### `agent-ui-review` — before committing a chat or agent screen
@@ -409,6 +409,8 @@ This repository's own lint (`tools/repo-lint.py`, rules `emphasis` and `effort-n
 ### Where to look next
 
 Claude Code ships weekly. Once a month: skim the [what's new](https://code.claude.com/docs/en/whats-new) page and the [best practices](https://code.claude.com/docs/en/best-practices) guide, run `/doctor`, and prune `CLAUDE.md`. The Claude Code team's own habits are in their [power user tips](https://support.claude.com/en/articles/14554000-claude-code-power-user-tips).
+
+If you maintain skills of your own, check that they still earn their place: `claude plugin eval` runs a plugin's cases with and without it and reports the difference. This plugin's cases are in `plugins/dimi/evals/`.
 
 ---
 

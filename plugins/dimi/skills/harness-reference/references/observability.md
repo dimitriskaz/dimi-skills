@@ -1,6 +1,6 @@
 # Observability layer
 
-> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 24 October 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
+> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 29 December 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
 
 Contents:
 
@@ -21,7 +21,7 @@ OpenTelemetry's GenAI conventions define standard signals for most of these (OTe
 | What to watch | Why | OpenTelemetry GenAI signal |
 | --- | --- | --- |
 | Time to first token | Perceived speed for chat users | `gen_ai.client.inference.time_to_first_chunk` |
-| End-to-end task latency | User experience and SLAs | `gen_ai.invoke_agent.duration`, `gen_ai.invoke_workflow.duration` |
+| End-to-end task latency | User experience and SLAs | `gen_ai.invoke_agent.duration` (workflows too, since v0.1.0) |
 | Per-step latency | Find the slow model call or tool | `gen_ai.client.inference.duration`, `gen_ai.execute_tool.duration` |
 | Steps per task | Loops and inefficient plans | `gen_ai.invoke_agent.inference_calls`, `gen_ai.invoke_agent.tool_calls` |
 | Tool error rate | Broken integrations, bad arguments | `error.type` on `execute_tool` spans |
@@ -32,7 +32,7 @@ OpenTelemetry's GenAI conventions define standard signals for most of these (OTe
 
 **A warning about naming churn**
 
-The GenAI conventions are still marked "Development", moved to their own repository in mid-2026, and renamed core metrics in September and October 2026: `gen_ai.client.token.usage` was replaced by per-type usage counters, and inference duration became `gen_ai.client.inference.duration`. Shipping frameworks such as Agent Framework still emit the older names ([Microsoft Learn](https://learn.microsoft.com/en-us/agent-framework/user-guide/observability)). Build dashboards that read both old and new names, and pin your instrumentation versions.
+The GenAI conventions are still marked "Development". They moved to their own repository in mid-2026 and had a first release of their own, v0.1.0, on 21 November 2026, with more breaking changes queued. Renames so far: `gen_ai.client.token.usage` was replaced by `gen_ai.client.inference.usage.*` metrics and per-operation token histograms, inference duration became `gen_ai.client.inference.duration`, `cache_creation` became `cache_write`, and the separate workflow span and metric were merged into the agent ones. Shipping frameworks such as Agent Framework still emit the older names ([Microsoft Learn](https://learn.microsoft.com/en-us/agent-framework/user-guide/observability)). Build dashboards that read both old and new names, and pin your instrumentation versions.
 
 **Alerts worth setting from day one**
 
@@ -56,7 +56,7 @@ The OpenTelemetry GenAI conventions define the span vocabulary most tools now ma
 | Span | Name pattern | Records |
 | --- | --- | --- |
 | Invoke agent | `invoke_agent {agent name}` | One agent run; the root of most traces |
-| Invoke workflow | `invoke_workflow {workflow name}` | A multi-step workflow run |
+| Invoke workflow | `invoke_workflow {workflow name}` | A multi-step workflow run. Since v0.1.0 it is an internal agent span, named by `gen_ai.agent.name` |
 | Inference | `chat {model}` (or other operation names) | One model call: model, tokens, cache usage, finish reason |
 | Execute tool | `execute_tool {tool name}` | One tool call: arguments, result, error |
 | Retrieval and memory | `retrieval`, `search_memory` and similar | RAG and memory lookups |
@@ -77,13 +77,13 @@ Key attributes include `gen_ai.operation.name`, `gen_ai.request.model`, `gen_ai.
 
 For anything without native support, the open-source OpenInference and OpenLLMetry instrumentation libraries cover most providers, vector stores and frameworks.
 
-**Observability platforms (ownership as of October 2026)**
+**Observability platforms (ownership as of December 2026)**
 
 | Platform | Owner | Licence | Notes |
 | --- | --- | --- | --- |
 | [Langfuse](https://langfuse.com/docs/opentelemetry/get-started) | ClickHouse (acquired Jan 2026) | MIT core | OTLP ingest; cloud and self-hosted both continue ([ClickHouse](https://clickhouse.com/blog/clickhouse-acquires-langfuse-open-source-llm-observability)) |
 | [LangSmith](https://docs.langchain.com/langsmith/observability.md) | LangChain | Commercial | Cloud, hybrid or self-hosted; evals and annotation queues |
-| Arize Phoenix and Arize AX | Arize | Phoenix: Elastic License 2.0 | Built on OpenInference; evals and datasets |
+| Arize Phoenix and Arize AX | Dynatrace (acquired Oct 2026) [search summary only, confirm at the vendor] | Phoenix: Elastic License 2.0 | Built on OpenInference; evals and datasets |
 | [Braintrust](https://www.braintrust.dev/docs) | Braintrust | Commercial core | Strong eval workflow; online scoring |
 | [MLflow 3](https://mlflow.org/docs/latest/genai/) | Databricks | Apache-2.0 | OpenTelemetry-compatible tracing and LLM judges |
 | Comet Opik | Comet | Apache-2.0 | Fully self-hostable; PyTest integration |
@@ -92,7 +92,7 @@ For anything without native support, the open-source OpenInference and OpenLLMet
 | [Datadog LLM Observability](https://docs.datadoghq.com/llm_observability/) | Datadog | Commercial | Fits clients already on Datadog; sensitive-data scanning |
 | [Dynatrace](https://docs.dynatrace.com/docs/observe/dynatrace-for-ai-observability), [New Relic](https://docs.newrelic.com/docs/ai-monitoring/intro-to-ai-monitoring/) | Vendors | Commercial | AI monitoring inside existing APM |
 
-Consolidation is fast: Traceloop went to ServiceNow, Galileo to Cisco, Helicone to Mintlify (now in maintenance mode), and OpenAI announced it is acquiring promptfoo ([Traceloop](https://traceloop.com/blog/traceloop-is-joining-servicenow), [Cisco](https://blogs.cisco.com/news/cisco-announces-the-intent-to-acquire-galileo), [Helicone](https://helicone.ai/blog/joining-mintlify)). That is the strongest argument for instrumenting with OpenTelemetry: you can change backend without re-instrumenting.
+Consolidation is fast: Traceloop went to ServiceNow, Galileo to Cisco, Helicone to Mintlify and then on to another owner [search summary only, confirm at the vendor], and OpenAI announced it is acquiring promptfoo ([Traceloop](https://traceloop.com/blog/traceloop-is-joining-servicenow), [Cisco](https://blogs.cisco.com/news/cisco-announces-the-intent-to-acquire-galileo), [Helicone](https://helicone.ai/blog/joining-mintlify)). That is the strongest argument for instrumenting with OpenTelemetry: you can change backend without re-instrumenting.
 
 **FDE default**: emit OpenTelemetry GenAI spans, send them to the client's existing APM for operations, and to one LLM-focused tool for debugging and evals.
 
@@ -122,7 +122,7 @@ Use structured JSON logs with the trace ID and conversation ID on every line, so
 
 - **Article 12**: high-risk AI systems must technically allow automatic recording of events over their lifetime, to support risk detection, post-market monitoring and deployer oversight ([Article 12](https://artificialintelligenceact.eu/article/12/)).
 - **Articles 19 and 26**: providers and deployers must keep those logs for at least six months, unless other law requires otherwise ([Article 19](https://artificialintelligenceact.eu/article/19/), [Article 26](https://artificialintelligenceact.eu/article/26/)).
-- **Timing**: the Digital Omnibus on AI, in force since 27 July 2026, moved the high-risk obligations for Annex III systems to 2 December 2027 and for product-embedded Annex I systems to 2 August 2028; Article 50 transparency duties still applied from 2 August 2026 ([Cuatrecasas](https://www.cuatrecasas.com/en/spain/intellectual-property/art/digital-omnibus-ai-has-been-published), [Gibson Dunn](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/)).
+- **Timing**: the Digital Omnibus on AI, in force since 27 July 2026, moved the high-risk obligations for Annex III systems to 2 December 2027 and for product-embedded Annex I systems to 2 August 2028; Article 50 transparency duties still applied from 2 August 2026, with a later date for marking the output of generative systems already on the market (2 December 2026 in most summaries, 2027 in one: read the regulation) ([Cuatrecasas](https://www.cuatrecasas.com/en/spain/intellectual-property/art/digital-omnibus-ai-has-been-published), [Gibson Dunn](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/)).
 
 Even for clients outside the high-risk categories, build the tool-action and approval audit logs anyway: they are what lets you answer "why did the agent do that?" after an incident. This is not legal advice; confirm obligations with the client's counsel.
 
@@ -151,7 +151,7 @@ Mixing these conventions double-counts or under-counts cached tokens, which on a
 
 | Provider | Cache reads | Cache writes | Minimum cacheable prompt |
 | --- | --- | --- | --- |
-| [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) | 0.1x base input as standard, lower on the newest models | 1.25x for a 5-minute TTL, 2x for 1 hour | 512 tokens on 5.x models |
+| [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) | 0.1x base input as standard; 0.05x on Opus and Sonnet 5.5 and 5.6; 0.025x on Fable 5.1 and 5.2 | 1.25x for a 5-minute TTL, 2x for 1 hour | 512 tokens on most 5.x models; 1,024 on Sonnet 5; up to 4,096 on older ones |
 | [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) | On by default; 0.1x on GPT-5.6 and later | 1.25x (30 minutes) or 2.5x (12 hours) on GPT-5.6 and later; no write charge on earlier models | 1,024 tokens |
 | [Google Gemini](https://ai.google.dev/gemini-api/docs/caching) | Implicit caching on by default from Gemini 2.5; for example 10% of base on 3.8 Flash | Explicit caches also pay hourly storage | 2,048 to 4,096 tokens depending on model |
 
@@ -218,16 +218,16 @@ The loop that works: production failures and reviewer corrections become new off
 | [Google ADK eval](https://adk.dev/evaluate/) | Tool-trajectory and response-match scores, user simulation, `adk eval` |
 | LangSmith, Braintrust, Phoenix, Opik, MLflow | Platform evals tied to traces, with datasets, experiments and online scoring |
 
-OpenAI's hosted Evals platform goes read-only on 31 October 2026 and shuts down on 30 November 2026, so do not build new client work on it ([OpenAI](https://developers.openai.com/api/docs/guides/evals)).
+OpenAI's hosted Evals platform went read-only on 31 October 2026 with shutdown set for 30 November 2026; OpenAI points to promptfoo [search summary only, confirm at the vendor] ([OpenAI](https://developers.openai.com/api/docs/guides/evals)).
 
 **Public agent benchmarks (for model selection, not acceptance testing)**
 
 | Benchmark | Measures | Note |
 | --- | --- | --- |
-| [SWE-bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro) | Long-horizon software engineering | OpenAI stopped reporting SWE-bench Verified in Feb 2026 over flawed tests and recommends Pro ([OpenAI](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/)) |
+| [SWE-bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro) | Long-horizon software engineering | OpenAI stopped reporting SWE-bench Verified in Feb 2026 over flawed tests, and in July 2026 withdrew its recommendation of Pro as well, finding about 30% of its tasks broken [search summary only, confirm at the vendor] ([OpenAI](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/)) |
 | [τ-bench family](https://taubench.com/) | Tool-using agents serving simulated users under policy | Retail, airline, telecom and banking domains; reports pass^k |
 | [Terminal-Bench](https://www.tbench.ai/) | Agents doing real terminal work | Version 4.0 (Aug 2026) is current |
-| [OSWorld](http://osworld-v1.xlang.ai/) | Computer-use agents on real desktops | OSWorld 2.0 released Jun 2026; the link is to the original benchmark |
+| [OSWorld](http://osworld-v1.xlang.ai/) | Computer-use agents on real desktops | OSWorld 2.1 (Sep 2026) is the recommended version; the link is to the original benchmark |
 | [GAIA](https://arxiv.org/abs/2311.12983) | General assistant tasks needing tools and browsing | Humans 92% at launch |
 | [BrowseComp](https://openai.com/index/browsecomp/) | Finding hard-to-locate information on the web | 1,266 problems |
 | [MCP-Atlas](https://arxiv.org/abs/2602.00933v1) | Tool use against 36 real MCP servers | 1,000 tasks |
@@ -238,7 +238,7 @@ Public benchmarks tell you which models are capable; only your own eval set tell
 
 1. Start the eval set during discovery and grow it: 3 to 5 cases on day one of the scaffold, 10 to 20 for the first CI gate, 50 to 200 by pilot, with the client's experts writing the expected outcomes. Eval data is real-shaped by default: the structure, edge cases and expected outcomes of real work, with synthetic content. Real client cases are used only anonymised, with the client's consent, and stored under the client's data policy, never in this plugin's repository.
 2. Run each case several times, because agents are non-deterministic. Report the pass rate and pass^k with confidence intervals, and gate merges on a tolerance agreed with the client rather than on any single-run drop.
-3. Re-run the full suite on every change to the model, prompts, tools or index, not only on code pull requests. Provider-side model updates never arrive as a pull request, so pin dated model versions in production.
+3. Re-run the full suite on every change to the model, prompts, tools or index, not only on code pull requests. Provider-side model updates never arrive as a pull request, so pin the exact model version in production (Part 5 says which IDs are pinned).
 4. Sample 1% to 10% of production runs for online judging, more for new releases.
 5. Review a fixed number of runs by hand each week and feed failures back into the suite.
 6. Report eval results to the client alongside cost and latency, so quality is visible, not assumed.

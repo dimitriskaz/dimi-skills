@@ -1,6 +1,6 @@
 # Orchestration layer
 
-> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 24 October 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
+> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 29 December 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
 
 Contents:
 
@@ -39,7 +39,7 @@ An ahead-of-time workflow is designed by an engineer before it runs: the stages,
 - **Plain code**: functions that call the model and each other. Fine for three or four steps; it gets messy once you need retries, pauses and branches.
 - **Graph APIs**: nodes and edges over a shared state object. Examples are LangGraph's `StateGraph`, Microsoft Agent Framework workflows (executors joined by edges), Google ADK 2.x graph workflows (which supersede its older `SequentialAgent`, `ParallelAgent` and `LoopAgent`), Mastra workflows (`.then()`, `.branch()`, `.parallel()`) and CrewAI Flows (`@start`, `@listen`, `@router`).
 - **Declarative config**: YAML or JSON definitions that a runtime executes, such as CrewAI's `agents.yaml` and `tasks.yaml` or Agent Framework's declarative YAML workflows. Good when non-engineers need to read or change the flow.
-- **Visual builders**: drag-and-drop canvases such as Microsoft Copilot Studio, n8n, Dify and Langflow. Fast to prototype; harder to version, test and review. OpenAI is shutting down its Agent Builder on 30 November 2026, a reminder that a hosted builder can disappear from under a client.
+- **Visual builders**: drag-and-drop canvases such as Microsoft Copilot Studio, n8n, Dify and Langflow. Fast to prototype; harder to version, test and review. OpenAI scheduled the shutdown of its Agent Builder for 30 November 2026, a reminder that a hosted builder can disappear from under a client.
 
 **What a well-designed stage has**
 
@@ -125,7 +125,7 @@ A multi-agent system splits work across specialised agents, each with its own in
 
 Agent2Agent (A2A) is an open standard for agents built on different frameworks, by different vendors, to discover each other and delegate work over the network. Google launched it in April 2025 and donated it to the Linux Foundation; IBM's Agent Communication Protocol merged into it in August 2025, and v1.0 shipped in March 2026 ([AAIF](https://aaif.io/blog/a2a-joins-aaif)). On 17 August 2026 it became a hosted project of the Agentic AI Foundation, alongside MCP, AGENTS.md, goose and agentgateway ([AAIF](https://aaif.io/blog/a2a-joins-aaif)). The Linux Foundation reported over 150 supporting organisations at its first anniversary ([Linux Foundation](https://www.linuxfoundation.org/press/a2a-protocol-surpasses-150-organizations-lands-in-major-cloud-platforms-and-sees-enterprise-production-use-in-first-year)).
 
-Core concepts in the 1.0.0 specification ([A2A spec](https://a2a-protocol.org/latest/specification/)):
+Core concepts in the 1.0 specification (1.0.1 is the latest stable release; a 1.1.0 release candidate was tagged in October 2026) ([A2A spec](https://a2a-protocol.org/latest/specification/)):
 
 - **Agent Card**: a JSON document published by the remote agent describing its identity, skills, endpoint, supported interfaces and authentication requirements, so a client agent can discover how to work with it.
 - **Task**: a stateful unit of work with a server-generated ID. States include working, input-required, auth-required, completed, failed, canceled and rejected.
@@ -243,6 +243,7 @@ State is everything the harness tracks about a run; context is the slice of it t
 7. **Sub-agent isolation**: give exploratory work to a sub-agent with a fresh context that returns a short summary.
 8. **Prompt caching**: keep the system prompt and tool definitions stable at the start of the prompt so the provider can cache them, which cuts cost and latency on every call.
 9. **Trim in large, infrequent steps**: every trim, clear or compaction changes the prompt and forces a fresh cache write, so act at a threshold (for example 80% full) rather than every turn, and always keep a tool call together with its result, since providers reject one without the other.
+10. **Append, do not edit**: between those steps the transcript only grows. Rewriting an earlier turn (updating a reminder in place, dropping an old image, changing the system prompt or the tool list) costs the cache, and on current Claude models it is an error: a thinking block is valid only after the exact prefix that produced it, and Claude Opus 5.6, Sonnet 5.6 and Fable 5.2 answer an edited history with a 400 by default. Put new instructions in a new message at the end, store each message exactly as it was sent, and return reasoning blocks unchanged. Prefer the provider's own compaction and tool-result clearing where it has them, since those keep the rest of the history valid.
 
 **Long-term memory options**
 
@@ -265,6 +266,7 @@ Agents fail in more ways than ordinary software: on top of network and API error
 | Rate limit | HTTP 429 | Back off, honouring any Retry-After header; queue work |
 | Model provider outage | Error spike, latency spike | Fail over to another model or provider through a gateway |
 | Malformed output | Schema validation fails | Use structured outputs; re-ask with the validation error included |
+| Incomplete or declined response | The stop reason: cut off at the token limit, refused, schema not met. The HTTP status is still 200 | Check the stop reason before reading the output or running any tool call in it; raise the limit, resend within a bound, or use the fallback model |
 | Tool raises an error | Exception inside the tool | Return the error text to the model as the tool result so it can self-correct |
 | Wrong tool or bad arguments | Argument validation, guardrails | Reject with an explanation; narrow the tool list |
 | Loop or no progress | Max steps hit; identical calls repeated; no state change | Stop, re-plan, or escalate to a human |

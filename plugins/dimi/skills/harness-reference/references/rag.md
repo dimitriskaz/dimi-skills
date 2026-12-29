@@ -1,6 +1,6 @@
 # RAG layer
 
-> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 24 October 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
+> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 29 December 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
 
 Contents:
 
@@ -58,9 +58,9 @@ Parsing turns PDFs, Office files, scans and web pages into clean, structured tex
 | --- | --- | --- |
 | Docling (IBM) | Open source, MIT | PDF, Office, HTML, email, audio; Markdown or JSON output; runs fully air-gapped; optional small VLM; ships an MCP server |
 | [Unstructured](https://docs.unstructured.io/open-source/concepts/partitioning-strategies) | Open source plus platform | Partition strategies `fast`, `hi_res` and `ocr_only`; element types feed structure-aware chunking |
-| [LlamaParse](https://developers.llamaindex.ai/llamaparse/parse/guides/tiers/index.md) | Hosted | Four tiers from Fast to Agentic Plus, priced from 1 to 45 credits a page ([pricing](https://developers.llamaindex.ai/llamaparse/general/pricing/)) |
-| Marker | Open code, restricted weights | Model weights use a modified OpenRAIL-M licence that needs a paid plan for larger commercial users; check the code licence too, as it has been copyleft (GPL-3.0) in the past |
-| MinerU | Open source | VLM-based pipeline with an effort setting for hard pages; historically AGPL-3.0, which matters for SaaS and redistribution |
+| [LlamaParse](https://developers.llamaindex.ai/llamaparse/parse/guides/tiers/index.md) | Hosted | Four tiers from Fast to Agentic Plus, priced from 1 to 25 credits a page [search summary only, confirm at the vendor] ([pricing](https://developers.llamaindex.ai/llamaparse/general/pricing/)) |
+| Marker | Open code, restricted weights | Model weights use a modified OpenRAIL-M licence that needs a paid plan for larger commercial users; the code is Apache-2.0 since July 2026 (GPL-3.0 before, which still applies to older versions) |
+| MinerU | Open source | VLM-based pipeline with an effort setting for hard pages; since April 2026 its own licence (Apache 2.0 plus terms): an online service must say it uses MinerU, and very large commercial users need a paid licence; older versions are AGPL-3.0 |
 | [Mistral OCR](https://docs.mistral.ai/capabilities/document_ai/basic_ocr/) | Hosted or self-hosted | Typed blocks, tables as HTML or Markdown, and confidence scores per page, block and word |
 | [Azure Document Intelligence](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/overview) and [Content Understanding](https://devblogs.microsoft.com/foundry/azure-content-understanding-updates-august-2026) | Cloud | Document Intelligence for deterministic extraction; Content Understanding adds generative analyzers and semantic chunking |
 | [Google Document AI Layout Parser](https://docs.cloud.google.com/document-ai/docs/layout-parse-chunk) | Cloud | Gemini-assisted layout tree; outputs chunks that carry their ancestor headings |
@@ -113,7 +113,7 @@ Anthropic's technique has a model write 50 to 100 tokens of context for each chu
 
 An embedding model turns each chunk and each query into a vector, so that similar meanings land close together. Model choice matters less than parsing and chunking, but it sets your cost, latency, language coverage and lock-in.
 
-**Current models (October 2026)**
+**Current models (December 2026)**
 
 | Model | Provider type | Context | Dimensions | Notes |
 | --- | --- | --- | --- | --- |
@@ -165,7 +165,7 @@ The vector store holds embeddings, chunk text and metadata, and answers nearest-
 
 **What to check before choosing**
 
-- **Filtered search quality**: permission and metadata filters can wreck recall on naive HNSW. Look for filter-aware indexing (Qdrant, pgvector's iterative scans).
+- **Filtered search quality**: permission and metadata filters can wreck recall on naive HNSW. Look for filter-aware indexing (Qdrant, pgvector's iterative scans, on by default for HNSW since pgvector 1.0 in December 2026).
 - **Hybrid search**: native BM25 or sparse vectors next to dense ones saves running two systems.
 - **Multi-tenancy**: namespaces, partitions or row-level security to keep clients' or departments' data apart.
 - **Limits**: for example pgvector indexes vectors up to 2,000 dimensions (4,000 as half-precision), so truncate or quantise larger embeddings.
@@ -226,7 +226,7 @@ A reranker reads the query and each candidate chunk together and scores how well
 | Reranker | Licence | Notes |
 | --- | --- | --- |
 | [Cohere Rerank 5](https://docs.cohere.com/changelog) (Pro, Fast) | API | Released Oct 2026; 32k context; returns the relevant passage spans; calibrated scores; handles JSON, YAML and tables |
-| [Voyage rerank](https://docs.voyageai.com/docs/reranker) | API | 32k context; instruction-following |
+| [Voyage rerank](https://docs.voyageai.com/docs/reranker) | API | `rerank-3` and `rerank-3-lite` [search summary only, confirm at the vendor]; instruction-following |
 | [Qwen3-Reranker](https://huggingface.co/Qwen/Qwen3-Reranker-8B) (0.6B to 8B) | Open weights | Strong self-hosted option |
 | [mixedbread mxbai-rerank-v2](https://www.mixedbread.com/blog/mxbai-rerank-v2) | Apache-2.0 | 0.5B and 1.5B sizes |
 | [Jina reranker v3.5](https://huggingface.co/jinaai/jina-reranker-v3.5) | Non-commercial | Listwise, very long context |
@@ -263,7 +263,7 @@ Ingestion is the pipeline that runs loading, parsing, chunking and embedding con
 
 **Permissions: the hard part**
 
-Document-level access control must flow from the source system into the index, then into every query. Support is still uneven: Bedrock Knowledge Bases filters by ACL for S3, SharePoint, Confluence, Google Drive and OneDrive but not its web crawler ([AWS](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)); in Azure AI Search only security filters are generally available, SharePoint and ADLS ACLs are in preview, and permission changes take effect only after a re-sync ([Azure](https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview)). Run permission sync on its own, shorter schedule or from permission-change events, alert when it lags, and test that a user whose access is revoked stops seeing results within an agreed time. Agree the permission model with the client's security team before building, and test it with users who should and should not see each document.
+Document-level access control must flow from the source system into the index, then into every query. Support is still uneven: Bedrock Knowledge Bases filters by ACL for S3, SharePoint, Confluence, Google Drive, OneDrive, ServiceNow and Zendesk (the last two [search summary only, confirm at the vendor]) but not its web crawler ([AWS](https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html)); in Azure AI Search, SharePoint and ADLS ACLs became generally available with REST API 2026-10-01 while Purview label enforcement is still in preview [search summary only, confirm at the vendor], and permission changes take effect only after a re-sync ([Azure](https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview)). Run permission sync on its own, shorter schedule or from permission-change events, alert when it lags, and test that a user whose access is revoked stops seeing results within an agreed time. Agree the permission model with the client's security team before building, and test it with users who should and should not see each document.
 
 **Other operational concerns**
 

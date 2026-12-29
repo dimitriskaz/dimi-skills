@@ -1,6 +1,6 @@
 # Agent framework landscape (dated)
 
-> As of 25 October 2026. Names, statuses and positioning change quickly: before relying on any line here, confirm against current docs (Context7 or the vendor's pages), and prefer the maintained decision table in `${CLAUDE_PLUGIN_ROOT}/skills/harness-reference/references/frameworks.md`.
+> As of 29 December 2026. Names, statuses and positioning change quickly: before relying on any line here, confirm against current docs (Context7 or the vendor's pages), and prefer the maintained decision table in `${CLAUDE_PLUGIN_ROOT}/skills/harness-reference/references/frameworks.md`.
 
 ## Constraints decide before features
 
@@ -17,5 +17,5 @@ Verify each one's current state as described in section 0 of SKILL.md (freshness
 - **Google ADK**: Gemini-first, multi-agent with built-in eval tooling.
 - **Vercel AI SDK** (TS): streaming UI primitives, provider-agnostic; choose for web apps where the chat UI is the product.
 - **Mastra** (TS): workflows, memory and evals in one Node package.
-- **CrewAI / AutoGen**: role-based multi-agent; good for prototypes, weigh maturity for production.
+- **CrewAI**: role-based multi-agent; good for prototypes, weigh maturity for production. Do not start on AutoGen or Semantic Kernel: AutoGen is archived without security fixes, and Microsoft Agent Framework succeeds both.
 - **No framework**: provider SDK plus MCP client, when the loop is simple. Often right for a first version. (The decision table in `frameworks.md` does not list this option; weigh it first.)

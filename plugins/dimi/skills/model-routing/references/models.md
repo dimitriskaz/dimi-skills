@@ -1,15 +1,15 @@
 # Which model fills each tier
 
-**As of 2026-11-30.** Reference for `model-routing`. Model names, prices and availability change every few months; this file is the first thing to go stale in the plugin. `refresh-harness` lists it. Before quoting a model name or a price to anyone, open the provider's own models page, linked below.
+**As of 2026-12-29.** Reference for `model-routing`. Model names, prices and availability change every few months; this file is the first thing to go stale in the plugin. `refresh-harness` lists it. Before quoting a model name or a price to anyone, open the provider's own models page, linked below.
 
-How this was checked: the Anthropic row comes from the model list of the session that compiled this file. The OpenAI and Google rows come from search summaries of those providers' own documentation pages, read on 2026-11-30; the pages themselves could not be opened. Where the provider's own pages disagreed, the row says so. Treat a specific version here as a lead to verify on the page linked below, never as a fact.
+How this was checked: the Anthropic row and prices were read on Anthropic's own pages. The OpenAI and Google rows were read in a documentation mirror's copy of those providers' pages, because the pages themselves could not be opened; the copy can lag. Google does not publish these tiers: which of its models fills the builder row is this file's judgement. Treat a specific version here as a lead to verify on the page linked below, never as a fact.
 
 ## Tiers by provider
 
 | Tier | Anthropic | OpenAI | Google |
 | --- | --- | --- | --- |
-| **Judge** (strongest reasoning) | Claude Fable or Claude Opus, the newest available (Fable 5.2, Opus 5.5) | The model the models page names as flagship (GPT-6.2 Astra on the newest copy of that page; an older copy says GPT-6 Astra) | The flagship reasoning model on the Gemini API models page (Gemini 4 Argon; the Google Cloud documentation still lists Gemini 3.1 Pro as its Pro model) |
-| **Builder** (strong, mid price) | Claude Sonnet, the newest available (Sonnet 5.5) | The balanced model, which the model-selection guide recommends as the start for most API work (GPT-6.2 Sol) | Gemini Flash, the newest stable (Gemini 3.8 Flash) |
+| **Judge** (strongest reasoning) | Claude Fable or Claude Opus, the newest available (Fable 5.2, Opus 5.6) | The model the models page names as flagship (GPT-6.3 Astra) | The flagship reasoning model on the Gemini API models page (Gemini Carbon, `gemini-4-carbon`; it replaced Gemini 4 Argon in December 2026) |
+| **Builder** (strong, mid price) | Claude Sonnet, the newest available (Sonnet 5.6) | The balanced model, which the model-selection guide recommends as the start for most API work (GPT-6.2 Sol) | The newest stable mid-price model (Gemini Helium; Gemini Neon is the step up. Gemini 3.8 Flash is now the previous generation) |
 | **Runner** (fast, cheap) | Claude Haiku, the newest available (Haiku 5.5) | The cost-sensitive, high-volume model (GPT-6 Luna) | Gemini Flash-Lite, the newest stable (Gemini 3.5 Flash-Lite) |
 
 Sources to read for the current answer:
@@ -42,9 +42,15 @@ Note the asymmetry: a missing builder or runner falls **up**, because quality is
 
 ## Rough cost shape
 
-Exact prices are on the pages above and change often, including announced introductory prices that end on a fixed date. The ratios are steadier: within one provider the judge tier has typically cost about three to five times the builder per token, and the builder about three to ten times the runner†. Output tokens cost several times input tokens, and reasoning or thinking tokens are billed as output, so a judge step that thinks at length costs more than its visible answer suggests.
+Standard rates seen on the date above, in US dollars per million input / output tokens. They change often, including announced prices that end on a fixed date: use them to rank options, and read the pages above before budgeting.
 
-† From recollection of several pricing generations, not from a current price list. Use it to rank options, not to budget.
+| Tier | Anthropic | OpenAI | Google |
+| --- | --- | --- | --- |
+| Judge | Fable 5.2: 8 / 40; Opus 5.6: 4 / 20 | GPT-6.3 Astra: 8 / 40 | Carbon: 4 / 20 |
+| Builder | Sonnet 5.6: 2 / 10 | GPT-6.2 Sol: 2 / 10 | Helium: 1.50 / 7.50; Neon: 3 / 15 |
+| Runner | Haiku 5.5: 0.10 / 0.50 (0.50 / 2.50 above 100,000 prompt tokens) | GPT-6 Luna: 0.10 / 0.50 | Gemini 3.5 Flash-Lite: 0.30 / 2.50 |
+
+As ratios: a judge costs two to four times the builder, so economising on the judge saves little. A builder costs up to twenty times the runner, so moving searches and logs to the runner is where the saving is. A long prompt can cost more per token (above 272,000 input tokens at OpenAI). Output tokens cost several times input tokens, and reasoning or thinking tokens are billed as output, so a judge step that thinks at length costs more than its visible answer suggests.
 
 ## What a design pass costs, as a shape
 

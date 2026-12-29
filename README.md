@@ -79,6 +79,6 @@ plugins/dimi/
 - `tools/test-scripts.sh` runs the scripts the skills call (`review.sh`, `docs-check.sh`, `decision-log.sh`, `wrapped.py`, `state/cloud-ready.sh`) against scratch repositories, each with a case it must pass and one it must refuse.
 - `tools/test-hooks.sh` runs the Stop gate and the Bash guard against scratch git repositories, once per JSON reader (jq, python3, node) and once with none. The other hook scripts are still dry-run by hand (see the guide's "Testing the hooks"); a broken Stop hook blocks every turn for every user.
 - Check a change by running it: `/verify` in this repository follows `.claude/skills/verify/SKILL.md`. `bash tools/verify-setup.sh` installs the plugin from the checkout into a throwaway configuration with a scratch repository, and the skill says which headless session or script to run for each kind of change and what must be refused.
-- Refresh dated facts monthly (the first working day): `/dimi:refresh-harness` from a clean checkout of this repository.
+- Refresh dated facts monthly (the first working day): `/dimi:refresh-harness` from a clean checkout of this repository. `python3 tools/registry-versions.py` shows in seconds which quoted package versions have moved.
 - One plugin, one version: every release bumps `plugins/dimi/.claude-plugin/plugin.json`, adds a `CHANGELOG.md` entry and is tagged `v<version>`.
 - See [CLAUDE.md](CLAUDE.md) for authoring conventions.

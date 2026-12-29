@@ -1,4 +1,4 @@
-> As of 25 October 2026. Re-verify the framework defaults named in E4, H3 and L3 against the vendors' current docs (Context7 or the official pages) with `/dimi:refresh-harness`.
+> As of 29 December 2026. Re-verify the framework defaults named in E4, G5, H3, I4 and L3 against the vendors' current docs (Context7 or the official pages) with `/dimi:refresh-harness`.
 
 # Agent production-readiness rubric
 
@@ -73,6 +73,7 @@ If the client profile's "Severity overrides for reviews" table names an id from 
 | F3 | Tool errors returned to the model | Tool exceptions become short actionable messages, not stack traces or crashes | Read tool wrappers and error handlers |
 | F4 | Output validation | Structured outputs validated against a schema; re-ask with the validation error on failure | `rg -n -e response_format -e output_type -e outputSchema -e with_structured_output -e BaseModel -e 'z\.object'` |
 | F5 | Dead-letter handling | Repeatedly failing runs are parked for inspection instead of retried forever | Look for a failure queue or status |
+| F6 | Stop reason checked | The stop or finish reason is read before the output is used or a tool call in it is run: cut off at the token limit, refused, schema not met. These arrive with HTTP 200, so error handling alone misses them, and a truncated tool call can still parse | `rg -n -e stop_reason -e finish_reason -e incomplete_details` |
 
 ## G. Context management
 
@@ -82,6 +83,7 @@ If the client profile's "Severity overrides for reviews" table names an id from 
 | G2 | Stable prompt prefix | Instructions and tool definitions first; no timestamps, random IDs or per-request data at the top of the system prompt | Read system prompt construction; flag `datetime.now()` or request IDs interpolated early |
 | G3 | Tool count | Tens of tools are deferred, searched or split across sub-agents rather than all loaded every call | Count tools per agent |
 | G4 | Call and result pairing | Trimming never drops a tool call without its result, or the reverse | Read trimming code |
+| G5 | Append-only history | Between deliberate compactions the transcript only grows: no earlier message, system prompt or tool list is rewritten in place, and reasoning blocks go back unchanged. An edit loses the prompt cache, and current Claude models reject a history whose earlier turns changed. High when the configured model enforces it, else Medium | Read where messages are stored and rebuilt; look for reminders updated in place, retrieved context added to a turn but not saved, tools added or removed mid-run |
 
 ## H. Observability
 
@@ -100,7 +102,7 @@ If the client profile's "Severity overrides for reviews" table names an id from 
 | I1 | Eval set exists | Cases with expected outcomes, versioned in the repo. Eval data is real-shaped by default: the structure, edge cases and expected outcomes of real work, with synthetic content. Real client cases are used only anonymised, with the client's consent, and stored under the client's data policy, never in this plugin's repository. | `rg -l -e eval -e golden -e testset -e dataset -g '!node_modules'` |
 | I2 | Evals in CI | Suite runs on pull requests and on model, prompt, tool or index changes | Check CI workflow files |
 | I3 | Repeated trials | Cases run several times; pass rate and pass^k reported against an agreed tolerance | Read the eval runner |
-| I4 | Pinned models | Dated model versions in production config; no `-latest` or floating aliases | `rg -n -e 'latest"' -e '\-latest' -e 'model="[a-z0-9.-]+"'` and review model config |
+| I4 | Pinned models | An ID the provider documents as fixed; no `-latest` or floating aliases. An ID without a date is not a finding by itself: Claude IDs from the 4.6 generation on (`claude-opus-5-6`) are undated and pinned, and adding a date breaks them | `rg -n -e 'latest"' -e '\-latest' -e 'model="[a-z0-9.-]+"'`, then check each ID against the provider's model page |
 | I5 | Trajectory checks | Evals check tool choice and arguments, not only final text | Read eval assertions |
 | I6 | Config on traces | Prompt, tool and model versions recorded on each trace | Look for version metadata on spans or runs |
 
@@ -131,5 +133,5 @@ If the client profile's "Severity overrides for reviews" table names an id from 
 | --- | --- | --- | --- |
 | L1 | PII in logs | Redaction before logs or traces leave the process | Look for redaction or DLP steps |
 | L2 | Retention | Retention set for checkpoints, memory, traces and caches | Check config and infrastructure code |
-| L3 | Zero-data-retention fit | Hosted features used are eligible under the client's data terms (for example Anthropic's MCP connector and Claude Managed Agents are not ZDR-eligible; OpenAI Agents SDK tracing is unavailable to ZDR orgs) | List hosted features in use |
+| L3 | Zero-data-retention fit | Hosted features used are eligible under the client's data terms (for example Anthropic's MCP connector is not ZDR-eligible, nor Claude Managed Agents unless self-hosted under Legacy ZDR; some of the newest models require 30-day retention; OpenAI Agents SDK tracing is unavailable to ZDR orgs) | List hosted features in use |
 | L4 | Tenant isolation | Separate indexes, namespaces or row-level security; caches and memory never shared across tenants | Read store and cache keys |

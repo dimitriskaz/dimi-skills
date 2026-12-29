@@ -101,8 +101,9 @@ Constrained values as free-text JSON instead of pickers; new colour/status token
 - **Stall detection**: repeated identical tool calls or no state change for N steps triggers stop or re-plan.
 - **Retries**: transient errors retried with backoff and jitter, honouring `Retry-After`; a fallback model configured and tested.
 - **Durable state**: no in-memory checkpointer/saver/session store on the production path; a supervisor re-drives crashed runs.
-- **Prompt prefix stable** (instructions and tool definitions first, variable content last) so prompt caching works; context trimmed in large infrequent steps, not every turn.
-- **Pinned, dated model versions**; the eval set re-runs on every prompt, model, tool or index change.
+- **Prompt prefix stable** (instructions and tool definitions first, variable content last) so prompt caching works; context trimmed in large infrequent steps, not every turn; earlier messages never edited in place.
+- **Stop reason checked** before output is used or a tool call is run: truncated, refused and schema-failed responses arrive with HTTP 200.
+- **Pinned model versions**: an ID the provider documents as fixed, which may have no date in it; the eval set re-runs on every prompt, model, tool or index change.
 - Full rubric with search hints: `/dimi:review-agent`.
 
 **Whatever the lens: will this be copied?** Code is what the next agent learns from. A new pattern that differs from the canonical one, a second way of doing the same thing, or a shortcut kept "for now" is reported with the number of places it already appears, because each copy makes the next more likely.

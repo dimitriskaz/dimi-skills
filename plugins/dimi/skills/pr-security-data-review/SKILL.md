@@ -69,7 +69,7 @@ Everything below is checked against this list. A section with nothing in the lis
 - **Outbound channels gated**: tools that fetch arbitrary URLs, send email/webhooks, or render links or images from model output are allowlisted or approval-gated.
 - **MCP servers vetted**: allowlisted, versions pinned, tool definitions reviewed, remote servers behind a gateway; `.mcp.json` changes are reviewed like dependency changes.
 - **Model versions pinned** (no floating aliases in production config); prompt and output capture off by default in traces.
-- If `.claude/fde-client-profile.md` exists, its data classes, residency, retention and risk tiers set the severities here. Run `/dimi:review-agent <changed paths>` for the full 57-check rubric and `/dimi:harden-mcp <path>` for MCP servers, and fold their findings into this report rather than re-deriving them.
+- If `.claude/fde-client-profile.md` exists, its data classes, residency, retention and risk tiers set the severities here. Run `/dimi:review-agent <changed paths>` for the full 59-check rubric and `/dimi:harden-mcp <path>` for MCP servers, and fold their findings into this report rather than re-deriving them.
 
 ### Outbound calls and SSRF
 - Hosts fixed or chosen from a constant allowlist, never a typed URL; vendor region/redirect headers not followed.

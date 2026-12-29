@@ -60,7 +60,7 @@ Order: plan-from-ticket → (grill-me) → build (ui-design for a new screen) �
 | harden-mcp | `/dimi:harden-mcp [path]` | no | Security and spec-compliance review of an MCP server |
 | harness-reference | (automatic) | n/a | Background knowledge Claude loads itself; not a command |
 | client-profile | `/dimi:client-profile [client]` | **yes** | Create the engagement profile the other skills read |
-| refresh-harness | `/dimi:refresh-harness [area]` | **yes** | Update the plugin's dated facts; only from a checkout of dimi-skills |
+| refresh-harness | `/dimi:refresh-harness [area]` | **yes** | Update the plugin's dated facts and the advice they have overtaken; only from a checkout of dimi-skills |
 
 ## Also in the plugin
 

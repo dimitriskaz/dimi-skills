@@ -1,8 +1,8 @@
 # MCP hardening patterns
 
-> As of 25 October 2026. Field names follow the MCP 2026-07-28 revision and the referenced RFCs; confirm against the current spec and the SDK version in use before shipping, or ask the author to run `/dimi:refresh-harness`.
+> As of 29 December 2026. Field names follow the MCP 2026-07-28 revision and the referenced RFCs; confirm against the current spec and the SDK version in use before shipping, or ask the author to run `/dimi:refresh-harness`.
 
-Patterns to cite in findings or adapt when fixing. The Python examples need Python 3.9 or later (`Path.is_relative_to`, `tuple[str, ...]` hints) and were run on 3.13; patterns 2 and 3 use PyJWT 2.x and httpx; pattern 8 imports Starlette, and its middleware wiring is illustrative (only `origin_allowed` was run).
+Patterns to cite in findings or adapt when fixing. The Python examples need Python 3.9 or later (`Path.is_relative_to`, `tuple[str, ...]` hints) and were run on 3.13; patterns 2 and 3 use PyJWT 2.x and httpx; pattern 8 imports Starlette, and its middleware wiring is illustrative (only `origin_allowed` was run). The SDKs' 2.x lines (Python `mcp`, TypeScript `@modelcontextprotocol/server`) ship their own Origin validation: with them, configure that instead of adding pattern 8.
 
 Contents:
 
@@ -140,8 +140,11 @@ def downstream_token(user_token: str, downstream_audience: str) -> str:
 
 One envelope for every tool. Success: `structuredContent` carries the payload and matches `outputSchema`; `content` carries the same payload serialised as JSON in a text block, which the spec (2025-06-18 onward) says a tool returning structured content SHOULD do for clients that do not read it. A short summary may follow as a second text block.
 
+The JSON here and the dicts in pattern 9 are the wire format. `resultType` is required on every result since the 2026-07-28 revision. With an SDK, return its result type instead of a raw dict: a Python 2.x `MCPServer` tool that returns the error dict below sends it as ordinary text with `isError: false`, while `CallToolResult(content=[...], is_error=True)` is sent correctly and gets its `resultType` added.
+
 ```json
 {
+  "resultType": "complete",
   "content": [{ "type": "text", "text": "{\"contacts\": [{\"id\": \"c_101\", \"name\": \"Ada Lovelace\", \"company\": \"Acme\"}, {\"id\": \"c_102\", \"name\": \"Alan Turing\", \"company\": \"Acme\"}], \"truncated\": false, \"next_cursor\": null}" }],
   "structuredContent": {
     "contacts": [
@@ -155,10 +158,11 @@ One envelope for every tool. Success: `structuredContent` carries the payload an
 }
 ```
 
-Execution failure the model can act on (a result, not a JSON-RPC error): `isError: true`, and the error payload `{code, message, retryable, hint?}` as JSON in the `content` text block. The payload may also carry fields the hint refers to, such as `next_cursor` in pattern 9's `item_too_large`, so the model reads them from a field rather than from free text. Leave out `structuredContent` on an error result: the TypeScript SDK client (checked in 1.32.2) validates any `structuredContent` against `outputSchema`, even when `isError` is true, so an error object there fails the call.
+Execution failure the model can act on (a result, not a JSON-RPC error): `isError: true`, and the error payload `{code, message, retryable, hint?}` as JSON in the `content` text block. The payload may also carry fields the hint refers to, such as `next_cursor` in pattern 9's `item_too_large`, so the model reads them from a field rather than from free text. Leave out `structuredContent` on an error result: the 1.x TypeScript SDK client (checked in 1.32.3) validates any `structuredContent` against `outputSchema`, even when `isError` is true, so an error object there fails the call. The 2.x client skips that check for errors, but a server cannot choose its clients.
 
 ```json
 {
+  "resultType": "complete",
   "content": [{ "type": "text", "text": "{\"code\": \"invalid_argument\", \"message\": \"limit must be between 1 and 50, got 500\", \"retryable\": false, \"hint\": \"Retry with limit 50 and use next_cursor to page.\"}" }],
   "isError": true
 }
@@ -269,7 +273,7 @@ def tool_error(code: str, message: str, retryable: bool = False, hint: str = "",
     payload = {"code": code, "message": message, "retryable": retryable, **fields}
     if hint:
         payload["hint"] = hint
-    return {"content": [{"type": "text", "text": json.dumps(payload)}], "isError": True}
+    return {"resultType": "complete", "content": [{"type": "text", "text": json.dumps(payload)}], "isError": True}
 
 
 def bounded_result(contacts: list, cursor_for) -> dict:
@@ -298,7 +302,7 @@ def bounded_result(contacts: list, cursor_for) -> dict:
     }
     summary = f"{len(page)} contacts returned" + ("; more available, pass next_cursor to continue" if truncated else "")
     content = [{"type": "text", "text": json.dumps(structured)}, {"type": "text", "text": summary}]  # JSON copy, then optional summary
-    return {"content": content, "structuredContent": structured, "isError": False}
+    return {"resultType": "complete", "content": content, "structuredContent": structured, "isError": False}
 ```
 
 `cursor_for` turns the last returned item into an opaque, user-bound cursor (for example a signed `(user, last_id)` pair), so the next call cannot be replayed by another user. Declare `truncated` and `next_cursor` in `outputSchema` (pattern 4 does) and mention the cap in the description. Tested, with every success result validated against pattern 4's `outputSchema` using `jsonschema` and its first `content` block parsing back to `structuredContent`: 10 contacts pass untouched; 51 return 50 with a cursor; 40 contacts of 5 KB return 7 under the byte cap with a cursor; a single 70 KB contact returns the `item_too_large` error result with `next_cursor` as a payload field; an empty list returns no cursor and no error.
