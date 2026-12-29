@@ -11,7 +11,7 @@ Contents:
 - Part 4: Observability
 - Part 5: Cross-cutting concerns
 
-Every page cited in this guide is listed below, grouped by part, with a short list of the pages to check first when refreshing it. All were consulted on 24 October 2026; the refresh of 29 December 2026 re-checked the dated claims, some of them only through search summaries, which are marked where they appear. Part 5 reuses the Part 1 and Part 2 pages for platform identity and MCP, plus the sources listed under Part 5.
+Every page cited in this guide is listed below, grouped by part, with a short list of the pages to check first when refreshing it. All were consulted on 24 October 2026; the refresh of 29 December 2026 re-checked most dated claims, some of them only through search summaries, which are marked where they appear. Not re-checked then, so still as of 24 October 2026: hosted parsers other than LlamaParse, open-weight embedding and reranking models, vector-store limits other than pgvector's, Gemini Managed Agents, Google Agent Runtime, Foundry Agent Service, LangSmith Deployment, Copilot Studio, n8n, Dify, Langflow, the Agent Client Protocol, Terminal-Bench, and OpenAI's advice on the number of functions. Part 5 reuses the Part 1 and Part 2 pages for platform identity and MCP, plus the sources listed under Part 5.
 
 ## Where to check first when refreshing
 

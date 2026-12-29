@@ -12,12 +12,12 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 40   # repo-lint reads the last 30 commit messages
       - name: Repository lint
         run: python3 tools/repo-lint.py
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Plugin validation
@@ -31,7 +31,7 @@ jobs:
     outputs:
       os: ${{ steps.os.outputs.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0   # the diff needs the merge base
       - id: os
@@ -50,7 +50,7 @@ jobs:
         os: ${{ fromJSON(needs.systems.outputs.os) }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Hook tests
         run: bash tools/test-hooks.sh
       - name: UI lint tests

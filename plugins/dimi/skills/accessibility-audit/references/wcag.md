@@ -1,6 +1,6 @@
 # WCAG 2.2 A and AA: criteria, thresholds, patterns, tools, law
 
-**As of 2026-12-29.** Reference for `accessibility-audit`. Versions, statuses, legal dates and survey figures here go stale; re-check them before quoting when this file is more than six months old.
+**As of 2026-12-29.** Reference for `accessibility-audit`. The tool versions were re-checked then; the UK rules, the VPAT version, WCAG-EM and the survey figures are as of 2026-11-29. Versions, statuses, legal dates and survey figures here go stale; re-check them before quoting when this file is more than six months old.
 
 How this was checked: the W3C site could not be opened from the session that compiled this file. The texts of SC 1.4.10, 1.4.12, 2.4.11, 2.5.8 and 3.3.8, four of the ARIA Authoring Practices patterns, and the axe-core, Playwright, Storybook, pa11y, Lighthouse and eslint-plugin-jsx-a11y facts were read from those projects' own published documentation and source. News items, legal dates and survey figures come from search summaries of the pages cited. Entries marked † rest on recollection of the standard and were not re-read; confirm them against https://www.w3.org/TR/WCAG22/ before a formal report.
 

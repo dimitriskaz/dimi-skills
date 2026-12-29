@@ -2,7 +2,7 @@
 
 ## 1.20.0 - 2026-12-29
 
-Advice that newer models and SDKs have overtaken, a full refresh of the dated facts, and checks so that both are noticed sooner.
+Advice that newer models and SDKs have overtaken, a refresh of most dated facts, and checks so that both are noticed sooner.
 
 Corrected advice:
 
@@ -19,7 +19,7 @@ Corrected advice:
 - `plan-from-ticket`: writes down only what someone coding from the ticket alone would get wrong, with a word budget for each section and an order for cutting. In the evals (three pairs of runs) its plans were longer than those written without the skill and no difference in what they covered was measured.
 - `agent-evals`: points at `claude plugin eval` when the thing under test is a plugin or a skill.
 
-Refreshed facts (29 December 2026; a value seen only in a search summary is marked as such):
+Refreshed facts (29 December 2026; a value seen only in a search summary is marked as such, and `sources.md` and `wcag.md` say what was not re-checked):
 
 - Every framework version. AutoGen is archived without security fixes; ADK 2.0 covers all five languages; LangChain 1.5 to 1.7; the MCP SDKs' 2.x lines and next revision; OpenTelemetry GenAI v0.1.0; prompt-cache rates per model; platform ownership; parser licences; benchmark status.
 - `model-routing`: current models for each tier with prices, replacing cost ratios that came from recollection.
