@@ -29,6 +29,7 @@ Tooling:
 - New evals for this plugin (`evals/`, run with `claude plugin eval <plugin> --tag smoke`): the help catalogue surfaces a manual-only skill, `grill-me` loads from the user's words and asks one question, and a small question starts no workflow. Four more, tagged `planted`, give `pr-self-review`, `debug`, `plan-from-ticket` and `review-agent` a small repository with planted defects and things that only look wrong; they need `--scaffold` and tool grants, given in the `verify` skill.
 - `refresh-harness`: new areas `claude-code` and `ui`. Eight files with an "as of" note belonged to no area, so nothing re-checked them. A step now looks for overtaken advice, which no date reveals.
 - Repository tooling: `tools/repo-lint.py` gains `refresh-list` (a dated file must belong to a refresh area) and `judge-tier` (an agent that gives a verdict runs on the strongest tier); new `tools/registry-versions.py` compares the package versions quoted in the framework and accessibility tables with their registries, and reports a framework version it does not cover. `tools/test-scripts.sh` tests the two new lint rules.
+- Per-repo template: its workflow uses `actions/checkout@v5`, as v4 targets the deprecated Node.js 20.
 - Repository tooling: a pull request that changes no script, hook, template or tool no longer waits for a macOS runner (`tools/ci-os.sh`); every push to `main` still runs the tests there.
 
 ## 1.19.0 - 2026-12-21
