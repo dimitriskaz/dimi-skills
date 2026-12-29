@@ -40,6 +40,6 @@ This repository is a Claude Code plugin marketplace. Follow these conventions wh
 
 ## Releasing
 
-1. Validate: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `bash tools/test-ui-lint.sh`, `bash tools/test-scripts.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`. The `checks` workflow runs all six on every pull request; a red check is not merged. Then check the change by running it: `/verify`.
+1. Validate: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `bash tools/test-ui-lint.sh`, `bash tools/test-scripts.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`. The `checks` workflow runs all six on every pull request; a red check is not merged. The three test scripts also run on macOS when a pull request changes a script, a hook, a template or `tools/`, and on every push to `main`: look at that run after merging. Then check the change by running it: `/verify`.
 2. Add a `plugins/dimi/CHANGELOG.md` entry and bump `version` in `plugins/dimi/.claude-plugin/plugin.json` (patch for fact updates, minor for new or changed skills or checks, major for breaking changes).
 3. Merge through a pull request. Tag the release `v<version>` (one plugin, one version) so users can pin the marketplace to it.

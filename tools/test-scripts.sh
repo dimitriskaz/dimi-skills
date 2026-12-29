@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the scripts the skills run (review.sh, docs-check.sh, decision-log.sh, state/cloud-ready.sh, wrapped.py) and
-# for this repository's own repo-lint.py and registry-versions.py.
+# for this repository's own repo-lint.py, registry-versions.py and ci-os.sh.
 #
 #     bash tools/test-scripts.sh
 #
@@ -222,6 +222,20 @@ if command -v python3 >/dev/null 2>&1; then
 else
   echo "test-scripts: python3 is not installed, the wrapped.py cases are skipped"
 fi
+
+# ---------------------------------------------------------------- ci-os.sh ----
+new_repo; B=$(git rev-parse HEAD)
+mkdir -p plugins/dimi/skills/x plugins/dimi/scripts && echo text > plugins/dimi/skills/x/SKILL.md && git add -A && git commit -q -m 'docs(PROJ-2): text'
+run bash "$ROOT/tools/ci-os.sh" pull_request "$B"
+lacks "ci-os: a pull request with text only does not wait for a Mac" "macos"
+has "ci-os: it still runs on Linux" "ubuntu-latest"
+run bash "$ROOT/tools/ci-os.sh" push
+has "ci-os: a push to main runs on macOS" "macos"
+run bash "$ROOT/tools/ci-os.sh" pull_request no-such-commit
+has "ci-os: an unreadable diff includes macOS" "macos"
+echo 'true' > plugins/dimi/scripts/a.sh && git add -A && git commit -q -m 'feat(PROJ-2): script'
+run bash "$ROOT/tools/ci-os.sh" pull_request "$B"
+has "ci-os: a changed script runs on macOS" "macos"
 
 # ---------------------------------------------------------------- repo-lint.py and registry-versions.py ----
 # Against a copy of this checkout, broken in one place at a time.
