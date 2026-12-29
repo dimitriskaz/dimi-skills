@@ -1,5 +1,6 @@
 ---
 description: The request is in the user's words, without naming the skill.
+tags: [smoke]
 max_turns: 6
 allowed_tools: [Read, Glob, Grep, Skill]
 ---

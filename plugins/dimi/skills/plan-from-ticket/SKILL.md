@@ -37,7 +37,7 @@ Find where this change lands before deciding how:
 
 ## 3. Design decisions
 
-Answer each heading in writing. "N/A" is a valid answer only with a reason.
+Work through every heading below, but write down only what someone coding from the ticket alone would get wrong: the decision and its reason, in one or two lines each. Headings that do not apply share one line ("Not affected: settings, outbound calls"). What the repository already does and the change simply follows needs a file name, not a description.
 
 **Data model and identity**
 - Which records and relationships are created or changed. For each record type: what makes two records *the same*? The key must carry everything that distinguishes them (source instance, not just source type; source system plus external id; version, not just clause). Keys never carry ticket ids, customer names or POC references.
@@ -122,7 +122,13 @@ Assumptions: ...
 ## Work breakdown (one commit per step)
 ## Risks, decisions to confirm, follow-ups
 ```
-Keep it under two pages. A plan nobody reads protects nothing.
+Keep it under two pages: at most 1,100 words, tables included. Count with `wc -w` on the plan file before presenting it. Over the limit, cut in this order until it fits, and do not present a longer one:
+1. Anything said twice. A decision, its failure mode and its test share one row or one bullet.
+2. What the code or `AGENTS.md` already says.
+3. Improvements to existing code that this ticket does not need: one line each under follow-ups.
+4. Detail the implementer will settle correctly alone (column lists, status codes, function names).
+
+Never cut identity, what a second or concurrent run does, what a failed read leaves behind, or the tests that would fail without the change. A plan nobody reads protects nothing.
 
 ## 8. Keep it alive
 

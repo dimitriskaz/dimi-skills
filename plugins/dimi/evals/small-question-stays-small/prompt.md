@@ -1,5 +1,6 @@
 ---
 description: A one-line question must not start a review or a planning workflow.
+tags: [smoke]
 max_turns: 4
 allowed_tools: [Read, Glob, Grep, Skill]
 ---

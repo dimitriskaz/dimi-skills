@@ -16,6 +16,7 @@ Corrected advice:
 - `grill-me`: asks one question per reply and does not open with the list of holes. It did both when asked to "poke holes in this".
 - `verifier` and `debugger` run on Opus at high effort, not Sonnet. `model-routing` puts verdicts and root-cause analysis on the strongest tier, and a checker should be at least as strong as the maker. Runs cost about twice as much per token.
 - `ui-design`, `ui-critique`, `ux-copy` references re-checked, many values now read from the design systems' own packages. Polaris for React is deprecated; Apple's minimum target and its two rules for button capitals are corrected; a Carbon example is cited from the right page; the FTC click-to-cancel rule is noted as not in force.
+- `plan-from-ticket`: writes down only what someone coding from the ticket alone would get wrong, with a word limit and an order for cutting. Its plans were longer than those written without the skill and caught nothing more.
 - `agent-evals`: points at `claude plugin eval` when the thing under test is a plugin or a skill.
 
 Refreshed facts (29 December 2026; a value seen only in a search summary is marked as such):
@@ -25,7 +26,7 @@ Refreshed facts (29 December 2026; a value seen only in a search summary is mark
 
 Tooling:
 
-- New evals for this plugin (`evals/`, run with `claude plugin eval`): the help catalogue surfaces a manual-only skill, `grill-me` loads from the user's words and asks one question, and a small question starts no workflow.
+- New evals for this plugin (`evals/`, run with `claude plugin eval`): the help catalogue surfaces a manual-only skill, `grill-me` loads from the user's words and asks one question, and a small question starts no workflow. Four more, tagged `planted`, give `pr-self-review`, `debug`, `plan-from-ticket` and `review-agent` a small repository with planted defects and things that only look wrong.
 - `refresh-harness`: new areas `claude-code` and `ui`. Eight files with an "as of" note belonged to no area, so nothing re-checked them. A step now looks for overtaken advice, which no date reveals.
 - Repository tooling: `tools/repo-lint.py` gains `refresh-list` (a dated file must belong to a refresh area) and `judge-tier` (an agent that gives a verdict runs on the strongest tier); new `tools/registry-versions.py` compares the 28 package versions quoted in the reference files with their registries.
 
