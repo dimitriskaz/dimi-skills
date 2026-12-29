@@ -105,6 +105,14 @@ for f in (PLUGIN / "agents").glob("*.md"):
     if fm.get("isolation") == "worktree" and f.stem != "implementer":
         fail("agent-isolation", f, "Only `implementer` is isolated: a worktree branches from the default branch and cannot see uncommitted work.")
 
+# model-routing: judgement that decides a verdict, and root-cause analysis, run on the judge tier at high effort.
+JUDGES = {"reviewer", "design-reviewer", "verifier", "debugger"}
+for name in sorted(JUDGES):
+    f = PLUGIN / "agents" / f"{name}.md"
+    fm = frontmatter(f.read_text()) if f.is_file() else {}
+    if fm.get("model") not in {"opus", "fable"} or fm.get("effort") not in {"high", "xhigh", "max"}:
+        fail("judge-tier", f, "This agent decides a verdict or a root cause, which model-routing puts on the judge tier: `model: opus` (or fable) and `effort: high` or above.")
+
 # Instructions a model reads are plain sentences. Emphasis in capitals is applied too widely by current models, and
 # an effort phrase is ordinary text: the effort level is a setting. Code spans and fenced blocks are not checked.
 EMPHASIS = re.compile(r"(?<![A-Za-z_-])(IMPORTANT|CRITICAL|MUST|NEVER|ALWAYS)(?![A-Za-z_-])")

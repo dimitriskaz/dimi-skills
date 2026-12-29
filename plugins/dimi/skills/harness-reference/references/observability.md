@@ -92,7 +92,7 @@ For anything without native support, the open-source OpenInference and OpenLLMet
 | [Datadog LLM Observability](https://docs.datadoghq.com/llm_observability/) | Datadog | Commercial | Fits clients already on Datadog; sensitive-data scanning |
 | [Dynatrace](https://docs.dynatrace.com/docs/observe/dynatrace-for-ai-observability), [New Relic](https://docs.newrelic.com/docs/ai-monitoring/intro-to-ai-monitoring/) | Vendors | Commercial | AI monitoring inside existing APM |
 
-Consolidation is fast: Traceloop went to ServiceNow, Galileo to Cisco, Helicone to Mintlify and then on to another owner [search summary only, confirm at the vendor], and OpenAI announced it is acquiring promptfoo ([Traceloop](https://traceloop.com/blog/traceloop-is-joining-servicenow), [Cisco](https://blogs.cisco.com/news/cisco-announces-the-intent-to-acquire-galileo), [Helicone](https://helicone.ai/blog/joining-mintlify)). That is the strongest argument for instrumenting with OpenTelemetry: you can change backend without re-instrumenting.
+Consolidation is fast: Traceloop went to ServiceNow, Galileo to Cisco, Helicone to Mintlify and then Experiential Labs, and OpenAI announced it is acquiring promptfoo ([Traceloop](https://traceloop.com/blog/traceloop-is-joining-servicenow), [Cisco](https://blogs.cisco.com/news/cisco-announces-the-intent-to-acquire-galileo), [Helicone](https://helicone.ai/blog/joining-mintlify)). That is the strongest argument for instrumenting with OpenTelemetry: you can change backend without re-instrumenting.
 
 **FDE default**: emit OpenTelemetry GenAI spans, send them to the client's existing APM for operations, and to one LLM-focused tool for debugging and evals.
 
@@ -122,7 +122,7 @@ Use structured JSON logs with the trace ID and conversation ID on every line, so
 
 - **Article 12**: high-risk AI systems must technically allow automatic recording of events over their lifetime, to support risk detection, post-market monitoring and deployer oversight ([Article 12](https://artificialintelligenceact.eu/article/12/)).
 - **Articles 19 and 26**: providers and deployers must keep those logs for at least six months, unless other law requires otherwise ([Article 19](https://artificialintelligenceact.eu/article/19/), [Article 26](https://artificialintelligenceact.eu/article/26/)).
-- **Timing**: the Digital Omnibus on AI, in force since 27 July 2026, moved the high-risk obligations for Annex III systems to 2 December 2027 and for product-embedded Annex I systems to 2 August 2028; Article 50 transparency duties still applied from 2 August 2026, with a later date for marking the output of generative systems already on the market (2 December 2026 in most summaries, 2027 in one: read the regulation) ([Cuatrecasas](https://www.cuatrecasas.com/en/spain/intellectual-property/art/digital-omnibus-ai-has-been-published), [Gibson Dunn](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/)).
+- **Timing**: the Digital Omnibus on AI, in force since 27 July 2026, moved the high-risk obligations for Annex III systems to 2 December 2027 and for product-embedded Annex I systems to 2 August 2028; Article 50 transparency duties still applied from 2 August 2026, with a later date for marking the output of generative systems already on the market (2 December 2026 [search summary only, confirm at the regulation]) ([Cuatrecasas](https://www.cuatrecasas.com/en/spain/intellectual-property/art/digital-omnibus-ai-has-been-published), [Gibson Dunn](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/)).
 
 Even for clients outside the high-risk categories, build the tool-action and approval audit logs anyway: they are what lets you answer "why did the agent do that?" after an incident. This is not legal advice; confirm obligations with the client's counsel.
 
@@ -218,13 +218,13 @@ The loop that works: production failures and reviewer corrections become new off
 | [Google ADK eval](https://adk.dev/evaluate/) | Tool-trajectory and response-match scores, user simulation, `adk eval` |
 | LangSmith, Braintrust, Phoenix, Opik, MLflow | Platform evals tied to traces, with datasets, experiments and online scoring |
 
-OpenAI's hosted Evals platform went read-only on 31 October 2026 with shutdown set for 30 November 2026; OpenAI points to promptfoo [search summary only, confirm at the vendor] ([OpenAI](https://developers.openai.com/api/docs/guides/evals)).
+OpenAI's hosted Evals platform shut down on 30 November 2026; OpenAI points to promptfoo ([OpenAI](https://developers.openai.com/api/docs/guides/evals)).
 
 **Public agent benchmarks (for model selection, not acceptance testing)**
 
 | Benchmark | Measures | Note |
 | --- | --- | --- |
-| [SWE-bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro) | Long-horizon software engineering | OpenAI stopped reporting SWE-bench Verified in Feb 2026 over flawed tests, and in July 2026 withdrew its recommendation of Pro as well, finding about 30% of its tasks broken [search summary only, confirm at the vendor] ([OpenAI](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/)) |
+| [SWE-bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro) | Long-horizon software engineering | OpenAI stopped reporting SWE-bench Verified in Feb 2026 over flawed tests, and in July 2026 withdrew its recommendation of Pro as well, finding about 30% of its tasks broken [search summary only, confirm at the vendor] ([OpenAI](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/), [on Pro](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)) |
 | [τ-bench family](https://taubench.com/) | Tool-using agents serving simulated users under policy | Retail, airline, telecom and banking domains; reports pass^k |
 | [Terminal-Bench](https://www.tbench.ai/) | Agents doing real terminal work | Version 4.0 (Aug 2026) is current |
 | [OSWorld](http://osworld-v1.xlang.ai/) | Computer-use agents on real desktops | OSWorld 2.1 (Sep 2026) is the recommended version; the link is to the original benchmark |

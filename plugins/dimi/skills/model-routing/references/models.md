@@ -9,7 +9,7 @@ How this was checked: the Anthropic row and prices were read on Anthropic's own 
 | Tier | Anthropic | OpenAI | Google |
 | --- | --- | --- | --- |
 | **Judge** (strongest reasoning) | Claude Fable or Claude Opus, the newest available (Fable 5.2, Opus 5.6) | The model the models page names as flagship (GPT-6.3 Astra) | The flagship reasoning model on the Gemini API models page (Gemini Carbon, `gemini-4-carbon`; it replaced Gemini 4 Argon in December 2026) |
-| **Builder** (strong, mid price) | Claude Sonnet, the newest available (Sonnet 5.6) | The balanced model, which the model-selection guide recommends as the start for most API work (GPT-6.2 Sol) | The newest stable mid-price model (Gemini Helium; Gemini Neon is the step up. Gemini 3.8 Flash is now the previous generation) |
+| **Builder** (strong, mid price) | Claude Sonnet, the newest available (Sonnet 5.6) | The balanced model, which the deployment checklist recommends, at medium effort, as the start for most API work (GPT-6.2 Sol) | The newest stable mid-price model (Gemini Helium; Gemini Neon is the step up. Gemini 3.8 Flash is now the previous generation) |
 | **Runner** (fast, cheap) | Claude Haiku, the newest available (Haiku 5.5) | The cost-sensitive, high-volume model (GPT-6 Luna) | Gemini Flash-Lite, the newest stable (Gemini 3.5 Flash-Lite) |
 
 Sources to read for the current answer:

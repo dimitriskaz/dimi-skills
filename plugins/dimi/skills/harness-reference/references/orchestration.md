@@ -39,7 +39,7 @@ An ahead-of-time workflow is designed by an engineer before it runs: the stages,
 - **Plain code**: functions that call the model and each other. Fine for three or four steps; it gets messy once you need retries, pauses and branches.
 - **Graph APIs**: nodes and edges over a shared state object. Examples are LangGraph's `StateGraph`, Microsoft Agent Framework workflows (executors joined by edges), Google ADK 2.x graph workflows (which supersede its older `SequentialAgent`, `ParallelAgent` and `LoopAgent`), Mastra workflows (`.then()`, `.branch()`, `.parallel()`) and CrewAI Flows (`@start`, `@listen`, `@router`).
 - **Declarative config**: YAML or JSON definitions that a runtime executes, such as CrewAI's `agents.yaml` and `tasks.yaml` or Agent Framework's declarative YAML workflows. Good when non-engineers need to read or change the flow.
-- **Visual builders**: drag-and-drop canvases such as Microsoft Copilot Studio, n8n, Dify and Langflow. Fast to prototype; harder to version, test and review. OpenAI scheduled the shutdown of its Agent Builder for 30 November 2026, a reminder that a hosted builder can disappear from under a client.
+- **Visual builders**: drag-and-drop canvases such as Microsoft Copilot Studio, n8n, Dify and Langflow. Fast to prototype; harder to version, test and review. OpenAI shut down its Agent Builder on 30 November 2026, a reminder that a hosted builder can disappear from under a client.
 
 **What a well-designed stage has**
 

@@ -48,10 +48,10 @@ Not sure which skill fits? `/dimi:help [task]`. It is also how Claude finds the 
 | explore | haiku | no | no | searches and call tracing — keeps file dumps out of your context |
 | reviewer | opus | no | no | fresh-context review of the working tree; preloads both checklists |
 | design-reviewer | opus | no | no | fresh-context review of a rendered screen (design, states, copy, accessibility) and verification of fixes against before and after captures |
-| verifier | sonnet | no | no | runs scoped checks one at a time and returns an evidence table |
+| verifier | opus | no | no | runs scoped checks one at a time and returns an evidence table |
 | spec-writer | sonnet | e2e only | no | browser specs + evidence in the repo's style |
 | implementer | opus | yes | worktree | one independent unit of work, start to commit |
-| debugger | sonnet | yes | no | a long or noisy debugging session; runs the `debug` loop and returns root cause, fix and regression test |
+| debugger | opus | yes | no | a long or noisy debugging session; runs the `debug` loop and returns root cause, fix and regression test |
 
 Checks the skills run, so the result does not depend on a model remembering a list: `scripts/ui-lint.sh <diff file | --tree>` (deterministic rules on the lines a change adds to user-interface files; errors fail the run and each message names the fix; run by the design skills and by the `pr-self-review` gate), `scripts/ui-capture.sh shot|compare` (full-page captures at three widths in light and dark, and a pixel comparison of two sets; local addresses only, never writes inside the repository) and `scripts/state/ui-surface.sh` (what a repository's UI stack already has). `AGENTS.md` in this folder is the compact rules file for tools that do not load skills. This repository's own conventions are enforced by `tools/repo-lint.py` at the repository root, which is not shipped with the plugin.
 

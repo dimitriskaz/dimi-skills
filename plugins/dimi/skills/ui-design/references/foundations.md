@@ -1,8 +1,8 @@
 # Visual foundations: numbers and where they come from
 
-**As of 2026-11-29.** Reference for `ui-design`. These are published values from named design systems and standards, collected so a direction can be argued from something other than taste. They are starting points for a product with no system; a product with a system uses its own values.
+**As of 2026-12-29.** Reference for `ui-design`. These are published values from named design systems and standards, collected so a direction can be argued from something other than taste. They are starting points for a product with no system; a product with a system uses its own values.
 
-How this was checked: the source pages could not be opened from the session that compiled this file, so each figure was taken from search summaries of the page cited beside it. Figures marked † come from secondary sources or recollection only. Open the page before quoting a figure to a client. Browser-support dates and specification statuses go stale; re-check them when this file is more than six months old.
+How this was checked: the Carbon, Polaris, Atlassian, Fluent, Material motion, Tailwind and GOV.UK values and the browser dates were read from those projects' published packages, and the WCAG and Apple figures from their own sources. The other figures were taken from search summaries of the page cited beside them. Figures marked † come from secondary sources or recollection only. Open the page before quoting a figure to a client. Browser-support dates and specification statuses go stale; re-check them when this file is more than six months old.
 
 ## 1. Type
 
@@ -27,13 +27,13 @@ How this was checked: the source pages could not be opened from the session that
 | System | Base and scale | Breakpoints | Source |
 | --- | --- | --- | --- |
 | IBM Carbon | 8 px mini unit; 16 columns | 320, 672, 1056, 1312, 1584 px | https://carbondesignsystem.com/elements/2x-grid/overview/ |
-| Shopify Polaris | 4 px base (`space-100` = 4 px) | 0, 490, 768, 1040, 1440 px, mobile first | https://polaris.shopify.com/tokens/breakpoints |
+| Shopify Polaris | 4 px base (`space-100` = 4 px) | 0, 490, 768, 1040, 1440 px, mobile first | Last token release, March 2025. Polaris for React is deprecated and its repository archived; Shopify now points to Polaris web components, so use these as sample values, not as a system to adopt. https://shopify.dev/docs/api/polaris |
 | Atlassian | 8 px base (`space.100`), scale 0–80 px | six tiers | https://atlassian.design/foundations/spacing |
 | Material | components on an 8 dp grid, icons and type on 4 dp | window size classes | https://m2.material.io/design/layout |
 
 - A 4 px base with a short scale (4, 8, 12, 16, 24, 32, 48, 64) covers almost every case. The exact numbers matter less than using no value that is off the scale.
 - **Proximity.** Items placed close together read as one group, and proximity can outweigh similarity of colour or shape. https://www.nngroup.com/articles/gestalt-proximity/
-- **Density, table rows.** Carbon data table: 24, 32, 40, 48, 64 px, extra small to extra large; toolbar and pagination match the row size. https://carbondesignsystem.com/components/data-table/style . Material data table: 52 dp rows, 56 dp header. https://material.io/components/data-tables
+- **Density, table rows.** Carbon data table: 24, 32, 40, 48, 64 px, extra small to extra large; the toolbar is 48 px with the two largest row sizes and 32 px with the two smallest. https://carbondesignsystem.com/components/data-table/style . Material data table: 52 dp rows, 56 dp header. https://material.io/components/data-tables
 - **Container queries** let a component respond to the space it is given instead of the viewport; size queries have been in all major browsers since February 2023. https://web-platform-dx.github.io/web-features-explorer/features/container-queries
 
 ## 3. Emphasis
@@ -65,7 +65,7 @@ How this was checked: the source pages could not be opened from the session that
 ## 5. Tokens
 
 - **Format.** The Design Tokens Community Group published its first stable specification, version 2025.10, on 2025-10-28 (format, colour and resolver modules). It is a W3C Community Group report, not a W3C standard. https://www.designtokens.org/TR/2025.10/
-- **Tiers.** Material names them reference (raw values), system (roles) and component. https://material-web.dev/theming/material-theming . Polaris asks for semantic tokens over primitives. https://polaris.shopify.com/design/layout/layout-tokens
+- **Tiers.** Material names them reference (raw values), system (roles) and component. https://material-web.dev/theming/material-theming . Polaris, now deprecated, asked for semantic tokens over primitives.
 - **`light-dark()`** takes a light and a dark value and follows `color-scheme`; available in all major browsers since May 2024. Without it, redefine the role properties inside `@media (prefers-color-scheme: dark)` and under the theme attribute. https://developer.mozilla.org/docs/Web/CSS/color_value/light-dark
 
 ## 6. Controls
@@ -73,7 +73,7 @@ How this was checked: the source pages could not be opened from the session that
 | Guidance | Value | Source |
 | --- | --- | --- |
 | Minimum target, WCAG 2.2 level AA | 24 × 24 CSS px, or enough spacing that 24 px circles centred on each target do not overlap; links inside a sentence are exempt | SC 2.5.8: https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum |
-| Touch target, Apple | 44 × 44 pt | https://developer.apple.com/design/tips |
+| Touch target, Apple | 44 × 44 pt default, 28 × 28 pt minimum (iOS and iPadOS) | https://developer.apple.com/design/human-interface-guidelines/accessibility |
 | Touch target, Android and Material | 48 × 48 dp | https://support.google.com/accessibility/android/answer/7101858 |
 | Corner radius, Fluent 2 | 4 px default; 2 px for small shapes; 8 and 12 px for large surfaces | https://fluent2.microsoft.design/shapes |
 
@@ -86,7 +86,7 @@ How this was checked: the source pages could not be opened from the session that
 | --- | --- | --- |
 | Most interface animation | 100–500 ms; 200–300 ms for larger changes such as a dialog | https://www.nngroup.com/articles/animation-duration/ |
 | IBM Carbon duration tokens | 70 ms (fast-01) to 700 ms (slow-02); 240 ms (moderate-02) | https://www.npmjs.com/package/@carbon/motion |
-| Material 3 duration tokens† | 50 ms (short1) to 1000 ms (extra-long4) | https://m3.material.io/styles/motion/easing-and-duration/tokens-specs |
+| Material 3 duration tokens | 50 ms (short1) to 1000 ms (extra-long4); Material also has a spring-based motion system | https://m3.material.io/styles/motion/easing-and-duration/tokens-specs |
 
 - Animate `transform` and `opacity`; properties that trigger layout drop frames. https://web.dev/articles/animations-guide
 - `prefers-reduced-motion` has been in all major browsers since 2020. https://developer.mozilla.org/docs/Web/CSS/@media/prefers-reduced-motion

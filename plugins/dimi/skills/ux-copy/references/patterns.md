@@ -1,15 +1,15 @@
 # Interface text: patterns, examples and sources
 
-**As of 2026-11-29.** Reference for `ux-copy`. The examples are invented for a generic product; swap in the product's own objects and terms.
+**As of 2026-12-29.** Reference for `ux-copy`. The examples are invented for a generic product; swap in the product's own objects and terms.
 
-How this was checked: the Microsoft, Carbon, GOV.UK Design System, Apple and W3C material was read from those projects' published sources during the session that compiled this file. Material, Atlassian, Polaris, Mailchimp, Nielsen Norman Group and ISO entries come from search summaries of the pages cited, and items marked † from recollection. The tool versions in §10 and the Apple page dates are the entries that go stale.
+How this was checked: the Microsoft, Carbon, GOV.UK Design System, Apple and W3C material was read from those projects' published sources during the session that compiled this file. Material, Atlassian, Polaris, Mailchimp, Nielsen Norman Group and ISO entries come from search summaries of the pages cited, and items marked † from recollection. The tool versions in §11 and the Apple page dates are the entries that go stale.
 
 ## 1. Where the major guides agree, and where they differ
 
 | Point | Position | Source |
 | --- | --- | --- |
 | Capitalisation | Sentence case for interface text: Microsoft, IBM Carbon, Material 3, Atlassian, GOV.UK | https://learn.microsoft.com/en-us/style-guide/capitalization · https://carbondesignsystem.com/guidelines/content/writing-style/ · https://m3.material.io/foundations/content-design/style-guide/grammar-and-punctuation · https://atlassian.design/foundations/content/language-and-grammar |
-| Capitalisation, the exception | Apple uses title-style capitals on button titles, and otherwise asks only that an app pick a rule and keep it | https://developer.apple.com/design/human-interface-guidelines/writing |
+| Capitalisation, the exception | Apple's guidance differs by page: title-style on buttons in general, sentence-style on alert buttons. Pick one and keep it | https://developer.apple.com/design/human-interface-guidelines/buttons and https://developer.apple.com/design/human-interface-guidelines/alerts |
 | Person | Address the user as "you" (Carbon, Material). Apple: avoid "we"; "Unable to load content" rather than "We're having trouble loading this content" | https://developer.apple.com/design/human-interface-guidelines/writing |
 | Voice and tense | Active voice, simple present, contractions allowed (Carbon, Microsoft) | https://carbondesignsystem.com/guidelines/content/writing-style/ |
 | Brevity | "Use bigger ideas, fewer words"; "Get to the point fast"; skip full stops on short headings, titles and list items (Microsoft) | https://learn.microsoft.com/en-us/style-guide/top-10-tips-style-voice |
@@ -73,7 +73,7 @@ Structure: what happened, why if it is known and helps, what to do now.
 
 - Nielsen Norman Group's guidelines group under visibility (near the source, noticeable, not shown too early), communication (human-readable, precise, constructive, no blame) and efficiency (guard against likely mistakes, keep the person's input). https://www.nngroup.com/articles/error-message-guidelines/
 - "If you don't know the reason for an error, don't make one up"; one or two sentences (Atlassian). https://atlassian.design/foundations/content/designing-messages/error-messages
-- Carbon separates permission, system, configuration and unsupported-action errors, each with its own next step, and asks for "Script failed to run. Check the log for more detail." rather than "503 Service Unavailable". https://carbondesignsystem.com/patterns/empty-states-pattern/
+- Carbon separates permission, system, configuration and unsupported-action errors, each with its own next step. https://carbondesignsystem.com/patterns/empty-states-pattern/ . Its notification guidance gives "Script failed to run. Check the log for more detail." as a good message and "503 Service Unavailable" as a bad one. https://carbondesignsystem.com/patterns/notification-pattern/
 - GOV.UK keeps eligibility and permission out of validation messages; they are their own pages or states.
 
 ## 5. Labels and hints
@@ -104,11 +104,11 @@ Body:    The project and its 14 reports will be deleted for everyone. This canno
 Buttons: Delete project · Cancel
 ```
 
-- Do not show an alert for a common action that can be undone, even a destructive one; keep alerts for uncommon destructive actions that cannot. With a destructive action always offer Cancel, and never make the destructive button the default (Apple). https://developer.apple.com/design/human-interface-guidelines/alerts
+- Do not show an alert for a common action that can be undone, even a destructive one; keep alerts for uncommon destructive actions that cannot. With a destructive action always offer Cancel, and do not give a destructive button the default role (Apple, https://developer.apple.com/design/human-interface-guidelines/buttons ). The exception is an action the person has just chosen on purpose, such as emptying the bin, where Return may confirm. https://developer.apple.com/design/human-interface-guidelines/alerts
 - Confirmations interrupt, and overuse trains people to click through; be specific rather than "Are you sure?" (NN/g). https://www.nngroup.com/articles/confirmation-dialog/
 - Notifications: inline messages under two lines, toasts no more than three, one action each; a message with an action stays until dismissed; nothing critical disappears by itself (Carbon). https://carbondesignsystem.com/patterns/notification-pattern/
 - A success banner confirms that what the person expected to happen has happened; never use a banner for validation errors; one banner at a time (GOV.UK). https://design-system.service.gov.uk/components/notification-banner/
-- A message that appears without moving focus must reach assistive technology as a status message (WCAG 2.2 SC 4.1.3, level AA), and one that disappears on a timer falls under timing (SC 2.2.1, level A)†. https://www.w3.org/WAI/WCAG22/Understanding/status-messages
+- A message that appears without moving focus must reach assistive technology as a status message (WCAG 2.2 SC 4.1.3, level AA), and one that disappears on a timer falls under timing (SC 2.2.1, level A) when there is no other way to get the information. https://www.w3.org/WAI/WCAG22/Understanding/status-messages
 
 ## 8. Tone
 
@@ -127,7 +127,7 @@ Text expansion from English into European languages, IBM's figures as published 
 | 11–20 | 180–200% |
 | 21–30 | 160–180% |
 | 31–50 | 140–160% |
-| 51–70 | 151–170% |
+| 51–70 | 151–170% [unverified as of 2026-12-29: the W3C's draft source says 131–140%] |
 | Over 70 | 130% |
 
 - Write short, simple sentences; keep articles and "that"; avoid idioms and culture-specific references; avoid stacked modifiers (Microsoft). https://learn.microsoft.com/en-us/style-guide/global-communications/writing-tips
@@ -142,7 +142,7 @@ Text expansion from English into European languages, IBM's figures as published 
 - Carbon for AI: a consistent AI label marks where a model is present; explanations appear when needed or asked for. https://carbondesignsystem.com/guidelines/carbon-for-ai/
 - Google's People + AI Guidebook: help users calibrate trust, and decide deliberately whether and how to show confidence. https://pair.withgoogle.com/chapter/explainability-trust/
 
-## 11. Tooling (versions checked against the npm registry on 2026-11-29)
+## 11. Tooling (versions checked against the npm registry on 2026-12-29)
 
 | Tool | What it does | Status |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ Text expansion from English into European languages, IBM's figures as published 
 | eslint-plugin-i18next | Flags literal strings in components | Active (6.x) |
 | eslint-plugin-formatjs, @formatjs/cli | Message syntax, descriptions and extraction for FormatJS | Active |
 | @lingui/cli | Extraction and compilation for Lingui | Active |
-| eslint-plugin-react `jsx-no-literals` | Flags literal strings in JSX | Active |
+| eslint-plugin-react `jsx-no-literals` | Flags literal strings in JSX | Slowing: last release April 2025, and it does not declare support for ESLint 10 |
 | alex, write-good | Insensitive-language and style checks | Last released 2023 and 2021; treat as unmaintained |
 
 Use what the repository already has. Proposing a linter is a suggestion for the author, not something this skill installs.

@@ -1,6 +1,6 @@
 # The default direction: a current product look
 
-**As of 2026-11-30.** Reference for `ui-design` §2 and `design-pass` §3b. This is the house default when a product has no design system and the author has not asked for something else. "Modern" is a moving target: these are the traits that read as current in product software at this date, written as decisions that can be checked. Review this file once a year; a look dates faster than a principle.
+**As of 2026-12-29.** Reference for `ui-design` §2 and `design-pass` §3b. This is the house default when a product has no design system and the author has not asked for something else. "Modern" is a moving target: these are the traits that read as current in product software at this date, written as decisions that can be checked. Review this file once a year; a look dates faster than a principle.
 
 It is a default, not a brand. One product-specific decision (§9) still has to be made, or every product built from this file looks like the others.
 
@@ -30,7 +30,7 @@ It is a default, not a brand. One product-specific decision (§9) still has to b
 
 ## 4. Shape and depth
 
-- Small radii: 6 px on controls, 8 to 10 px on containers, fully round only for avatars and pills. One scale, used consistently.
+- Small radii: 6 px on controls, 8 to 10 px on containers, fully round only for avatars and pills. One scale, used consistently. A native-feeling app differs: Material offers fully round buttons.
 - Borders do the separating: 1 px in a quiet neutral. Shadows are reserved for things that float above the page (menus, dialogs, toasts) and are soft and short.
 - Flat surfaces. Elevation is shown by a slightly different surface tone, not by a heavier shadow.
 
@@ -51,7 +51,7 @@ It is a default, not a brand. One product-specific decision (§9) still has to b
 
 ## 7. Motion
 
-- Fast and functional: 100 to 200 ms, ease-out, on opacity and transform. Menus and dialogs fade and move a few pixels; nothing bounces, nothing loads with a flourish.
+- Fast and functional: 100 to 200 ms, ease-out, on opacity and transform. Menus and dialogs fade and move a few pixels; nothing bounces, nothing loads with a flourish. On Android, Material's spring motion is the platform convention for position changes; follow it there.
 - Skeletons the shape of the content for short loads. No decorative animation. Reduced motion honoured.
 
 ## 8. What dates a screen now

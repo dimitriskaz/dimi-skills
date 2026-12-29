@@ -100,7 +100,7 @@ An agent needs its own identity, separate from both the user and the developer's
 
 **Platform support in 2026**
 
-The clouds now treat agents as first-class identities. Microsoft gives every new Copilot Studio agent an Entra Agent ID, and Foundry hosted agents each get their own Entra identity ([Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new), [Foundry](https://learn.microsoft.com/en-us/azure/foundry/agents/overview)). Bedrock AgentCore Identity handles on-behalf-of tokens and a user consent portal ([AWS](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)). Google's Agent Platform has Agent Identity, generally available for Agent Runtime with parts still in preview [search summary only, confirm at the vendor], alongside its Agent Gateway and Registry ([Google](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)). For MCP, the spec binds tokens to a single server, and the Enterprise-Managed Authorization extension lets the company identity provider issue them (Part 2).
+The clouds now treat agents as first-class identities. Microsoft gives every new Copilot Studio agent an Entra Agent ID, and Foundry hosted agents each get their own Entra identity ([Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new), [Foundry](https://learn.microsoft.com/en-us/azure/foundry/agents/overview)). Bedrock AgentCore Identity handles on-behalf-of tokens and a user consent portal ([AWS](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)). Google's Agent Platform has Agent Identity, generally available with its API and auth manager still in preview, alongside its Agent Gateway and Registry ([Google](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)). For MCP, the spec binds tokens to a single server, and the Enterprise-Managed Authorization extension lets the company identity provider issue them (Part 2).
 
 **Authorisation: decide outside the model**
 
@@ -114,7 +114,7 @@ The clouds now treat agents as first-class identities. Microsoft gives every new
 1. Keep secrets in a vault and inject them at tool execution time; the model never sees a credential, and none appear in prompts, context or traces.
 2. Use short-lived, audience-bound tokens, one resource per token.
 3. Ask for scopes incrementally, and use step-up authentication for sensitive actions.
-4. Keep an inventory of agents with an owner for each; the cloud agent registries (Microsoft Agent 365, which absorbed the Entra Agent Registry; AWS Agent Registry; Google Agent Registry) [search summary only, confirm at the vendor] help.
+4. Keep an inventory of agents with an owner for each; the cloud agent registries (Microsoft Agent 365, which absorbed the Entra Agent Registry; AWS Agent Registry; Google Agent Registry) help.
 5. Have a kill switch: revoke one agent's credentials or disable a tool without redeploying.
 6. Log agent ID, user ID, tool, target resource and decision for every action.
 
@@ -137,7 +137,7 @@ Put a model gateway between the harness and every model provider. It gives you o
 | Kind | Examples |
 | --- | --- |
 | Open-source proxy you run | LiteLLM |
-| Hosted gateway or router | Portkey (owned by Palo Alto Networks [search summary only, confirm at the vendor]), OpenRouter, Vercel AI Gateway, Cloudflare AI Gateway |
+| Hosted gateway or router | Portkey (being absorbed into Palo Alto Networks; completion of the deal [search summary only, confirm at the vendor]), OpenRouter, Vercel AI Gateway, Cloudflare AI Gateway |
 | API-management products | Kong AI Gateway, Azure API Management AI gateway features |
 | Cloud model platforms | Bedrock, Vertex AI and Foundry, which already front many models behind one API |
 
