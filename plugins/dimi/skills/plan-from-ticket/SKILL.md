@@ -37,7 +37,7 @@ Find where this change lands before deciding how:
 
 ## 3. Design decisions
 
-Answer each heading in writing. "N/A" is a valid answer only with a reason.
+Work through every heading below, but write down only what someone coding from the ticket alone would get wrong: the decision and its reason, in one or two lines each. Headings that do not apply share one line ("Not affected: settings, outbound calls"). What the repository already does and the change simply follows needs a file name, not a description.
 
 **Data model and identity**
 - Which records and relationships are created or changed. For each record type: what makes two records *the same*? The key must carry everything that distinguishes them (source instance, not just source type; source system plus external id; version, not just clause). Keys never carry ticket ids, customer names or POC references.
@@ -114,15 +114,21 @@ Rules: extraction and refactors first, behaviour next, UI after the API it needs
 ## 7. Plan file format
 ```
 # Plan: <KEY> — <title>
-Assumptions: ...
-## Problem and acceptance criteria
-## Touchpoints (by layer) and canonical patterns followed
-## Design decisions (identity · run-it-twice · scale · failure · settings · security/data · reuse · scope)
-## Test plan (tests that fail without the change)
-## Work breakdown (one commit per step)
-## Risks, decisions to confirm, follow-ups
+Assumptions: ...                                                                                             100 words
+## Problem and acceptance criteria                                                                           120
+## Touchpoints (by layer) and canonical patterns followed                                                    120
+## Design decisions (identity · run-it-twice · scale · failure · settings · security/data · reuse · scope)   400
+## Test plan (tests that fail without the change)                                                            200
+## Work breakdown (one commit per step)                                                                      120
+## Risks, decisions to confirm, follow-ups                                                                   100
 ```
-Keep it under two pages. A plan nobody reads protects nothing.
+The numbers are the most words each section gets, tables included; do not print them. Together they make two pages, about 1,150 words; 1,500 is the ceiling for the whole plan. The design section is the one that overruns: one line per decision, with its reason in half a sentence, and no line for a decision anyone would take. Count each section before presenting the plan, and cut one that is over in this order:
+1. Anything said twice. A decision, its failure mode and its test share one row or one bullet.
+2. What the code or `AGENTS.md` already says.
+3. Improvements to existing code that this ticket does not need: one line each under follow-ups.
+4. Detail the implementer will settle correctly alone (function names, status codes, columns that follow the existing pattern). Exact spellings of enumerated values and key columns stay: nobody can infer those.
+
+Never cut identity, what a second or concurrent run does, what a failed read leaves behind, or the tests that would fail without the change. If those alone need more than 1,500 words, present the plan with its word count and suggest how to split the ticket. A plan nobody reads protects nothing.
 
 ## 8. Keep it alive
 

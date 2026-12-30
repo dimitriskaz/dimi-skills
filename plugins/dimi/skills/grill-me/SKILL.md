@@ -21,11 +21,13 @@ Then read what the repository already tells you, so you never ask for things you
 
 - `CLAUDE.md` and `.claude/rules/` for the house constraints.
 - `.claude/fde-client-profile.md` if present. Its approved models, cloud, regions, data classes and approval rules are hard constraints, not questions; treat any plan that violates them as a finding.
-- The code the plan touches. Delegate the reading to the `explore` subagent ("where is X handled, who calls Y") so the file contents stay out of this conversation.
+- The code the plan touches. Read a few files directly; send the `explore` subagent when the question spans many ("where is X handled, who calls Y").
 
 ## Step 2: Grill
 
 - Ask questions **one at a time** and wait for the answer. Several at once is bewildering and lets the person skip the hard one.
+- **Each reply holds one question, and it comes last.** Before it, only what that question needs: one or two sentences on the gap it comes from, and your recommended answer. A second question joined with "and" or added after it ("and how old can the data be?") is the next turn.
+- **Do not open with the list of holes you found**, even when the request was "poke holes in this". A finished critique gets skimmed and the interview never starts. Keep the list to yourself, start with the decision the most others depend on, and bring up each hole as its question when its branch comes up. If the person asks for the whole list instead, give it.
 - For each question **give your own recommended answer** and why. The person wants a partner with a view, not a questionnaire.
 - Go **depth-first**: follow each decision down its branch and resolve the dependencies it creates before backing out to the next branch.
 - **Look instead of asking** whenever the answer is in the repository, the ticket or the client profile.

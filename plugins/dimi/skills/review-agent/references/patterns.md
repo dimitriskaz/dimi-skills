@@ -1,4 +1,4 @@
-> As of 25 October 2026. Re-verify the provider usage-field names in pattern 9 against each SDK's current response types before relying on them; the other patterns use only the standard library.
+> As of 29 December 2026. Re-verify the provider usage-field names in pattern 9 against each SDK's current response types before relying on them; the other patterns use only the standard library.
 
 # Fix patterns
 
@@ -309,6 +309,8 @@ def build_messages(system_rules: str, tool_guidance: str, history: list[dict], r
     )
 ```
 
+Append the user message this returns, context included, to `history` exactly as sent. Storing only `user_msg` rewrites the previous turn on the next call: the cache misses from there on, and models that tie reasoning blocks to the preceding conversation reject the request.
+
 Delimiters reduce confusion; they are not a security control. Capability limits and approvals are.
 
 ## 9. Cost per call with each provider's token semantics
@@ -331,16 +333,16 @@ def normalise_usage(provider: str, usage: dict) -> dict:
             "output": usage.get("output_tokens") or 0,
         }
     if provider == "openai":
-        # input_tokens includes cache reads (cached_tokens); output_tokens includes reasoning tokens.
-        # Some OpenAI usage objects report cache_write_tokens (seen in the official SDK types); verify
-        # against current OpenAI docs. If absent, writes are assumed 0.
-        # Assumption: reported writes are NOT subtracted from uncached input, since the docs do not say
-        # input_tokens includes them; if it does, cost_usd charges those tokens twice (input + write).
+        # input_tokens includes cache reads (cached_tokens) and cache writes (cache_write_tokens): the
+        # official SDK types call input_tokens_details a breakdown of the input tokens. Each token is
+        # charged once, at the uncached, read or write rate. output_tokens includes reasoning tokens.
+        # Writes with a 30-minute and a 12-hour lifetime have different rates; the SDK reports them
+        # separately (ttl_30m_tokens, ttl_12h_tokens), so price them apart if you use both.
         details = usage.get("input_tokens_details") or {}
         cached = details.get("cached_tokens") or 0
         written = details.get("cache_write_tokens") or 0
         return {
-            "uncached": (usage.get("input_tokens") or 0) - cached,
+            "uncached": max((usage.get("input_tokens") or 0) - cached - written, 0),
             "cache_read": cached,
             "cache_write": written,
             "output": usage.get("output_tokens") or 0,

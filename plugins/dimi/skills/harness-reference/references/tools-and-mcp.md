@@ -1,6 +1,6 @@
 # Tools layer: internal tools, external APIs and MCP
 
-> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 24 October 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
+> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 29 December 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
 
 Contents:
 
@@ -66,7 +66,7 @@ Check each hosted tool's data-retention terms before using it for a regulated cl
 
 **Model Context Protocol (MCP)**
 
-MCP is the open standard for connecting agents to tools and data. Anthropic introduced it in November 2024; on 9 December 2025 Anthropic, Block and OpenAI co-founded the Agentic AI Foundation under the Linux Foundation with MCP as a founding project, and MCP's maintainers keep technical control ([MCP](https://blog.modelcontextprotocol.io/posts/2025-12-09-mcp-joins-agentic-ai-foundation/)). The spec is versioned by date and the current revision is **2026-07-28** ([MCP](https://modelcontextprotocol.io/specification/versioning)). Official SDKs exist for TypeScript, Python, C#, Go, Rust and Ruby, with Java, Swift, PHP and Kotlin at lower tiers ([MCP](https://modelcontextprotocol.io/docs/sdk)).
+MCP is the open standard for connecting agents to tools and data. Anthropic introduced it in November 2024; on 9 December 2025 Anthropic, Block and OpenAI co-founded the Agentic AI Foundation under the Linux Foundation with MCP as a founding project, and MCP's maintainers keep technical control ([MCP](https://blog.modelcontextprotocol.io/posts/2025-12-09-mcp-joins-agentic-ai-foundation/)). The spec is versioned by date and the current revision is **2026-07-28** ([MCP](https://modelcontextprotocol.io/specification/versioning)). The next revision is targeted for 30 March 2027, then one every six months ([MCP roadmap](https://modelcontextprotocol.io/development/roadmap)). Official SDKs exist for TypeScript, Python, C#, Go, Rust, Ruby and Swift, with Java, PHP and Kotlin at lower tiers ([MCP](https://modelcontextprotocol.io/docs/sdk)). Both main SDKs have a 2.x line for this revision: in TypeScript the split `@modelcontextprotocol/server` and `client` packages replace `@modelcontextprotocol/sdk`, and in Python `mcp` 2.x renames `FastMCP` to `MCPServer` and needs Python 3.11.
 
 | Concept | What it is in the 2026-07-28 revision |
 | --- | --- |
@@ -79,11 +79,12 @@ MCP is the open standard for connecting agents to tools and data. Anthropic intr
 | Multi round-trip requests | A server answers `input_required` and the client retries with the answers; this replaces server-initiated sampling, elicitation and roots requests |
 | Transports | `stdio` for local servers and Streamable HTTP for remote ones; HTTP+SSE is deprecated |
 | Authorisation | OAuth 2.1. Servers publish Protected Resource Metadata (RFC 9728); clients send resource indicators (RFC 8707) and should use Client ID Metadata Documents, as Dynamic Client Registration is deprecated. Tokens must be issued for that server and never passed through |
-| Deprecated | Roots, sampling and logging, with at least 12 months' notice |
+| Results | Every result carries a `resultType` (`complete`, or `input_required` for a round trip); the 2.x SDKs add it |
+| Deprecated | Roots, sampling, logging and Dynamic Client Registration: removable from the first revision on or after 28 July 2027. HTTP+SSE: removable since 3 September 2026, so possibly in the March 2027 revision ([deprecated features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated)) |
 
 Source: the [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog) and [authorisation spec](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization). If you built against an earlier revision, plan a migration: the stateless change touches every server.
 
-Official extensions add capabilities outside the core ([MCP](https://modelcontextprotocol.io/docs/extensions/overview)). **MCP Apps**, the first official extension (January 2026), lets a server return interactive UI rendered in a sandboxed iframe in Claude, ChatGPT, VS Code Copilot, M365 Copilot and goose ([MCP](https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/)). **Tasks** handles long-running work. **Enterprise-Managed Authorization** lets the company's identity provider, such as Okta or Entra, issue the tokens for MCP servers, and it is the extension to raise first with an enterprise client ([MCP](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization)). The public MCP Registry is still in preview and lists metadata only, not private servers ([MCP](https://modelcontextprotocol.io/registry/about)).
+Official extensions add capabilities outside the core, each with a lifecycle stage: MCP Apps, Enterprise-Managed Authorization and OAuth Client Credentials are stable; Tasks, Skills over MCP, Server Cards and Events are beta ([MCP](https://modelcontextprotocol.io/docs/extensions/overview)). **MCP Apps**, the first official extension (January 2026), lets a server return interactive UI rendered in a sandboxed iframe in Claude, ChatGPT, VS Code Copilot, M365 Copilot and goose ([MCP](https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/)). **Tasks** handles long-running work. **Enterprise-Managed Authorization** lets the company's identity provider, such as Okta or Entra, issue the tokens for MCP servers, and it is the extension to raise first with an enterprise client ([MCP](https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization)). The public MCP Registry is still in preview and lists metadata only, not private servers ([MCP](https://modelcontextprotocol.io/registry/about)).
 
 **MCP security: the risks you must design for**
 

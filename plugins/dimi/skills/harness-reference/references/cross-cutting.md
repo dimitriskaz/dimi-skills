@@ -1,6 +1,6 @@
 # Cross-cutting concerns
 
-> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 24 October 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
+> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 29 December 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
 
 Contents:
 
@@ -80,7 +80,7 @@ A useful rule from Meta's "Agents Rule of Two": within one session, without huma
 | Amazon Bedrock Guardrails | Cloud service | Denied topics, PII filters, contextual grounding checks |
 | Google Model Armor | Cloud service | Prompt and response screening; integrates with Google's Agent Gateway |
 | NVIDIA NeMo Guardrails | Open source | Programmable dialogue and topic rails |
-| Guardrails AI, LLM Guard | Open source | Validators for structure, PII, toxicity and secrets |
+| Guardrails AI | Open source | Validators for structure, PII, toxicity and secrets. LLM Guard, often listed beside it, was archived in July 2026: do not adopt it |
 | Framework hooks | Built in | OpenAI Agents SDK input and output guardrails, ADK callbacks and plugins, Agent Framework and LangChain middleware |
 
 Run cheap checks in parallel with the main model call so they add little latency, and fail closed for high-risk actions. Measure guardrails like any other component: false positives frustrate users, false negatives are incidents.
@@ -100,7 +100,7 @@ An agent needs its own identity, separate from both the user and the developer's
 
 **Platform support in 2026**
 
-The clouds now treat agents as first-class identities. Microsoft gives every new Copilot Studio agent an Entra Agent ID, and Foundry hosted agents each get their own Entra identity ([Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new), [Foundry](https://learn.microsoft.com/en-us/azure/foundry/agents/overview)). Bedrock AgentCore Identity handles on-behalf-of tokens and a user consent portal ([AWS](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)). Google's Agent Platform has Agent Identity in preview alongside its Agent Gateway and Registry ([Google](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)). For MCP, the spec binds tokens to a single server, and the Enterprise-Managed Authorization extension lets the company identity provider issue them (Part 2).
+The clouds now treat agents as first-class identities. Microsoft gives every new Copilot Studio agent an Entra Agent ID, and Foundry hosted agents each get their own Entra identity ([Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new), [Foundry](https://learn.microsoft.com/en-us/azure/foundry/agents/overview)). Bedrock AgentCore Identity handles on-behalf-of tokens and a user consent portal ([AWS](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html)). Google's Agent Platform has Agent Identity, generally available with its API and auth manager still in preview, alongside its Agent Gateway and Registry ([Google](https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes)). For MCP, the spec binds tokens to a single server, and the Enterprise-Managed Authorization extension lets the company identity provider issue them (Part 2).
 
 **Authorisation: decide outside the model**
 
@@ -114,7 +114,7 @@ The clouds now treat agents as first-class identities. Microsoft gives every new
 1. Keep secrets in a vault and inject them at tool execution time; the model never sees a credential, and none appear in prompts, context or traces.
 2. Use short-lived, audience-bound tokens, one resource per token.
 3. Ask for scopes incrementally, and use step-up authentication for sensitive actions.
-4. Keep an inventory of agents with an owner for each; the cloud agent registries (Entra Agent Registry, AgentCore Registry, Google Agent Registry) help.
+4. Keep an inventory of agents with an owner for each; the cloud agent registries (Microsoft Agent 365, which absorbed the Entra Agent Registry; AWS Agent Registry; Google Agent Registry) help.
 5. Have a kill switch: revoke one agent's credentials or disable a tool without redeploying.
 6. Log agent ID, user ID, tool, target resource and decision for every action.
 
@@ -137,7 +137,7 @@ Put a model gateway between the harness and every model provider. It gives you o
 | Kind | Examples |
 | --- | --- |
 | Open-source proxy you run | LiteLLM |
-| Hosted gateway or router | Portkey, OpenRouter, Vercel AI Gateway, Cloudflare AI Gateway |
+| Hosted gateway or router | Portkey (being absorbed into Palo Alto Networks; completion of the deal [search summary only, confirm at the vendor]), OpenRouter, Vercel AI Gateway, Cloudflare AI Gateway |
 | API-management products | Kong AI Gateway, Azure API Management AI gateway features |
 | Cloud model platforms | Bedrock, Vertex AI and Foundry, which already front many models behind one API |
 
@@ -148,6 +148,7 @@ Pick the one that fits the client's existing network and security tooling; a gat
 | Strategy | How it works | Typical saving or benefit |
 | --- | --- | --- |
 | By task | A small, fast model for classification, extraction and routing; a frontier model for planning and hard reasoning | Large cost cut with little quality loss |
+| One model, lower effort | Keep the strong model and lower its reasoning effort per route. Measure this before building a cascade: one model keeps one prompt cache, and a cascade loses it at every switch | A saving with no routing code; how much depends on the workload, so measure it |
 | Cascade | Try the cheap model first; escalate when output fails validation or confidence is low | Pays frontier prices only for hard cases |
 | By data sensitivity | Send restricted data to a self-hosted or in-region model | Meets residency and confidentiality rules |
 | By latency | Fast model for interactive turns, stronger model for background work | Better perceived speed |
@@ -177,7 +178,7 @@ Prompts, tool definitions, model choices and agent settings are code: they chang
 | --- | --- |
 | Instructions | System prompts, persona and policy text, few-shot examples |
 | Tool surface | Tool names, descriptions, schemas, which tools each agent may use |
-| Model settings | Model and dated version, temperature, reasoning effort, output limits |
+| Model settings | Exact model version, reasoning effort, output limits; sampling settings only where the model still accepts them |
 | Retrieval settings | Chunk size, top-k, reranker threshold, filters |
 | Guardrails and routing | Classifier thresholds, routing rules, budgets |
 | Packaged knowledge | Skills (`SKILL.md` folders) and `AGENTS.md` files |
@@ -187,11 +188,12 @@ Prompts, tool definitions, model choices and agent settings are code: they chang
 1. **Keep it in git** beside the code, reviewed through pull requests, with the eval suite run in CI and blocking regressions.
 2. **Record the version on every trace**, so any production behaviour can be traced back to the exact prompt, tools and model that produced it.
 3. **Use a prompt registry where non-engineers edit**: LangSmith, Langfuse, MLflow and Braintrust all offer one. Treat registry versions like releases: immutable IDs, eval results attached, and a sync back to git.
-4. **Pin model versions.** Use dated model snapshots, not floating aliases, and treat a model upgrade as a release with a full eval run and a rollback plan.
+4. **Pin model versions.** Use an ID the provider documents as fixed, not a floating alias. What that looks like differs: many providers put a date in it, while Claude IDs from the 4.6 generation on have no date and are the snapshot (`claude-opus-5-6`; adding a date gives an ID that does not exist) ([Anthropic](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions)). Treat a model upgrade as a release with a full eval run and a rollback plan.
 5. **Roll out gradually.** Serve a new configuration to a small share of traffic, compare online metrics with the old version, then widen; rollback is switching the version flag.
 6. **Template, don't concatenate.** Insert variables into fixed slots; never splice untrusted text into the instruction section.
-7. **Order for caching.** Stable content first (instructions, tool definitions, skills index), variable content last, so prompt caching keeps working (Part 4).
-8. **Keep a changelog** linking each configuration change to its eval results and the reason for it.
+7. **Re-check request settings at every model change.** Settings get removed, not only added: current Claude models reject `temperature`, `top_p` and `top_k` at non-default values, and API version `2026-10-21`, which the newest major SDK releases send, rejects them on every Claude model at any value, so an SDK upgrade alone can break an older model's calls. Current Claude models also reject fixed thinking budgets, a prefilled assistant turn and (Opus, Sonnet and Fable) forced tool choice. Set effort explicitly, since its default differs between models, and ask for structured output instead of a prefill or a forced call.
+8. **Order for caching.** Stable content first (instructions, tool definitions, skills index), variable content last, so prompt caching keeps working (Part 4).
+9. **Keep a changelog** linking each configuration change to its eval results and the reason for it.
 
 **AGENTS.md and skills**
 
@@ -262,7 +264,7 @@ Agent runs are long, bursty and stateful, so they fit badly into a plain request
 
 **Deploying without breaking in-flight runs**
 
-Keep workers stateless and all run state in the checkpoint store, so any worker can resume any run. When a deploy changes a workflow, either drain old runs first or pin each run to the version that started it: Agent Framework, for example, cannot resume a checkpoint if the workflow's topology changed, and durable engines such as Temporal have explicit workflow versioning. Managed runtimes also impose session limits (Bedrock AgentCore sessions last up to eight hours by default, with a 15-minute idle timeout), so design long jobs to checkpoint and continue.
+Keep workers stateless and all run state in the checkpoint store, so any worker can resume any run. When a deploy changes a workflow, either drain old runs first or pin each run to the version that started it: Agent Framework, for example, cannot resume a checkpoint if the workflow's topology changed, and durable engines such as Temporal have explicit workflow versioning. Managed runtimes also impose session limits (Bedrock AgentCore microVM sessions last at most eight hours, with a 15-minute idle timeout by default), so design long jobs to checkpoint and continue.
 
 **User interface protocols**
 
@@ -290,7 +292,7 @@ An agent copies client data into many places: prompts, provider-side state, vect
 
 **Zero data retention is per feature, not per account**
 
-Several hosted features fall outside zero-data-retention or regulated-data terms even when the core API qualifies. Examples from this guide: Anthropic's MCP connector is not eligible for zero data retention, Claude Managed Agents is not eligible for zero data retention or a HIPAA business associate agreement, and OpenAI Agents SDK tracing is unavailable to zero-data-retention organisations ([Anthropic](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector), [Anthropic](https://platform.claude.com/docs/en/managed-agents/overview), [OpenAI](https://openai.github.io/openai-agents-python/tracing/)). Build a feature-by-feature eligibility list with the client before choosing tools.
+Several hosted features fall outside zero-data-retention or regulated-data terms even when the core API qualifies. Examples from this guide: Anthropic's MCP connector is not eligible for zero data retention, Claude Managed Agents is not eligible for a HIPAA business associate agreement, nor for zero data retention except when self-hosted under Legacy ZDR, the newest models can require 30-day retention themselves (Claude Opus 5.6 and Fable 5.2 do), and OpenAI Agents SDK tracing is unavailable to zero-data-retention organisations ([Anthropic](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector), [Anthropic](https://platform.claude.com/docs/en/managed-agents/overview), [OpenAI](https://openai.github.io/openai-agents-python/tracing/)). Build a feature-by-feature eligibility list with the client before choosing tools.
 
 **Practices**
 

@@ -1,6 +1,6 @@
 # FDE delivery playbook
 
-> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 24 October 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
+> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 29 December 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
 
 Deliver one narrow, evaluated workflow first, then widen. Most agent engagements stall on data access, missing evaluations and lack of trust, not on the choice of framework.
 
@@ -10,7 +10,7 @@ Deliver one narrow, evaluated workflow first, then widen. Most agent engagements
 | --- | --- | --- |
 | Orchestration | The framework that matches the client's cloud (see the decision table); a fixed graph of stages with agentic nodes inside | Fully dynamic only for research or debugging tasks |
 | Durability | Framework checkpointer on Postgres, with a supervisor that re-drives crashed runs | Temporal, Restate or DBOS for multi-hour or financial runs |
-| Model access | A gateway with keys, budgets, rate limits, a fallback model and pinned, dated model versions | Direct SDK calls only for prototypes |
+| Model access | A gateway with keys, budgets, rate limits, a fallback model and pinned model versions | Direct SDK calls only for prototypes |
 | Tools | Typed function tools over client systems; vetted MCP servers behind a gateway; a sandbox for code | Provider-hosted tools if data handling terms allow |
 | RAG | Strong parser, hybrid search, a reranker; start in the client's existing Postgres or search platform | A dedicated vector database at large scale or for multi-tenancy |
 | Observability | OpenTelemetry GenAI traces into the client's APM, plus an LLM-observability tool | Self-hosted options for strict data residency |

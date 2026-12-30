@@ -10,12 +10,14 @@ disable-model-invocation: true
 
 Without evals every prompt edit is a guess, every model upgrade is a gamble, and the review rubric (section I of `${CLAUDE_PLUGIN_ROOT}/skills/review-agent/references/rubric.md`) fails the project. This skill builds the smallest harness that turns those into measured regressions, in the repo's own language and test infrastructure, and wires it so it runs on every change that can move behaviour.
 
+If the thing under test is a Claude Code plugin or skill, do not build this harness: Claude Code has one. Write cases under the plugin's `evals/` folder and run `claude plugin eval` (its `--help` and the Claude Code documentation on plugin evals give the format). It also runs each case without the plugin, which shows whether the skill adds anything. Sections 2 and 3 below still say what makes a good case and a good judge.
+
 ## 0. Inventory the thing under test
 
 Before writing a task, map what can change behaviour — these are the triggers for the regression gate:
 - **Prompts**: system prompt files, tool descriptions, few-shot examples (versioned files, not inline strings — if they are inline, that is the first fix).
 - **Tools**: names, schemas, output shapes (`agent-tool-design` specs if they exist).
-- **Model and settings**: model id (pinned?), temperature, max tokens, effort.
+- **Model and settings**: model id (pinned?), effort, max tokens, and sampling settings where the model accepts them. Repeated trials (section 3) measure the variation; a temperature of 0 never removed it, and several current models reject the setting.
 - **Retrieval**: index, chunking, reranker, filters (if RAG is involved).
 - **Consumers**: which user jobs the agent serves; the three most common become the first tasks.
 

@@ -90,17 +90,28 @@ for f in [p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts an
             if m.group(1) != "dimitriskaz":
                 fail("other-repository", f, "A link to another git repository. Name the project in words; this repository links only to itself.", i)
 
+refresh_text = (SKILLS / "refresh-harness" / "SKILL.md").read_text()
 for f in SKILLS.glob("*/references/*.md"):
     text = f.read_text()
     head = "\n".join(text.splitlines()[:8]).lower()
     dated = len(re.findall(r"\b20[2-3][0-9]-[01][0-9]\b|\b(?:January|February|March|April|May|June|July|August|September|October|November|December) 20[2-3][0-9]\b", text))
     if dated >= 3 and "as of" not in head:
         fail("as-of", f, f"{dated} dated facts and no \"as of\" note in the first lines. Dated facts need the date they were checked.")
+    if "as of" in head and str(f.relative_to(ROOT)) not in refresh_text:
+        fail("refresh-list", f, "Has an \"as of\" note but no refresh area covers it, so nobody will re-check it. Add its path to the table in plugins/dimi/skills/refresh-harness/SKILL.md.")
 
 for f in (PLUGIN / "agents").glob("*.md"):
     fm = frontmatter(f.read_text())
     if fm.get("isolation") == "worktree" and f.stem != "implementer":
         fail("agent-isolation", f, "Only `implementer` is isolated: a worktree branches from the default branch and cannot see uncommitted work.")
+
+# model-routing: judgement that decides a verdict, and root-cause analysis, run on the judge tier at high effort.
+JUDGES = {"reviewer", "design-reviewer", "verifier", "debugger"}
+for name in sorted(JUDGES):
+    f = PLUGIN / "agents" / f"{name}.md"
+    fm = frontmatter(f.read_text()) if f.is_file() else {}
+    if fm.get("model") not in {"opus", "fable"} or fm.get("effort") not in {"high", "xhigh", "max"}:
+        fail("judge-tier", f, "This agent decides a verdict or a root cause, which model-routing puts on the judge tier: `model: opus` (or fable) and `effort: high` or above.")
 
 # Instructions a model reads are plain sentences. Emphasis in capitals is applied too widely by current models, and
 # an effort phrase is ordinary text: the effort level is a setting. Code spans and fenced blocks are not checked.

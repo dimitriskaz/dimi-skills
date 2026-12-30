@@ -4,7 +4,7 @@ This repository is a Claude Code plugin marketplace. Follow these conventions wh
 
 ## Checks before rules
 
-- Run `python3 tools/repo-lint.py` before committing. It enforces what a command can check: skill names and length, the description limit, the help catalogue, `!` injections, plugin paths, links, references to other plugins' skills, "as of" notes, agent isolation, the changelog entry, skill and agent counts, every skill and agent named in the READMEs and the help catalogue, the marketplace description matching `plugin.json`, links to other git repositories, session links in commits, emphasis in capitals and effort phrases in skills and agents (`emphasis`, `effort-nudge`), the template's one hook.
+- Run `python3 tools/repo-lint.py` before committing. It enforces what a command can check: skill names and length, the description limit, the help catalogue, `!` injections, plugin paths, links, references to other plugins' skills, "as of" notes and their place in a refresh area (`refresh-list`), agent isolation, the model tier of agents that give a verdict (`judge-tier`), the changelog entry, skill and agent counts, every skill and agent named in the READMEs and the help catalogue, the marketplace description matching `plugin.json`, links to other git repositories, session links in commits, emphasis in capitals and effort phrases in skills and agents (`emphasis`, `effort-nudge`), the template's one hook.
 - A rule that a command can check goes in `tools/repo-lint.py`, with a message that names the fix. This file keeps only what needs judgement.
 - A new or changed rule in `ui-lint.sh` comes with a case in `tools/test-ui-lint.sh`: one line that must trigger it and one that must not.
 - A change to a script a skill runs (`review.sh`, `docs-check.sh`, `decision-log.sh`, `wrapped.py`, `state/cloud-ready.sh`) comes with a case in `tools/test-scripts.sh`: one it must pass and one it must refuse.
@@ -40,6 +40,6 @@ This repository is a Claude Code plugin marketplace. Follow these conventions wh
 
 ## Releasing
 
-1. Validate: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `bash tools/test-ui-lint.sh`, `bash tools/test-scripts.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`. The `checks` workflow runs all six on every pull request; a red check is not merged. Then check the change by running it: `/verify`.
+1. Validate: `python3 tools/repo-lint.py`, `bash tools/test-hooks.sh`, `bash tools/test-ui-lint.sh`, `bash tools/test-scripts.sh`, `claude plugin validate ./` and `claude plugin validate ./plugins/dimi --strict`. The `checks` workflow runs all six on every pull request; a red check is not merged. The three test scripts also run on macOS when a pull request changes a script, a hook, a template or `tools/`, and on every push to `main`: look at that run after merging. Then check the change by running it: `/verify`.
 2. Add a `plugins/dimi/CHANGELOG.md` entry and bump `version` in `plugins/dimi/.claude-plugin/plugin.json` (patch for fact updates, minor for new or changed skills or checks, major for breaking changes).
 3. Merge through a pull request. Tag the release `v<version>` (one plugin, one version) so users can pin the marketplace to it.

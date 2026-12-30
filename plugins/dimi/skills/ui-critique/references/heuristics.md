@@ -1,6 +1,6 @@
 # Usability principles and evidence
 
-**As of 2026-11-29.** Reference for `ui-critique`. Each entry names its source so a finding can cite something other than the reviewer's preference.
+**As of 2026-12-29.** Reference for `ui-critique`. Each entry names its source so a finding can cite something other than the reviewer's preference.
 
 How this was checked: the source pages could not be opened from the session that compiled this file. Figures were taken from search summaries of the pages cited; items marked † rest on recollection of well-known sources and were not re-read. Open the page before quoting a figure to a client. The laws, enforcement actions and study editions in §5 and §8 are the entries that go stale.
 
@@ -60,7 +60,7 @@ Scanning, from NN/g eye-tracking:
 - **Fewer fields.** Baymard's 2024 benchmark: the average checkout has 11.3 form fields where about 8 would do. https://baymard.com/blog/checkout-flow-average-form-fields
 - **Inline validation**, after the person leaves the field and never while they are still typing; about a third of benchmarked sites have none. https://baymard.com/blog/inline-form-validation
 - **Placeholders** disappear on input, strain memory and hide errors; keep the label outside the field. https://www.nngroup.com/articles/form-design-placeholders/
-- **Required and optional.** NN/g: mark the required fields. GOV.UK asks only for what is needed and marks the optional ones†. Either works; mixing them does not. https://www.nngroup.com/articles/required-fields/
+- **Required and optional.** NN/g: mark the required fields. GOV.UK asks only for what is needed and marks the optional ones, never the mandatory ones with an asterisk. Either works; mixing them does not. https://www.nngroup.com/articles/required-fields/
 - **Radio buttons or a dropdown.** Show the options when there are few (the US Web Design System suggests under seven). https://www.nngroup.com/articles/dropdown-list
 - **Error summary** (GOV.UK pattern): a summary at the top of the page that takes focus, the same message beside each field, "Error:" at the start of the page title, entered data kept. https://design-system.service.gov.uk/components/error-summary/
 
@@ -81,12 +81,12 @@ Scanning, from NN/g eye-tracking:
 
 ## 8. Deceptive patterns
 
-- **Names.** Harry Brignull coined "dark patterns" in 2010; the catalogue is now published as deceptive patterns. Types include comparison prevention, confirmshaming, disguised ads, fake scarcity, fake social proof, fake urgency, forced action, hard to cancel, hidden costs, hidden subscription, nagging, obstruction, preselection, sneaking, trick wording and visual interference†. https://www.deceptive.design/types
+- **Names.** Harry Brignull coined "dark patterns" in 2010; the catalogue is now published as deceptive patterns. Types include comparison prevention, confirmshaming, disguised ads, fake scarcity, fake social proof, fake urgency, forced action, hard to cancel, hidden costs, hidden subscription, nagging, obstruction, preselection, sneaking, trick wording and visual interference†; the site has since added addictive design [search summary only, confirm at the source]. https://www.deceptive.design/types
 - **Prevalence.** Mathur and others (2019) crawled about 11,000 shopping sites and found 1,818 instances on 1,254 of them (about 11%), in 15 types across 7 categories. https://arxiv.org/abs/1907.07032
 - **Taxonomy.** Gray and others (CHI 2018): nagging, obstruction, sneaking, interface interference, forced action; their 2024 ontology harmonises ten taxonomies into 64 types. https://arxiv.org/abs/2309.09640
-- **European Union.** Digital Services Act, Regulation (EU) 2022/2065, Article 25: online platforms may not design interfaces that deceive, manipulate or materially distort a free and informed choice. Applies from 17 February 2024. https://eur-lex.europa.eu/eli/reg/2022/2065/oj
+- **European Union.** Digital Services Act, Regulation (EU) 2022/2065, Article 25: online platforms may not design interfaces that deceive, manipulate or materially distort a free and informed choice. Applies from 17 February 2024. https://eur-lex.europa.eu/eli/reg/2022/2065/oj . The Commission proposed a Digital Fairness Act in November 2026 that would ban listed dark patterns; it is a proposal, not law [search summary only, confirm at the source].
 - **California.** The CPRA defines "dark pattern" and states that agreement obtained through one is not consent; effective 1 January 2023; the test is the effect on the user, not intent. https://www.cppa.ca.gov/pdf/enfadvisory202402.pdf
-- **United States, federal.** The FTC's September 2022 staff report "Bringing Dark Patterns to Light"†, and its action against Amazon over Prime enrolment and cancellation, filed June 2023 and settled in September 2025 for USD 2.5 billion. https://www.jurist.org/news/2025/09/ftc-settles-amazon-prime-deceptive-practices-suit-for-2-5b/
+- **United States, federal.** The FTC's September 2022 staff report "Bringing Dark Patterns to Light"†, and its action against Amazon over Prime enrolment and cancellation, filed June 2023 and settled in September 2025 for USD 2.5 billion. https://www.ftc.gov/news-events/news/press-releases/2025/09/ftc-secures-historic-25-billion-settlement-against-amazon . The FTC's "click-to-cancel" rule is not in force: a court vacated it in July 2025 and the FTC reopened the rulemaking in March 2026 [search summary only, confirm at the source]. Do not cite it as a requirement; the Restore Online Shoppers' Confidence Act still applies.
 
 The law that applies depends on the product's market. A client profile that names a jurisdiction decides which of these to cite; the skill reports the pattern either way.
 

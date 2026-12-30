@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: debug-fixes-root-cause
+tags: [planted]
+context:
+  scaffold_script: fixture.sh

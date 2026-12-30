@@ -113,7 +113,7 @@ Invoke with `/dimi:<name>`. Each is one file.
 
 ### Checks the plugin ships (`plugins/dimi/scripts/`)
 **`ui-lint.sh <diff file>` or `--tree`:** deterministic rules on the lines a change adds to user-interface files. Errors (exit 1): a colour literal outside the token files, a removed focus indicator, a click handler on a non-control, a positive tabindex, a message with no content, "click here". Review candidates: images without alt, unnamed confirmations, hand-built plurals, placeholders, ARIA roles, hidden regions, motion, canvas and WebGL rendering, see-through surfaces, off-scale spacing. Each line is `level rule path:line message`, and the message names the fix. The design skills run it instead of carrying lists of greps, and `pr-self-review` runs it in the compliance gate. `tools/test-ui-lint.sh` (this repository only, not shipped) tests every rule; a new or changed rule comes with a case there.
-**`tools/repo-lint.py`** (this repository only, not shipped): enforces the plugin's own conventions, which used to be prose in `CLAUDE.md`: skill names, length and description limit, the help catalogue, injections, paths, links, references to other plugins' skills, "as of" notes, agent isolation, the changelog entry, skill and agent counts, session links.
+**`tools/repo-lint.py`** (this repository only, not shipped): enforces the plugin's own conventions, which used to be prose in `CLAUDE.md`: skill names, length and description limit, the help catalogue, injections, paths, links, references to other plugins' skills, "as of" notes and their refresh area, agent isolation, the model tier of agents that give a verdict, the changelog entry, skill and agent counts, session links.
 **`plugins/dimi/AGENTS.md`:** the principles in compact form for tools that read a rules file instead of loading skills.
 
 ### `agent-ui-review` — before committing a chat or agent screen
@@ -247,10 +247,10 @@ Each is a Markdown file: frontmatter (name, model, tools, isolation…) plus a s
 | **`explore`** | haiku (cheap, fast) | No | No | A broad search across many files, or several lookups at once: "where is X handled", "trace callers of Y". Returns conclusions with `path:line`. For one file or one symbol, reading it directly is quicker. |
 | **`reviewer`** | opus, high effort | No | No | "Review my changes." Fresh context — it hasn't seen the reasoning that produced the code, which is why it catches things. Preloads the two review checklist skills and returns findings in the `pr-self-review` format. |
 | **`design-reviewer`** | opus, high effort | No | No | "Review this screen as someone who did not build it." Opens the captures, drives the states the repo's e2e setup can reach, reads the code behind what it sees and applies the four design skills; in verification mode answers per finding (fixed, not fixed, partly, made worse) and lists regressions from the before and after comparison. `design-pass` uses two separate instances: one to review, one to verify. |
-| **`verifier`** | sonnet | No | No | "Prove it works." Follows the repository's recorded `verify` recipe when there is one, runs lint/typecheck/tests/relevant specs for what changed, restates each claim so it can fail and compares base and change for a claimed fix. Returns a table of commands, exit codes and evidence and one verdict: ready, not ready or inconclusive. Never fixes — it is the independent check, and the thing to put behind a `/goal`. |
+| **`verifier`** | opus | No | No | "Prove it works." Follows the repository's recorded `verify` recipe when there is one, runs lint/typecheck/tests/relevant specs for what changed, restates each claim so it can fail and compares base and change for a claimed fix. Returns a table of commands, exit codes and evidence and one verdict: ready, not ready or inconclusive. Never fixes — it is the independent check, and the thing to put behind a `/goal`. |
 | **`spec-writer`** | sonnet | Only e2e + evidence dirs | No | A UI change needs its Playwright spec. Reads two existing specs first and matches their conventions; prioritises the risky states (failed read, 403, partial success). |
 | **`implementer`** | opus | Yes | **Yes** — branches from `main` | One *independent* unit of work, start to commit, in parallel with others. Not for splitting a ticket you're mid-way through: its worktree can't see your uncommitted changes. |
-| **`debugger`** | sonnet | Yes | No | A long or noisy debugging hunt. Runs the `debug` loop (preloaded) in its own context and returns root cause, fix, regression test and what was ruled out. Stage/commit nothing. |
+| **`debugger`** | opus | Yes | No | A long or noisy debugging hunt. Runs the `debug` loop (preloaded) in its own context and returns root cause, fix, regression test and what was ruled out. Stage/commit nothing. |
 
 Why "No" on worktree isolation for most of them: they need to see *your current working tree*, including uncommitted edits. An isolated worktree branches from `main` and wouldn't.
 
@@ -305,7 +305,7 @@ Then look at the session: `/usage` shows where the time and tokens went, by skil
 
 ## Testing the hooks before a release
 
-A broken Stop hook blocks every turn for every user. `bash tools/test-hooks.sh` covers the Stop gate and the Bash guard (exit status per case, once per JSON reader and once with none), and the `checks` workflow runs it on Linux and macOS for every pull request; add a case there with any change to either script. For the other scripts, and for a look at the actual output, dry-run against a scratch repository:
+A broken Stop hook blocks every turn for every user. `bash tools/test-hooks.sh` covers the Stop gate and the Bash guard (exit status per case, once per JSON reader and once with none), and the `checks` workflow runs it on Linux for every pull request, and on macOS when one changes a script, a hook, a template or `tools/`; add a case there with any change to either script. For the other scripts, and for a look at the actual output, dry-run against a scratch repository:
 
 ```bash
 T=$(mktemp -d); cd "$T"; git init -q -b main; git commit -q --allow-empty -m 'chore(PROJ-1): init'; git remote add origin "$T"; git fetch -q origin; git checkout -qb feat/PROJ-2
@@ -409,6 +409,8 @@ This repository's own lint (`tools/repo-lint.py`, rules `emphasis` and `effort-n
 ### Where to look next
 
 Claude Code ships weekly. Once a month: skim the [what's new](https://code.claude.com/docs/en/whats-new) page and the [best practices](https://code.claude.com/docs/en/best-practices) guide, run `/doctor`, and prune `CLAUDE.md`. The Claude Code team's own habits are in their [power user tips](https://support.claude.com/en/articles/14554000-claude-code-power-user-tips).
+
+If you maintain skills of your own, check that they still earn their place: `claude plugin eval` runs a plugin's cases with and without it and reports the difference. This plugin's cases are in `plugins/dimi/evals/`: `claude plugin eval ./plugins/dimi --tag smoke` runs the quick ones. The `planted` ones need more flags, given in `.claude/skills/verify/SKILL.md`; without them they run in an empty folder and score zero.
 
 ---
 

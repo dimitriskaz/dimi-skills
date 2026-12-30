@@ -12,12 +12,12 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 40   # repo-lint reads the last 30 commit messages
       - name: Repository lint
         run: python3 tools/repo-lint.py
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Plugin validation
@@ -26,15 +26,31 @@ jobs:
           claude plugin validate ./
           claude plugin validate ./plugins/dimi --strict
 
+  systems:
+    runs-on: ubuntu-latest
+    outputs:
+      os: ${{ steps.os.outputs.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # the diff needs the merge base
+      - id: os
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: echo "os=$(bash tools/ci-os.sh "$EVENT" "$BASE")" | tee -a "$GITHUB_OUTPUT"
+
   hooks:
-    # macOS as well: the hook scripts promise to run without GNU timeout, sha1sum and xargs -d.
+    # macOS as well: the hook scripts promise to run without GNU timeout, sha1sum and xargs -d. A pull request
+    # that touches no script skips it (tools/ci-os.sh); every push to main runs it.
+    needs: systems
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(needs.systems.outputs.os) }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Hook tests
         run: bash tools/test-hooks.sh
       - name: UI lint tests

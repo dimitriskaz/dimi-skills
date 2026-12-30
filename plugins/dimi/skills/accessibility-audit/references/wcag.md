@@ -1,6 +1,6 @@
 # WCAG 2.2 A and AA: criteria, thresholds, patterns, tools, law
 
-**As of 2026-11-29.** Reference for `accessibility-audit`. Versions, statuses, legal dates and survey figures here go stale; re-check them before quoting when this file is more than six months old.
+**As of 2026-12-29.** Reference for `accessibility-audit`. The tool versions were re-checked then; the UK rules, the VPAT version, WCAG-EM and the survey figures are as of 2026-11-29. Versions, statuses, legal dates and survey figures here go stale; re-check them before quoting when this file is more than six months old.
 
 How this was checked: the W3C site could not be opened from the session that compiled this file. The texts of SC 1.4.10, 1.4.12, 2.4.11, 2.5.8 and 3.3.8, four of the ARIA Authoring Practices patterns, and the axe-core, Playwright, Storybook, pa11y, Lighthouse and eslint-plugin-jsx-a11y facts were read from those projects' own published documentation and source. News items, legal dates and survey figures come from search summaries of the pages cited. Entries marked † rest on recollection of the standard and were not re-read; confirm them against https://www.w3.org/TR/WCAG22/ before a formal report.
 
@@ -137,7 +137,7 @@ A clean scan means the machine-checkable rules pass. It is never a statement of 
 | Playwright | 1.63 (the version [accessibility.spec.ts](accessibility.spec.ts) was run against) | `getByRole(role, { name })` locates by accessible role and name. `expect(locator).toMatchAriaSnapshot()` pins the accessibility tree as YAML; partial match by default. https://playwright.dev/docs/aria-snapshots |
 | eslint-plugin-jsx-a11y | 6.10.2 | Static checks on JSX; `recommended` and `strict` configs. Sees the code, not the rendered result. |
 | Storybook accessibility addon | current | Runs axe per story; `parameters.a11y.test` is `'off'`, `'todo'` or `'error'`. Its default rule set stops at WCAG 2.1. https://storybook.js.org/docs/writing-tests/accessibility-testing |
-| Lighthouse | 13.6 | Bundles axe-core; its accessibility score is a weighted subset of axe rules, not a conformance measure. |
+| Lighthouse | 13.9.1 | Bundles axe-core; its accessibility score is a weighted subset of axe rules, not a conformance measure. |
 | pa11y | 10 | Runners `htmlcs` and `axe`; no WCAG 2.2 standard option. |
 
 axe-core's impact levels, for ranking what a scan returns: **critical** blocks access to fundamental features or content; **serious** is a major barrier; **moderate** causes difficulty without blocking; **minor** is a nuisance.
@@ -149,7 +149,7 @@ The standard that applies is the client's decision and belongs in the client pro
 | Regime | Standard | Dates |
 | --- | --- | --- |
 | European Accessibility Act, Directive (EU) 2019/882 | EN 301 549 | Applies since 28 June 2025 to consumer e-commerce, banking, transport, e-books, telecoms and listed products; micro-enterprises providing services are exempt. https://eur-lex.europa.eu/eli/dir/2019/882/oj |
-| EN 301 549 | V4.1.1, published 2 September 2026, references WCAG 2.2 A and AA | Until V4.1.1 is cited in the Official Journal, presumption of conformity rests on V3.2.1 (2021, WCAG 2.1). Check whether the citation has happened. https://nda.ie/news/en301549-published |
+| EN 301 549 | V4.1.1, published 2 September 2026, references WCAG 2.2 A and AA | Until V4.1.1 is cited in the Official Journal, presumption of conformity rests on V3.2.1 (2021, WCAG 2.1). The citation was reported as expected in mid-December 2026: check whether it has happened [unverified as of 2026-12-29]. V3.2.1 is cited under the Web Accessibility Directive for public bodies; one secondary source says no version is cited under this Act, so have counsel confirm before relying on presumption of conformity. https://nda.ie/news/en301549-published |
 | United States, ADA Title II (state and local government) | WCAG 2.1 AA | An interim final rule of 20 April 2026 moved compliance to 26 April 2027 for entities serving 50,000 people or more and 26 April 2028 for smaller ones. https://www.federalregister.gov/documents/2026/04/20/2026-07663/extension-of-compliance-dates-for-nondiscrimination-on-the-basis-of-disability-accessibility-of-web |
 | United States, Section 508 (federal procurement)† | WCAG 2.0 A and AA | In force since January 2018 |
 | United Kingdom, public sector bodies regulations 2018 | WCAG 2.2 AA | Monitored against 2.2 since October 2024. https://www.gov.uk/guidance/accessibility-requirements-for-public-sector-websites-and-apps |

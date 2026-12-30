@@ -1,6 +1,6 @@
 # Sources and refresh checklist
 
-> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 24 October 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
+> From *The Agentic Harness: A Layer-by-Layer Guide*, as of 29 December 2026. Principles here change slowly; versions, statuses, prices and dates do not. Verify dated facts against live docs (Context7, or the official pages listed in `sources.md`) before relying on them, or ask the author to run `/dimi:refresh-harness`.
 
 Contents:
 
@@ -11,7 +11,7 @@ Contents:
 - Part 4: Observability
 - Part 5: Cross-cutting concerns
 
-Every page cited in this guide is listed below, grouped by part, with a short list of the pages to check first when refreshing it. All were consulted on 24 October 2026. Part 5 reuses the Part 1 and Part 2 pages for platform identity and MCP, plus the sources listed under Part 5.
+Every page cited in this guide is listed below, grouped by part, with a short list of the pages to check first when refreshing it. All were consulted on 24 October 2026; the refresh of 29 December 2026 re-checked most dated claims, some of them only through search summaries, which are marked where they appear. Not re-checked then, so still as of 24 October 2026: hosted parsers other than LlamaParse, open-weight embedding and reranking models, vector-store limits other than pgvector's, Gemini Managed Agents, Google Agent Runtime, Foundry Agent Service, LangSmith Deployment, Copilot Studio, n8n, Dify, Langflow, the Agent Client Protocol, Terminal-Bench, and OpenAI's advice on the number of functions. Part 5 reuses the Part 1 and Part 2 pages for platform identity and MCP, plus the sources listed under Part 5.
 
 ## Where to check first when refreshing
 
@@ -23,12 +23,13 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 | OpenAI Agents SDK and platform changes | [Agents SDK docs](https://openai.github.io/openai-agents-python/), [OpenAI API deprecations](https://developers.openai.com/api/docs/deprecations.md) |
 | Claude agent tooling | [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), [Claude tool reference](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-reference) |
 | LangChain, LangGraph, CrewAI, Mastra | [LangGraph docs](https://docs.langchain.com/oss/python/langgraph/overview), [CrewAI docs](https://docs.crewai.com/en/introduction), [Mastra docs](https://mastra.ai/docs) |
-| MCP specification | [MCP versioning](https://modelcontextprotocol.io/specification/versioning), [MCP blog](https://blog.modelcontextprotocol.io/) |
+| MCP specification | [MCP versioning](https://modelcontextprotocol.io/specification/versioning), [MCP roadmap](https://modelcontextprotocol.io/development/roadmap), [deprecated features](https://modelcontextprotocol.io/specification/2026-07-28/deprecated), [MCP blog](https://blog.modelcontextprotocol.io/) |
 | A2A and other agent protocols | [A2A specification](https://a2a-protocol.org/latest/specification/), [Agentic AI Foundation projects](https://aaif.io/) |
 | Observability conventions | OpenTelemetry GenAI semantic conventions |
 | Embedding and reranking models | [Cohere changelog](https://docs.cohere.com/changelog), [Voyage embeddings](https://docs.voyageai.com/docs/embeddings), [MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard) |
 | Agent benchmarks | [SWE-bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro), [Terminal-Bench](https://www.tbench.ai/), [τ-bench](https://taubench.com/) |
-| Prompt caching and pricing | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching), [Gemini](https://ai.google.dev/gemini-api/docs/caching) |
+| Which model IDs are pinned | [Claude model IDs and versioning](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions) |
+| Prompt caching and pricing | [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching), [Gemini](https://aistudio.google.com/docs/caching) |
 | Security guidance | [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/), [MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices) (confirm URL shape at next refresh: the `/docs/<revision>/tutorials/...` path differs from the `/specification/<revision>/...` pattern of the other spec pages) |
 | EU AI Act | [artificialintelligenceact.eu](https://artificialintelligenceact.eu/) |
 | Independent assessments | [Thoughtworks Technology Radar](https://www.thoughtworks.com/radar/languages-and-frameworks/agent-development-kit-adk) |
@@ -50,7 +51,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 - [Agent Framework on Azure Durable Functions](https://learn.microsoft.com/en-us/agent-framework/hosting/azure-functions)
 - [Migrating from AutoGen to Agent Framework](https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/)
 - [Semantic Kernel and Microsoft Agent Framework](https://devblogs.microsoft.com/semantic-kernel/semantic-kernel-and-microsoft-agent-framework/)
-- AutoGen maintenance-mode announcement
+- AutoGen README (archived, no fixes)
 - AG2 repository
 - [Microsoft Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/overview)
 - [Copilot Studio: what's new](https://learn.microsoft.com/en-us/microsoft-copilot-studio/whats-new)
@@ -302,7 +303,7 @@ Every page cited in this guide is listed below, grouped by part, with a short li
 - [Gibson Dunn: EU AI Act omnibus deadlines](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/)
 - [Anthropic prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 - [OpenAI prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching)
-- [Gemini context caching](https://ai.google.dev/gemini-api/docs/caching)
+- [Gemini context caching](https://aistudio.google.com/docs/caching)
 
 **Evaluation and benchmarks**
 

@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.20.0 - 2026-12-29
+
+Advice that newer models and SDKs have overtaken, a refresh of most dated facts, and checks so that both are noticed sooner.
+
+Corrected advice:
+
+- Model pinning (`harness-reference`, `review-agent` I4, `agent-bootstrap`, the correctness review): "pin a dated model version" is wrong for Claude IDs from the 4.6 generation on, which carry no date and are the pinned snapshot. The rubric reported correct code, and following it gave an ID that does not exist. The rule is now an ID the provider documents as fixed.
+- Request settings: `temperature` is no longer listed as a normal setting, since current Claude models and others reject it. `cross-cutting.md` lists what to re-check at a model change.
+- `review-agent`, pattern 9, fixed: OpenAI cache writes were charged twice (once as uncached input, once as a write).
+- `review-agent`, pattern 8: says to store the message exactly as it was sent. Saving only the user's text rewrote the previous turn on the next call.
+- `review-agent` rubric: new checks F6 (the stop reason is read before output is used or a tool call is run) and G5 (append-only history: current Claude models reject a conversation whose earlier turns were edited, or trimmed by the client while recent reasoning is kept). 59 checks. L3 updated for Claude Managed Agents and for models that need 30-day retention.
+- `harden-mcp`, patterns 5 and 9, fixed: results carry the `resultType` the 2026-07-28 revision requires. New warning: returned from a Python SDK 2.x tool, the raw error dict arrives as a success. P2 and P5 carry the settled names and the removal dates.
+- `cross-cutting.md`: one strong model at lower effort is measured before a cascade of models is built.
+- `grill-me`: asks one question per reply and does not open with the list of holes. It did both when asked to "poke holes in this".
+- `verifier` and `debugger` run on Opus at high effort, not Sonnet. `model-routing` puts verdicts and root-cause analysis on the strongest tier, and a checker should be at least as strong as the maker. Runs cost about twice as much per token.
+- `ui-design`, `ui-critique`, `ux-copy` references re-checked, many values now read from the design systems' own packages. Polaris for React is deprecated; Apple's minimum target and its two rules for button capitals are corrected; a Carbon example is cited from the right page; the FTC click-to-cancel rule is noted as not in force.
+- `plan-from-ticket`: writes down only what someone coding from the ticket alone would get wrong, with a word budget for each section and an order for cutting. In the evals (three pairs of runs) its plans were longer than those written without the skill and no difference in what they covered was measured.
+- `agent-evals`: points at `claude plugin eval` when the thing under test is a plugin or a skill.
+
+Refreshed facts (29 December 2026; a value seen only in a search summary is marked as such, and `sources.md` and `wcag.md` say what was not re-checked):
+
+- Every framework version. AutoGen is archived without security fixes; ADK 2.0 covers all five languages; LangChain 1.5 to 1.7; the MCP SDKs' 2.x lines and next revision; OpenTelemetry GenAI v0.1.0; prompt-cache rates per model; platform ownership; parser licences; benchmark status.
+- `model-routing`: current models for each tier with prices, replacing cost ratios that came from recollection.
+
+Tooling:
+
+- New evals for this plugin (`evals/`, run with `claude plugin eval <plugin> --tag smoke`): the help catalogue surfaces a manual-only skill, `grill-me` loads from the user's words and asks one question, and a small question starts no workflow. Four more, tagged `planted`, give `pr-self-review`, `debug`, `plan-from-ticket` and `review-agent` a small repository with planted defects and things that only look wrong; they need `--scaffold` and tool grants, given in the `verify` skill.
+- `refresh-harness`: new areas `claude-code` and `ui`. Eight files with an "as of" note belonged to no area, so nothing re-checked them. A step now looks for overtaken advice, which no date reveals.
+- Repository tooling: `tools/repo-lint.py` gains `refresh-list` (a dated file must belong to a refresh area) and `judge-tier` (an agent that gives a verdict runs on the strongest tier); new `tools/registry-versions.py` compares the package versions quoted in the framework and accessibility tables with their registries, and reports a framework version it does not cover. `tools/test-scripts.sh` tests the two new lint rules.
+- Per-repo template: its workflow uses `actions/checkout@v5`, as v4 targets the deprecated Node.js 20.
+- Repository tooling: a pull request that changes no script, hook, template or tool no longer waits for a macOS runner (`tools/ci-os.sh`); every push to `main` still runs the tests there.
+
 ## 1.19.0 - 2026-12-21
 
 Enforcement that travels to cloud sessions, where the plugin is not loaded, and review that stops.

@@ -1,6 +1,6 @@
 # MCP server hardening checklist
 
-> As of 25 October 2026. Based on the MCP specification revision 2026-07-28 (the current revision) and the official security best practices; before relying on a spec detail, confirm it against <https://modelcontextprotocol.io/specification/versioning> and the changelog for the revision the server targets, or ask the author to run `/dimi:refresh-harness`.
+> As of 29 December 2026. Based on the MCP specification revision 2026-07-28 (the current revision) and the official security best practices; before relying on a spec detail, confirm it against <https://modelcontextprotocol.io/specification/versioning> and the changelog for the revision the server targets, or ask the author to run `/dimi:refresh-harness`.
 
 Every finding needs `path:line` evidence. Mark checks that depend on deployment or identity-provider settings you cannot see as "Could not verify". Search hints use `rg -n -e <pattern> -e <pattern>` (one regex per `-e`, every metacharacter escaped: `\(`, `\.`, `\+`); with the Grep tool, run one pattern per call, or join the already-escaped patterns with `|` into one regex.
 
@@ -20,10 +20,10 @@ The 2026-07-28 revision changed the core substantially: a stateless core (P2, P3
 | ID | Check | What good looks like |
 | --- | --- | --- |
 | P1 | Target revision | The server states which spec revision it supports and uses an SDK version that implements it. 2026-07-28 is current; an older target is Medium unless a dated migration plan exists |
-| P2 | Stateless core | No reliance on the removed `initialize` handshake or `Mcp-Session-Id` header (see the "Stateless core" section of the [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)). The changelog also describes per-request version and capability metadata in `_meta` and a `server/discover` method: confirm both field names against the current spec before citing them in a finding |
+| P2 | Stateless core | No reliance on the removed `initialize` handshake or `Mcp-Session-Id` header (see the "Stateless core" section of the [2026-07-28 changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)). Servers must implement `server/discover`, and every result carries a `resultType` (the 2.x SDKs add it; a hand-written server must). Version and capability metadata travels per request in `_meta`: confirm those field names against the current spec before citing them in a finding |
 | P3 | Explicit state handles | Servers that need state return explicit handles the model passes back as tool arguments; handles are bound to the authenticated user on the server side and expire |
 | P4 | Multi round-trip input | Requests for user input use `input_required` results and client retries (multi round-trip requests), not server-initiated sampling, elicitation or roots requests |
-| P5 | Deprecated features | No new dependence on roots, sampling, logging, the HTTP+SSE transport or Dynamic Client Registration; a removal plan exists for any current use |
+| P5 | Deprecated features | No new dependence on roots, sampling, logging, the HTTP+SSE transport or Dynamic Client Registration; a removal plan exists for any current use. HTTP+SSE may be removed in the next revision (targeted for March 2027), the others in the first revision on or after 28 July 2027 |
 | P6 | Tasks | Long-running work uses the Tasks extension (`io.modelcontextprotocol/tasks`) rather than holding requests open |
 
 ## 2. Transport

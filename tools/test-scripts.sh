@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tests for the scripts the skills run: review.sh, docs-check.sh, decision-log.sh, state/cloud-ready.sh and wrapped.py.
+# Tests for the scripts the skills run (review.sh, docs-check.sh, decision-log.sh, state/cloud-ready.sh, wrapped.py) and
+# for this repository's own repo-lint.py, registry-versions.py and ci-os.sh.
 #
 #     bash tools/test-scripts.sh
 #
@@ -220,6 +221,71 @@ if command -v python3 >/dev/null 2>&1; then
   rc "wrapped refuses a year with no commits" 1
 else
   echo "test-scripts: python3 is not installed, the wrapped.py cases are skipped"
+fi
+
+# ---------------------------------------------------------------- ci-os.sh ----
+new_repo; B=$(git rev-parse HEAD)
+mkdir -p plugins/dimi/skills/x plugins/dimi/scripts && echo text > plugins/dimi/skills/x/SKILL.md && git add -A && git commit -q -m 'docs(PROJ-2): text'
+run bash "$ROOT/tools/ci-os.sh" pull_request "$B"
+lacks "ci-os: a pull request with text only does not wait for a Mac" "macos"
+has "ci-os: it still runs on Linux" "ubuntu-latest"
+run bash "$ROOT/tools/ci-os.sh" push
+has "ci-os: a push to main runs on macOS" "macos"
+run bash "$ROOT/tools/ci-os.sh" pull_request no-such-commit
+has "ci-os: an unreadable diff includes macOS" "macos"
+echo 'true' > plugins/dimi/scripts/a.sh && git add -A && git commit -q -m 'feat(PROJ-2): script'
+run bash "$ROOT/tools/ci-os.sh" pull_request "$B"
+has "ci-os: a changed script runs on macOS" "macos"
+
+# ---------------------------------------------------------------- repo-lint.py and registry-versions.py ----
+# Against a copy of this checkout, broken in one place at a time.
+if command -v python3 >/dev/null 2>&1; then
+  C="$WORK/checkout"; mkdir "$C"
+  (cd "$ROOT" && tar cf - --exclude=.git .) | (cd "$C" && tar xf -)
+  run python3 "$C/tools/repo-lint.py"
+  rc "repo-lint passes an unchanged checkout" 0
+  REFRESH="$C/plugins/dimi/skills/refresh-harness/SKILL.md"; cp "$REFRESH" "$WORK/refresh.md"
+  # Every dated file, not one example: the first version of the rule passed over nine of them.
+  for f in $(cd "$C" && for r in plugins/dimi/skills/*/references/*.md; do head -8 "$r" | grep -qi 'as of' && echo "$r"; done); do
+    python3 -c 'import sys; p, f = sys.argv[1:]; t = open(p).read(); open(p, "w").write(t.replace(f, "gone"))' "$REFRESH" "$f"
+    run python3 "$C/tools/repo-lint.py"
+    has "repo-lint refresh-list sees that $f has no area" "refresh-list $f"
+    cp "$WORK/refresh.md" "$REFRESH"
+  done
+  sed 's/^model: opus/model: sonnet/' "$C/plugins/dimi/agents/verifier.md" > "$WORK/v.md" && cp "$WORK/v.md" "$C/plugins/dimi/agents/verifier.md"
+  run python3 "$C/tools/repo-lint.py"
+  has "repo-lint judge-tier refuses a verifier on a smaller model" "judge-tier"
+  # No network: the registries are replaced by a table, so this tests the reading and comparing only.
+  cat > "$WORK/versions.py" <<'PY'
+import io, re, runpy, sys, contextlib, urllib.request
+from pathlib import Path
+script, change = sys.argv[1], sys.argv[2]
+md = Path(script).parent.parent / "plugins/dimi/skills/harness-reference/references/frameworks.md"
+text = md.read_text()
+old = re.search(r"^\| CrewAI \| Python \| ([\d.]+)", text, re.M).group(1)
+if change == "prerelease":
+    md.write_text(text.replace(f"| {old} |", f"| {old}rc1 |"))
+if change == "unlisted":
+    md.write_text(text + "\n| New | Python | 9.9.9 |\n")
+def fake(req, timeout=0):
+    u = req.full_url
+    if "/crewai/" in u:
+        body = '{"versions": ["%s", "99.0.0"], "files": [{"filename": "crewai-%s.tar.gz", "yanked": false}, {"filename": "crewai-99.0.0.tar.gz", "yanked": "broken"}]}' % (old, old)
+        return contextlib.closing(io.BytesIO(body.encode()))
+    raise OSError("offline")
+urllib.request.urlopen = fake
+try:
+    runpy.run_path(script, run_name="__main__")
+finally:
+    md.write_text(text)
+PY
+  run python3 "$WORK/versions.py" "$C/tools/registry-versions.py" none
+  rc "registry-versions says when a registry was not read" 2
+  has "registry-versions ignores a yanked release" "current  crewai"
+  run python3 "$WORK/versions.py" "$C/tools/registry-versions.py" prerelease
+  lacks "registry-versions does not read a prerelease as its final version" "current  crewai"
+  run python3 "$WORK/versions.py" "$C/tools/registry-versions.py" unlisted
+  has "registry-versions reports a version it has no row for" "UNLISTED 9.9.9"
 fi
 
 cd "$ROOT" || exit 1

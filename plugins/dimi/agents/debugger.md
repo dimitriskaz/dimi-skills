@@ -2,7 +2,8 @@
 name: debugger
 description: "Root-cause investigator for a failing test, a red CI job, an error or a regression. Use when a debugging session would be long or noisy — it runs the debug skill's loop (capture, reproduce as a failing test, baseline, isolate, one hypothesis at a time, fix the cause, prove it) in its own context and returns root cause, fix and regression test. Follows the stop rule: two killed hypotheses → step back and report."
 tools: Read, Grep, Glob, Edit, Write, Bash
-model: sonnet
+model: opus
+effort: high
 color: red
 maxTurns: 80
 skills: debug

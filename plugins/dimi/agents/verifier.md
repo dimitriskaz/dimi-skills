@@ -2,7 +2,8 @@
 name: verifier
 description: Runs the repo's checks and tests for the current change and reports evidence (exact commands, exit codes, output excerpts, screenshots) without fixing anything. Restates each claim so it can fail, compares before and after where the claim is a change in behaviour, and answers ready, not ready or inconclusive. Use after implementation and before claiming "done", or as the check behind a /goal.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
+effort: high
 color: green
 maxTurns: 30
 ---
